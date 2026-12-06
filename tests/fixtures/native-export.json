@@ -1,0 +1,2949 @@
+{
+  "book_outline" : [
+    {
+      "based_on" : null,
+      "book" : "Example",
+      "by_claude" : false,
+      "chapter" : 1,
+      "created_at" : "2026-11-22T05:37:51.120Z",
+      "device_id" : "fixture-mac",
+      "end_chapter" : null,
+      "end_verse" : null,
+      "entry_id" : "Example|paragraph|1|2",
+      "id" : "fixture-outline-title",
+      "kind" : "paragraph",
+      "layout_id" : null,
+      "removed" : false,
+      "text" : "A made-up paragraph title",
+      "verse" : 2
+    },
+    {
+      "based_on" : "fixture-outline-title",
+      "book" : "Example",
+      "by_claude" : false,
+      "chapter" : 1,
+      "created_at" : "2026-11-22T05:37:52.340Z",
+      "device_id" : "fixture-mac",
+      "end_chapter" : null,
+      "end_verse" : null,
+      "entry_id" : "Example|paragraph|1|2",
+      "id" : "fixture-outline-joined",
+      "kind" : "paragraph",
+      "layout_id" : null,
+      "removed" : true,
+      "text" : "A made-up paragraph title",
+      "verse" : 2
+    },
+    {
+      "based_on" : null,
+      "book" : "Example",
+      "by_claude" : true,
+      "chapter" : 1,
+      "created_at" : "2026-11-22T05:37:53.001Z",
+      "device_id" : "fixture-mac",
+      "end_chapter" : 2,
+      "end_verse" : 1,
+      "entry_id" : "Example|division|fixture-division",
+      "id" : "fixture-outline-division",
+      "kind" : "division",
+      "layout_id" : null,
+      "removed" : false,
+      "text" : "A made-up division",
+      "verse" : 1
+    }
+  ],
+  "book_study" : {
+    "drafts" : [
+      {
+        "author" : "Claude",
+        "base_revision" : null,
+        "body" : "Captured between studies",
+        "book" : "",
+        "chapter" : 1,
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-11-22T05:37:51.628Z",
+        "decided_at" : "2026-11-22T05:37:51.632Z",
+        "edited" : 0,
+        "end" : 1,
+        "end_offset" : 0,
+        "highlight_id" : null,
+        "id" : "native-capture-accepted",
+        "kind" : "new-note",
+        "model" : "test-model",
+        "note_id" : null,
+        "notebook_id" : "6e659c7f-35fe-4530-b0fd-235d8f619677",
+        "quote" : "",
+        "request" : "Keep this synthetic capture",
+        "resource" : "thought:native-capture",
+        "result_note_id" : "native-capture",
+        "result_revision" : "ee9a81eb-0a1e-4100-ac7f-5ada0fa4cc5a",
+        "source_hash" : "",
+        "sources_json" : "[]",
+        "start" : 1,
+        "start_offset" : 0,
+        "status" : "accepted",
+        "tags_json" : "[\"native\"]"
+      },
+      {
+        "author" : "Claude",
+        "base_revision" : null,
+        "body" : "A pending capture",
+        "book" : "",
+        "chapter" : 1,
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-11-22T05:37:51.636Z",
+        "decided_at" : null,
+        "edited" : null,
+        "end" : 1,
+        "end_offset" : 0,
+        "highlight_id" : null,
+        "id" : "native-capture-pending",
+        "kind" : "new-note",
+        "model" : "test-model",
+        "note_id" : null,
+        "notebook_id" : null,
+        "quote" : "",
+        "request" : "Keep this synthetic capture",
+        "resource" : "thought:native-pending-capture",
+        "result_note_id" : null,
+        "result_revision" : null,
+        "source_hash" : "",
+        "sources_json" : "[]",
+        "start" : 1,
+        "start_offset" : 0,
+        "status" : "pending",
+        "tags_json" : "[]"
+      }
+    ],
+    "earlier_writing" : [
+
+    ],
+    "highlights" : [
+
+    ],
+    "ink" : [
+
+    ],
+    "leaves" : [
+
+    ],
+    "legacy_writing" : {
+      "ink" : [
+
+      ],
+      "writing" : [
+
+      ]
+    },
+    "mark_versions" : [
+
+    ],
+    "notebook_items" : [
+      {
+        "assigned_at" : "2026-11-22T05:37:51.629Z",
+        "item_id" : "native-capture",
+        "item_type" : "note",
+        "notebook_id" : "6e659c7f-35fe-4530-b0fd-235d8f619677"
+      }
+    ],
+    "notes" : [
+      {
+        "book" : "",
+        "chapter" : 1,
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-11-22T05:37:51.629Z",
+        "deleted_at" : null,
+        "end" : 1,
+        "end_offset" : 0,
+        "highlight_id" : null,
+        "id" : "native-capture",
+        "quote" : "",
+        "resource" : "thought:native-capture",
+        "revision" : "ee9a81eb-0a1e-4100-ac7f-5ada0fa4cc5a",
+        "source_hash" : "",
+        "start" : 1,
+        "start_offset" : 0,
+        "state_change_id" : "",
+        "state_changed_at" : null,
+        "state_deleted" : null,
+        "state_version" : 0,
+        "title" : ""
+      }
+    ],
+    "piece_changes" : [
+
+    ],
+    "pieces" : [
+
+    ],
+    "places" : [
+      {
+        "book" : "book:made-up",
+        "finished_at" : "2026-11-22T05:37:51.604Z",
+        "key" : "made-up",
+        "number" : 2,
+        "opened_at" : "2026-11-22T05:37:51.597Z",
+        "paragraph" : 3,
+        "reopened_at" : null,
+        "title" : "Chapter 1",
+        "updated_at" : "2026-11-22T05:37:51.597Z"
+      },
+      {
+        "book" : "facsimile:made-up-scan",
+        "finished_at" : null,
+        "key" : "made-up-scan",
+        "number" : 41,
+        "opened_at" : "2026-11-22T05:37:51.597Z",
+        "paragraph" : 1,
+        "reopened_at" : null,
+        "title" : "p. 40",
+        "updated_at" : "2026-11-22T05:36:51.597Z"
+      }
+    ],
+    "removed_highlight_items" : [
+
+    ],
+    "removed_highlights" : [
+
+    ],
+    "review_items" : [
+      {
+        "due_on" : "2026-10-18",
+        "interval_days" : 14,
+        "item_id" : "native-capture",
+        "item_type" : "note",
+        "last_reviewed_at" : "2026-11-22T05:37:51.635Z",
+        "last_reviewed_on" : "2026-10-04",
+        "retired_at" : null,
+        "reviews" : 1
+      }
+    ],
+    "revisions" : [
+      {
+        "body" : "Captured between studies",
+        "created_at" : "2026-11-22T05:37:51.629Z",
+        "draft_id" : "native-capture-accepted",
+        "id" : "ee9a81eb-0a1e-4100-ac7f-5ada0fa4cc5a",
+        "leaf_version" : 1,
+        "merges" : [
+
+        ],
+        "note_id" : "native-capture",
+        "parent" : null
+      }
+    ],
+    "tag_items" : [
+      {
+        "assigned_at" : "2026-11-22T05:37:51.629Z",
+        "item_id" : "native-capture",
+        "item_type" : "note",
+        "tag_id" : "ad0a119f-5bec-4b9e-9cb6-a63a0f0be0a4"
+      }
+    ],
+    "version" : 1,
+    "writing" : [
+
+    ]
+  },
+  "board_writing" : {
+    "leaves" : [
+      {
+        "after_verse" : 0,
+        "board_id" : "af66183a-d090-4728-b203-097c3243d637",
+        "book" : "Matthew",
+        "chapter" : 5,
+        "chapters" : [
+          5
+        ],
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-12-01T13:40:53.893Z",
+        "device" : "Test",
+        "id" : "fixture-zone",
+        "kind" : "zone",
+        "min_height" : 0,
+        "note_id" : null,
+        "order" : 0,
+        "quote" : "",
+        "removed_at" : null,
+        "resource" : "board:af66183a-d090-4728-b203-097c3243d637",
+        "session_id" : null,
+        "source_hash" : "",
+        "title" : "Beatitudes",
+        "updated_at" : "2026-12-01T13:40:53.893Z"
+      },
+      {
+        "after_verse" : 0,
+        "board_id" : "af66183a-d090-4728-b203-097c3243d637",
+        "book" : "Matthew",
+        "chapter" : 0,
+        "chapters" : [
+
+        ],
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-12-01T13:40:53.897Z",
+        "device" : "Test",
+        "id" : "leaf/e65e6ee6fbb727f4d7fcb224ba9af437b42e39a3540089514762a53f63c1c0b8",
+        "kind" : "board",
+        "min_height" : 0,
+        "note_id" : null,
+        "order" : 0,
+        "quote" : "",
+        "removed_at" : null,
+        "resource" : "board:af66183a-d090-4728-b203-097c3243d637",
+        "session_id" : null,
+        "source_hash" : "",
+        "title" : "Matthew · Book notes",
+        "updated_at" : "2026-12-01T13:40:53.897Z"
+      }
+    ],
+    "piece_changes" : [
+
+    ],
+    "pieces" : [
+      {
+        "book" : "Matthew",
+        "chapter" : 5,
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-12-01T13:40:53.896098971Z",
+        "device" : "Test",
+        "elements" : [
+          {
+            "body" : {
+              "color" : "blue",
+              "points" : [
+                [
+                  -20,
+                  40,
+                  0.5
+                ],
+                [
+                  450,
+                  320,
+                  0.5
+                ]
+              ],
+              "size" : 4,
+              "tool" : "pen"
+            },
+            "id" : "b0b00435-079e-41e4-b55f-7c99ae8498ed",
+            "kind" : "stroke"
+          }
+        ],
+        "end" : 0,
+        "end_offset" : 0,
+        "id" : "175e8b95-dba8-475c-94cf-6bebe135c471",
+        "note_id" : null,
+        "page_geometry" : {
+          "height" : 300,
+          "paper" : "zone",
+          "width" : 400
+        },
+        "page_id" : "fixture-zone-page",
+        "place_id" : "fixture-zone",
+        "place_kind" : "leaf",
+        "quote" : "",
+        "replaces" : {
+
+        },
+        "resource" : "board:af66183a-d090-4728-b203-097c3243d637",
+        "session_id" : null,
+        "source_hash" : "",
+        "source_record_id" : null,
+        "space" : "drawing-1000",
+        "start" : 0,
+        "start_offset" : 0
+      },
+      {
+        "book" : "Matthew",
+        "chapter" : 0,
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-12-01T13:40:53.898831964Z",
+        "device" : "Test",
+        "elements" : [
+          {
+            "body" : {
+              "color" : "ink",
+              "points" : [
+                [
+                  60,
+                  520,
+                  0.5
+                ],
+                [
+                  400,
+                  540,
+                  0.5
+                ]
+              ],
+              "size" : 4,
+              "tool" : "pen"
+            },
+            "id" : "e89c62ff-dd14-41c8-bd5a-e7757f692bf3",
+            "kind" : "stroke"
+          }
+        ],
+        "end" : 0,
+        "end_offset" : 0,
+        "id" : "2b6cd8e8-5516-4fb8-bcd6-c59b13dd3653",
+        "note_id" : null,
+        "page_geometry" : {
+          "height" : 24000,
+          "paper" : "zone",
+          "width" : 6000
+        },
+        "page_id" : "fixture-board-page",
+        "place_id" : "leaf/e65e6ee6fbb727f4d7fcb224ba9af437b42e39a3540089514762a53f63c1c0b8",
+        "place_kind" : "leaf",
+        "quote" : "",
+        "replaces" : {
+
+        },
+        "resource" : "board:af66183a-d090-4728-b203-097c3243d637",
+        "session_id" : null,
+        "source_hash" : "",
+        "source_record_id" : null,
+        "space" : "drawing-1000",
+        "start" : 0,
+        "start_offset" : 0
+      }
+    ]
+  },
+  "bookmarks" : [
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "created_at" : "2026-11-22T05:37:51.422Z",
+      "end" : 2,
+      "id" : "3d93cab6-4f9a-42ba-b02a-661c199bc10d",
+      "label" : "Grace",
+      "resource" : "NASB95",
+      "start" : 2,
+      "updated_at" : "2026-11-22T05:37:51.422Z"
+    }
+  ],
+  "clippings" : {
+    "cards" : [
+      {
+        "collection_id" : "native-clippings",
+        "created_at" : "2026-11-22T05:37:51.615Z",
+        "deleted_at" : null,
+        "excerpt" : "Made-up research excerpt",
+        "id" : "native-clipping~b2c9e9daa1bb8b957ac79a1bacb1f055677613ba1f0f98ab51333b1310c8ac11",
+        "rank" : 0,
+        "source" : {
+          "author" : "A. Writer",
+          "key" : "ENTRY",
+          "kind" : "article",
+          "number" : 0,
+          "paragraph" : 0,
+          "place" : "Entry",
+          "resource" : "library:invented",
+          "title" : "Invented Dictionary"
+        },
+        "updated_at" : "2026-11-22T05:37:51.615Z"
+      }
+    ],
+    "collections" : [
+      {
+        "created_at" : "2026-11-22T05:37:51.613Z",
+        "deleted_at" : null,
+        "id" : "native-clippings",
+        "introduction" : "My introduction",
+        "rank" : 0,
+        "title" : "Invented research",
+        "updated_at" : "2026-11-22T05:37:51.616Z",
+        "versions" : [
+          {
+            "created_at" : "2026-11-22T05:37:51.613Z",
+            "deleted_at" : null,
+            "id" : "native-clippings",
+            "introduction" : "My earlier introduction",
+            "rank" : 0,
+            "title" : "Invented research",
+            "updated_at" : "2026-11-22T05:37:51.613Z"
+          },
+          {
+            "created_at" : "2026-11-22T05:37:51.613Z",
+            "deleted_at" : null,
+            "id" : "native-clippings",
+            "introduction" : "My introduction",
+            "rank" : 0,
+            "title" : "Invented research",
+            "updated_at" : "2026-11-22T05:37:51.616Z"
+          }
+        ]
+      }
+    ],
+    "comments" : [
+      {
+        "clipping_id" : "native-clipping~b2c9e9daa1bb8b957ac79a1bacb1f055677613ba1f0f98ab51333b1310c8ac11",
+        "comment" : "My comment",
+        "created_at" : "2026-11-22T05:37:51.616Z",
+        "id" : "dd791056-0c6f-423f-9004-1dcdc25b213d",
+        "parent_id" : null
+      }
+    ],
+    "version" : 1
+  },
+  "commentary_order" : {
+    "orders" : [
+
+    ],
+    "version" : 1
+  },
+  "commentary_reads" : {
+    "reads" : [
+
+    ],
+    "version" : 1
+  },
+  "drafts" : [
+    {
+      "author" : "Claude",
+      "base_revision" : null,
+      "body" : "Grace is a gift.",
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : ".",
+      "context_before" : "Another phrase of ",
+      "created_at" : "2026-10-05T09:14:00.000Z",
+      "decided_at" : null,
+      "edited" : null,
+      "end" : 2,
+      "end_offset" : 23,
+      "highlight_id" : null,
+      "id" : "draft-waiting",
+      "kind" : "new-note",
+      "model" : "claude-opus-5-5",
+      "note_id" : null,
+      "notebook_id" : null,
+      "quote" : "grace",
+      "request" : "Note on grace",
+      "resource" : "NASB95",
+      "result_note_id" : null,
+      "result_revision" : null,
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "sources_json" : "[]",
+      "start" : 2,
+      "start_offset" : 18,
+      "status" : "pending",
+      "tags_json" : "[\"gift\"]"
+    },
+    {
+      "author" : "Claude",
+      "base_revision" : "463a363d-b25a-4617-9b18-d388303beeea",
+      "body" : "Shorter",
+      "book" : null,
+      "chapter" : null,
+      "context_after" : null,
+      "context_before" : null,
+      "created_at" : "2026-10-05T09:15:00.000Z",
+      "decided_at" : "2026-11-22T05:37:51.445Z",
+      "edited" : null,
+      "end" : null,
+      "end_offset" : null,
+      "highlight_id" : null,
+      "id" : "draft-dismissed",
+      "kind" : "note-edit",
+      "model" : "claude-opus-5-5",
+      "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "notebook_id" : null,
+      "quote" : null,
+      "request" : "Shorten it",
+      "resource" : null,
+      "result_note_id" : null,
+      "result_revision" : null,
+      "source_hash" : null,
+      "sources_json" : "[]",
+      "start" : null,
+      "start_offset" : null,
+      "status" : "dismissed",
+      "tags_json" : "[]"
+    }
+  ],
+  "drawings" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.400Z",
+      "data" : "{\"v\":1,\"width\":1300,\"height\":300,\"paper\":\"grid\",\"strokes\":[{\"tool\":\"pen\",\"color\":\"red\",\"size\":4.0,\"points\":[[10.0,10.0,0.25],[40.5,22.0,0.75]]},{\"tool\":\"marker\",\"color\":\"gold\",\"size\":22.0,\"points\":[[100.0,100.0,0.5],[1250.0,120.0,0.5]]},{\"tool\":\"brush\",\"color\":\"blue\",\"size\":5.0,\"points\":[[60.0,200.0,0.1],[300.0,210.0,0.9]],\"dash\":\"dashed\"},{\"tool\":\"pencil\",\"color\":\"#4b5563\",\"size\":3.0,\"points\":[[60.0,250.0,0.3],[300.0,260.0,0.6]]}],\"texts\":[{\"x\":700.0,\"y\":20.0,\"width\":200.0,\"size\":24.0,\"color\":\"ink\",\"text\":\"\",\"padding\":0.0,\"height\":150.0,\"photo\":\"e82d6f06-56a7-4e10-ad9b-ed631141d5ce\",\"crop\":[0.1,0.2,0.9,0.2,0.9,0.8,0.1,0.8]},{\"x\":950.0,\"y\":20.0,\"width\":200.0,\"size\":24.0,\"color\":\"ink\",\"text\":\"\",\"padding\":0.0,\"height\":150.0,\"photo\":\"e82d6f06-56a7-4e10-ad9b-ed631141d5ce\",\"crop\":[0.2,0.2,0.8,0.25,0.85,0.7,0.5,0.9,0.15,0.6]}],\"shapes\":[{\"kind\":\"ellipse\",\"points\":[[200.0,50.0],[400.0,50.0],[400.0,150.0],[200.0,150.0]],\"color\":\"blue\",\"size\":3.0,\"fill\":\"#fef08a\"}],\"tapes\":[{\"color\":\"#f9a8d4\",\"pattern\":\"stripes\",\"size\":30.0,\"points\":[[60.0,200.0],[700.5,200.0]]}]}",
+      "id" : "a981d9fd-c806-4694-9d97-b46285eed0aa"
+    }
+  ],
+  "exported_at" : "2026-11-22T05:37:51.701Z",
+  "feature_use" : [
+    {
+      "bucket" : "2026-W44",
+      "count" : 3,
+      "device_id" : "fixture-device",
+      "device_kind" : "mac",
+      "feature_id" : "compare.translations",
+      "id" : "compare.translations|fixture-device|2026-W44",
+      "updated_at" : "2026-10-29T12:00:00.000Z"
+    }
+  ],
+  "feature_use_started" : [
+    {
+      "device_id" : "fixture-device",
+      "device_kind" : "mac",
+      "started_at" : "2026-10-26T12:00:00.000Z"
+    }
+  ],
+  "handwriting" : {
+    "corrections" : [
+      {
+        "created_at" : "2026-11-22T05:37:51.400Z",
+        "device" : "Test",
+        "drawing_id" : "",
+        "id" : "fixture-leaf-correction",
+        "piece_id" : "fixture-leaf-piece",
+        "recognized" : "Synthetic words",
+        "text" : "Synthetic corrected words"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.531Z",
+        "device" : "Test",
+        "drawing_id" : "a981d9fd-c806-4694-9d97-b46285eed0aa",
+        "id" : "6066deef-bb02-4251-b84c-56bc1e8ec32c",
+        "piece_id" : null,
+        "recognized" : "Grcce wrtten",
+        "text" : "Grace written by hand"
+      }
+    ],
+    "read" : {
+
+    },
+    "version" : 1
+  },
+  "highlights" : [
+    {
+      "book" : "Example",
+      "built_from" : "949960ea08b05cc58ba39536438f7f801ed3d86df5535154b1543c11b9703b08",
+      "chapter" : 1,
+      "color" : "blue",
+      "context_after" : ", with “punctuation” and <script",
+      "context_before" : "First ",
+      "created_at" : "2026-11-22T05:37:51.296Z",
+      "end" : 1,
+      "end_offset" : 12,
+      "id" : "f7239bf1-0efe-43e9-824f-7c0a3f59d890",
+      "meaning" : "meaning/native-promise",
+      "note_uid" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "preset_id" : "bf344c8e-c80e-43b7-a5f5-454b3fdce09f",
+      "preset_name" : "Promise",
+      "preset_palette" : "Native",
+      "quote" : "phrase",
+      "resource" : "NASB95",
+      "role" : "title",
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "start" : 1,
+      "start_offset" : 6,
+      "style" : "box",
+      "updated_at" : "2026-11-22T05:37:51.296Z"
+    }
+  ],
+  "legacy_writing" : {
+    "ink" : [
+
+    ],
+    "writing" : [
+
+    ]
+  },
+  "lessons" : {
+    "version" : 1,
+    "lessons" : [
+      {
+        "id" : "fixture-lesson",
+        "book" : "Example",
+        "chapter" : 1,
+        "start" : 1,
+        "end_chapter" : 1,
+        "end" : 4,
+        "sermon_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "print_main_point" : false,
+        "print_passage" : false,
+        "made_by" : "",
+        "created_at" : "2026-11-27T10:00:00Z",
+        "updated_at" : "2026-11-27T10:05:00Z",
+        "deleted_at" : null
+      },
+      {
+        "id" : "fixture-lesson-trashed",
+        "book" : "Example",
+        "chapter" : 1,
+        "start" : 1,
+        "end_chapter" : 1,
+        "end" : 0,
+        "sermon_id" : null,
+        "print_main_point" : false,
+        "print_passage" : false,
+        "made_by" : "claude:synthetic",
+        "created_at" : "2026-11-26T10:00:00Z",
+        "updated_at" : "2026-11-26T10:00:00Z",
+        "deleted_at" : "2026-11-26T11:00:00Z"
+      }
+    ],
+    "questions" : [
+      {
+        "id" : "fixture-q1",
+        "lesson_id" : "fixture-lesson",
+        "kind" : "observation",
+        "position" : 1,
+        "chapter" : 1,
+        "verse" : 2,
+        "tell" : false,
+        "source_note_id" : null,
+        "made_by" : "",
+        "created_at" : "2026-11-27T10:01:00Z",
+        "updated_at" : "2026-11-27T10:01:00Z",
+        "removed_at" : null
+      },
+      {
+        "id" : "fixture-q2",
+        "lesson_id" : "fixture-lesson",
+        "kind" : "application",
+        "position" : 1,
+        "chapter" : null,
+        "verse" : null,
+        "tell" : true,
+        "source_note_id" : null,
+        "made_by" : "",
+        "created_at" : "2026-11-27T10:02:00Z",
+        "updated_at" : "2026-11-27T10:02:00Z",
+        "removed_at" : null
+      },
+      {
+        "id" : "fixture-q3",
+        "lesson_id" : "fixture-lesson",
+        "kind" : "observation",
+        "position" : 2,
+        "chapter" : null,
+        "verse" : null,
+        "tell" : false,
+        "source_note_id" : null,
+        "made_by" : "",
+        "created_at" : "2026-11-27T10:03:00Z",
+        "updated_at" : "2026-11-27T10:03:00Z",
+        "removed_at" : "2026-11-27T10:04:00Z"
+      }
+    ],
+    "writing" : [
+      {
+        "id" : "fixture-w-title",
+        "owner_id" : "fixture-lesson",
+        "field" : "title",
+        "parent_id" : null,
+        "also_from" : [],
+        "text" : "Invented lesson",
+        "made_by" : "",
+        "device" : "Mac",
+        "created_at" : "2026-11-27T10:00:00Z"
+      },
+      {
+        "id" : "fixture-w-point",
+        "owner_id" : "fixture-lesson",
+        "field" : "point",
+        "parent_id" : null,
+        "also_from" : [],
+        "text" : "A made-up main point.",
+        "made_by" : "",
+        "device" : "Mac",
+        "created_at" : "2026-11-27T10:00:00Z"
+      },
+      {
+        "id" : "fixture-w-q1a",
+        "owner_id" : "fixture-q1",
+        "field" : "question",
+        "parent_id" : null,
+        "also_from" : [],
+        "text" : "What words are said first?",
+        "made_by" : "",
+        "device" : "Mac",
+        "created_at" : "2026-11-27T10:01:00Z"
+      },
+      {
+        "id" : "fixture-w-q1b",
+        "owner_id" : "fixture-q1",
+        "field" : "question",
+        "parent_id" : "fixture-w-q1a",
+        "also_from" : [],
+        "text" : "Which words come first?",
+        "made_by" : "",
+        "device" : "Mac",
+        "created_at" : "2026-11-27T10:01:30Z"
+      },
+      {
+        "id" : "fixture-w-q1n",
+        "owner_id" : "fixture-q1",
+        "field" : "leader",
+        "parent_id" : null,
+        "also_from" : [],
+        "text" : "Invented leader note",
+        "made_by" : "",
+        "device" : "Mac",
+        "created_at" : "2026-11-27T10:01:40Z"
+      },
+      {
+        "id" : "fixture-w-q2",
+        "owner_id" : "fixture-q2",
+        "field" : "question",
+        "parent_id" : null,
+        "also_from" : [],
+        "text" : "We tell this one.",
+        "made_by" : "",
+        "device" : "Mac",
+        "created_at" : "2026-11-27T10:02:00Z"
+      },
+      {
+        "id" : "fixture-w-q3",
+        "owner_id" : "fixture-q3",
+        "field" : "question",
+        "parent_id" : null,
+        "also_from" : [],
+        "text" : "A removed question",
+        "made_by" : "",
+        "device" : "Mac",
+        "created_at" : "2026-11-27T10:03:00Z"
+      }
+    ]
+  },
+  "listening_spans" : [
+    {
+      "at" : "2026-11-22T05:37:51.471Z",
+      "at_reference" : 817018671.47124004,
+      "device" : "Test",
+      "edge" : "start",
+      "id" : "3c1dbbd9-fbcb-4516-85c5-977404c20501",
+      "rate" : 1.5,
+      "recording_id" : "recording/6a292687-bf4a-4d83-83b8-1be9b8226c0f#293d10031649a0a565e9f1f4fbe24b1a35e8d36fda5e1f910485f2231d4a5eb4",
+      "seconds" : 74,
+      "session_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "span_id" : "3c1dbbd9-fbcb-4516-85c5-977404c20501"
+    },
+    {
+      "at" : "2026-11-22T05:37:51.475Z",
+      "at_reference" : 817018671.47508895,
+      "device" : "Test",
+      "edge" : "end",
+      "id" : "end/3c1dbbd9-fbcb-4516-85c5-977404c20501",
+      "rate" : 1.5,
+      "recording_id" : "recording/6a292687-bf4a-4d83-83b8-1be9b8226c0f#293d10031649a0a565e9f1f4fbe24b1a35e8d36fda5e1f910485f2231d4a5eb4",
+      "seconds" : 89,
+      "session_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "span_id" : "3c1dbbd9-fbcb-4516-85c5-977404c20501"
+    }
+  ],
+  "marked_words" : [
+    {
+      "book" : "Example",
+      "color" : "purple",
+      "created_at" : "2026-11-27T10:00:00.000Z",
+      "device" : "fixture-mac",
+      "id" : "fixture-marked-word",
+      "match" : "original",
+      "meaning" : null,
+      "original" : "",
+      "removed_at" : null,
+      "resource" : "NASB95",
+      "strong" : "G9001",
+      "style" : "fill",
+      "updated_at" : "2026-11-27T10:00:00.000Z",
+      "word" : "Wind"
+    }
+  ],
+  "mark_versions" : [
+    {
+      "adopted" : false,
+      "base" : null,
+      "created_at" : "2026-11-22T05:37:51.299Z",
+      "device" : "Test",
+      "id" : "493e388d-4064-4bbc-aa7b-5b790665ce62",
+      "mark_id" : "f7239bf1-0efe-43e9-824f-7c0a3f59d890",
+      "meaning_assigned_at" : "2026-11-22T05:37:51.299Z",
+      "merges" : [
+
+      ],
+      "removed" : false,
+      "snapshot" : "{\"anchor\":{\"book\":\"Example\",\"chapter\":1,\"contextAfter\":\", with “punctuation” and <script\",\"contextBefore\":\"First \",\"end\":1,\"endOffset\":12,\"quote\":\"phrase\",\"resource\":\"NASB95\",\"sourceHash\":\"590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951\",\"start\":1,\"startOffset\":6},\"color\":\"blue\",\"createdAt\":1795325871296,\"meaningUID\":\"meaning\\/native-promise\",\"presetName\":\"Promise\",\"presetPalette\":\"Native\",\"presetUID\":\"bf344c8e-c80e-43b7-a5f5-454b3fdce09f\",\"style\":\"box\",\"uid\":\"f7239bf1-0efe-43e9-824f-7c0a3f59d890\",\"updatedAt\":1795325871296}",
+      "source_mark_id" : null
+    }
+  ],
+  "meaning_versions" : [
+    {
+      "base" : null,
+      "color" : "blue",
+      "created_at" : "2026-11-22T05:37:51.287Z",
+      "device" : "Test",
+      "from_preset_id" : "bf344c8e-c80e-43b7-a5f5-454b3fdce09f",
+      "id" : "dcf0aa1b-f88c-45db-bec5-7f4c57e74ce8",
+      "meaning_id" : "meaning/native-promise",
+      "merges" : [
+
+      ],
+      "name" : "Promise",
+      "order" : 0,
+      "removed" : false,
+      "style" : "box"
+    },
+    {
+      "base" : "dcf0aa1b-f88c-45db-bec5-7f4c57e74ce8",
+      "color" : "green",
+      "created_at" : "2026-11-22T05:37:51.304Z",
+      "device" : "Test",
+      "from_preset_id" : "bf344c8e-c80e-43b7-a5f5-454b3fdce09f",
+      "id" : "f48c5cee-bc80-4724-b337-d9420e0a9ade",
+      "meaning_id" : "meaning/native-promise",
+      "merges" : [
+
+      ],
+      "name" : "Assurance",
+      "order" : 0,
+      "removed" : false,
+      "style" : "box"
+    }
+  ],
+  "memory_verses" : [
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "created_at" : "2026-11-22T05:37:51.436Z",
+      "due_on" : "2026-10-04",
+      "ease" : 2.5,
+      "end" : 2,
+      "id" : "46b7f56f-f1e8-4260-85c7-e40e0a087000",
+      "interval_days" : 0,
+      "lapses" : 0,
+      "last_reviewed_on" : null,
+      "reps" : 0,
+      "resource" : "NASB95",
+      "retired_at" : null,
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "start" : 1
+    }
+  ],
+  "note_attachments" : [
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-11-22T05:37:51.417Z",
+      "deleted_at" : null,
+      "end" : 4,
+      "end_offset" : 25,
+      "id" : "c94a622e-71c7-49e2-9372-7fee59202ce0",
+      "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "place_label" : "",
+      "quote" : "Grace and gracious words.",
+      "resource" : "NASB95",
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "start" : 4,
+      "start_offset" : 0,
+      "state_change_id" : "",
+      "state_changed_at" : null,
+      "state_version" : 0
+    }
+  ],
+  "notebook_items" : [
+    {
+      "assigned_at" : "2026-11-22T05:37:51.405Z",
+      "item_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "item_type" : "note",
+      "notebook_id" : "6e659c7f-35fe-4530-b0fd-235d8f619677"
+    }
+  ],
+  "notebooks" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.401Z",
+      "deleted_at" : null,
+      "description" : "Written natively",
+      "id" : "6e659c7f-35fe-4530-b0fd-235d8f619677",
+      "name" : "Native study",
+      "updated_at" : "2026-11-22T05:37:51.401Z"
+    }
+  ],
+  "notes" : [
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : ", with “punctuation” and <script",
+      "context_before" : "First ",
+      "created_at" : "2026-11-22T05:37:51.405Z",
+      "deleted_at" : null,
+      "end" : 1,
+      "end_offset" : 12,
+      "highlight_id" : "f7239bf1-0efe-43e9-824f-7c0a3f59d890",
+      "id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "quote" : "phrase",
+      "resource" : "NASB95",
+      "revision" : "463a363d-b25a-4617-9b18-d388303beeea",
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "start" : 1,
+      "start_offset" : 6,
+      "state_change_id" : "",
+      "state_changed_at" : null,
+      "state_deleted" : null,
+      "state_version" : 0,
+      "title" : "Named natively"
+    },
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-11-22T05:37:51.622Z",
+      "deleted_at" : "2026-11-22T05:37:51.626Z",
+      "end" : 4,
+      "end_chapter" : 2,
+      "end_offset" : 25,
+      "end_verse" : 2,
+      "end_verse_offset" : 24,
+      "highlight_id" : null,
+      "id" : "native-cross-chapter",
+      "quote" : "Grace and gracious words.",
+      "resource" : "NASB95",
+      "revision" : "e850b243-f845-4e2a-a57e-8ce96fff0855",
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "start" : 4,
+      "start_offset" : 0,
+      "state_change_id" : "2e25b18e-c77e-44bb-aeac-5dfe34a93e7a",
+      "state_changed_at" : "2026-11-22T05:37:51.626Z",
+      "state_deleted" : true,
+      "state_version" : 1,
+      "tail_context_after" : "",
+      "tail_quote" : "First phrase, with “punctuation” and <script>literal</script>.\nAnother phrase of grace.",
+      "tail_source_hashes" : [
+        {
+          "chapter" : 2,
+          "hash" : "c576eb911b588e9e4465cbaed97251b2b3c513855915229f6da48b98d18868fb"
+        }
+      ],
+      "title" : ""
+    }
+  ],
+  "own_books" : [
+    {
+      "added_at" : "2026-11-30T04:06:14.081Z",
+      "author" : "A. Writer",
+      "content" : "eJyrVipOTS7JzM8rVrKKrlZKUrJSSvWq9CnKiSwMK/L2DsvzLAvOrvAPC04vqfS1DAl2TK6wjArKTIkK8s7xrgx1LggqjCz3SPcMLHVV0lFKUbIy0FEqARrinJFYUJJapGAIFC1XsjKujdVRKlOyMqwFAI5WJE8=",
+      "content_sha" : "91a6dd882210bed01c558c21dc71568aa7b5c727f25394fd2115a29188efbb78",
+      "deleted_at" : null,
+      "file_name" : "fixture.pdf",
+      "file_sha" : "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "id" : "own-0123456789abcdef",
+      "kind" : "pdf",
+      "reader_version" : 1,
+      "references" : 0,
+      "sections" : 1,
+      "split" : "outline",
+      "state_version" : 0,
+      "title" : "A Fixture Book",
+      "words" : 3
+    }
+  ],
+  "page_photos" : [
+    {
+      "byte_count" : 1013,
+      "content_type" : "public.jpeg",
+      "created_at" : "2026-11-22T05:37:51.396Z",
+      "data" : "/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAUKADAAQAAAABAAAAPAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgAPABQAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAQEBAQEBAgEBAgMCAgIDBAMDAwMEBgQEBAQEBgcGBgYGBgYHBwcHBwcHBwgICAgICAkJCQkJCwsLCwsLCwsLC//bAEMBAgICAwMDBQMDBQsIBggLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLC//dAAQABf/aAAwDAQACEQMRAD8A0KKKK/m8/vgKKKKACv8APvr/AEEK/wA++v0jw+/5if8Atz/24/A/HD/mX/8AcX/3GFFFFfpB+BhRRRQB/9DQooor+bz++AooooAK/wA++v8AQQr/AD76/SPD7/mJ/wC3P/bj8D8cP+Zf/wBxf/cYUUUV+kH4GFFFFAH/0dCiiiv5vP74CiiigAr/AD76/wBBCv8APvr9I8Pv+Yn/ALc/9uPwPxw/5l//AHF/9xhRRRX6QfgYUUUUAf/S0KKKK/m8/vgKKKKACv8APvr/AEEK/wA++v0jw+/5if8Atz/24/A/HD/mX/8AcX/3GFFFFfpB+BhRRRQB/9k=",
+      "id" : "e82d6f06-56a7-4e10-ad9b-ed631141d5ce",
+      "name" : "Slide",
+      "pixel_height" : 60,
+      "pixel_width" : 80,
+      "sha256" : "4506be24b2e14549fa3f9fe2ecdb2a428134b739a9117b1f383dffbb6fcb6d1a"
+    }
+  ],
+  "page_writing" : {
+    "earlier" : [
+      {
+        "device" : "Test",
+        "drawing" : "{\"height\":100,\"paper\":\"plain\",\"strokes\":[{\"color\":\"ink\",\"points\":[[10,8,0.5],[160,12,0.5]],\"size\":2,\"tool\":\"pen\"},{\"color\":\"ink\",\"points\":[[10,40,0.5],[160,44,0.5]],\"size\":2,\"tool\":\"pen\"}],\"v\":1,\"width\":1000}",
+        "drawing_id" : "5fe03779-c2da-40d4-aa8d-fa747b3f6434",
+        "id" : "4e6b729a-2896-4ec6-9ad7-a7024ea11afe",
+        "kept_at" : "2026-11-22T05:37:51.591Z",
+        "writing_id" : "5f3d2bd1-95cf-4899-aca7-0a33bd39f7b2"
+      }
+    ],
+    "version" : 1,
+    "writing" : [
+      {
+        "book" : "Example",
+        "chapter" : 1,
+        "created_at" : "2026-11-22T05:37:51.570Z",
+        "drawing" : "{\"height\":1000,\"paper\":\"plain\",\"strokes\":[{\"color\":\"ink\",\"points\":[[10,8,0.5],[160,12,0.5]],\"size\":2,\"tool\":\"pen\"}],\"v\":1,\"width\":1000}",
+        "end" : 1,
+        "folded" : false,
+        "height" : 4.5600000000000005,
+        "id" : "5f3d2bd1-95cf-4899-aca7-0a33bd39f7b2",
+        "keep" : true,
+        "note_id" : null,
+        "order" : 0,
+        "place" : "room",
+        "removed_at" : null,
+        "resource" : "NASB95",
+        "start" : 1,
+        "text" : null,
+        "title" : "",
+        "updated_at" : "2026-11-22T05:37:51.588Z"
+      },
+      {
+        "book" : "Example",
+        "chapter" : 1,
+        "created_at" : "2026-11-22T05:37:51.595Z",
+        "drawing" : null,
+        "end" : 2,
+        "folded" : false,
+        "height" : 0,
+        "id" : "28f041a6-3549-4248-98ef-fb0a03d38978",
+        "keep" : false,
+        "note_id" : null,
+        "order" : 0,
+        "place" : "margin",
+        "removed_at" : null,
+        "resource" : "NASB95",
+        "start" : 2,
+        "text" : "Grace upon grace",
+        "title" : "",
+        "updated_at" : "2026-11-22T05:37:51.595Z"
+      }
+    ]
+  },
+  "passage_links" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.438Z",
+      "deleted_at" : null,
+      "from_book" : "Example",
+      "from_chapter" : 1,
+      "from_end" : 1,
+      "from_start" : 1,
+      "id" : "d995e173-4ad0-46a1-8bea-966004514975",
+      "note" : "Grace again",
+      "resource" : "NASB95",
+      "to_book" : "Example",
+      "to_chapter" : 1,
+      "to_end" : 4,
+      "to_start" : 4,
+      "updated_at" : "2026-11-22T05:37:51.438Z"
+    }
+  ],
+  "prayer_study" : {
+    "details" : [
+
+    ],
+    "events" : [
+
+    ],
+    "hands" : [
+
+    ],
+    "import_items" : [
+
+    ],
+    "records" : {
+      "PrayerAnswerEpisode" : [
+        {
+          "base_uid" : null,
+          "created_at" : "2026-11-22T05:37:51.556Z",
+          "id" : "999cb5ba-5ed4-4cb1-973c-1d9f8b76f8e4",
+          "merge_uids_json" : "[]",
+          "payload_json" : "{\"on\":\"2026-11-21\",\"prayerUID\":\"typed\\/63d862d0-e522-4a84-9f08-649d8a5d7026\\/prayer-9ac2ef71d580\",\"text\":\"They met.\"}",
+          "rank" : 0,
+          "removed_at" : null,
+          "target_uid" : "typed/63d862d0-e522-4a84-9f08-649d8a5d7026/prayer-9ac2ef71d580",
+          "updated_at" : "2026-11-22T05:37:51.556Z"
+        }
+      ],
+      "PrayerAnswerRevision" : [
+
+      ],
+      "PrayerDisclosureBoundary" : [
+
+      ],
+      "PrayerEventChange" : [
+
+      ],
+      "PrayerHandAlias" : [
+
+      ],
+      "PrayerMetadataVersion" : [
+
+      ],
+      "PrayerNamedView" : [
+
+      ],
+      "PrayerPassageAttachment" : [
+
+      ],
+      "PrayerPersonCard" : [
+
+      ],
+      "PrayerReminderPolicy" : [
+
+      ],
+      "PrayerRequestRedirect" : [
+
+      ],
+      "PrayerSchedule" : [
+
+      ],
+      "PrayerSessionAddition" : [
+
+      ],
+      "PrayerSharedReading" : [
+
+      ],
+      "PrayerSharingPermission" : [
+
+      ],
+      "PrayerStateChange" : [
+        {
+          "base_uid" : null,
+          "created_at" : "2026-11-22T05:37:51.563Z",
+          "id" : "604d75e6-671e-4d50-a6fa-c83e32325d86",
+          "merge_uids_json" : "[]",
+          "payload_json" : "{\"answerEpisodeUID\":\"999cb5ba-5ed4-4cb1-973c-1d9f8b76f8e4\",\"explanation\":\"\",\"on\":\"2026-11-21\",\"state\":\"answered\"}",
+          "rank" : 0,
+          "removed_at" : null,
+          "target_uid" : "typed/63d862d0-e522-4a84-9f08-649d8a5d7026/prayer-9ac2ef71d580",
+          "updated_at" : "2026-11-22T05:37:51.563Z"
+        }
+      ],
+      "PrayerUpdateAmendment" : [
+
+      ],
+      "PrayerWritingDraft" : [
+
+      ]
+    },
+    "revisions" : [
+
+    ],
+    "schema_revision" : 2,
+    "settings" : [
+
+    ],
+    "updates" : [
+
+    ],
+    "version" : 1
+  },
+  "question_study" : {
+    "questions" : [
+      {
+        "answer" : "They met.",
+        "answer_note_id" : null,
+        "answered_at" : "2026-11-22T05:37:51.556Z",
+        "corrected_label" : null,
+        "correction_revision" : "",
+        "correction_updated_at" : null,
+        "created_at" : "2026-11-22T05:37:51.414Z",
+        "drawing_id" : "",
+        "element_ids_json" : null,
+        "height" : 0,
+        "id" : "typed/63d862d0-e522-4a84-9f08-649d8a5d7026/prayer-9ac2ef71d580",
+        "kind" : "typed",
+        "label" : "For the elders",
+        "label_origin" : "",
+        "label_revision" : "",
+        "label_suggestion" : "",
+        "leaf_id" : null,
+        "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "outline" : "",
+        "page_id" : null,
+        "prayer_answered_on" : "2026-11-21",
+        "prayer_state" : "answered",
+        "purpose" : "prayer",
+        "raw_label" : "",
+        "reading_version" : 0,
+        "removed_at" : null,
+        "updated_at" : "2026-11-22T05:37:51.563Z",
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      {
+        "answer" : "",
+        "answer_note_id" : null,
+        "answered_at" : null,
+        "corrected_label" : "Called how?",
+        "correction_revision" : "4FE746A3-71BB-41BB-9FD1-07AEF2EFEB0F",
+        "correction_updated_at" : "2026-11-22T05:37:51.535Z",
+        "created_at" : "2026-11-22T05:37:51.535Z",
+        "drawing_id" : "a981d9fd-c806-4694-9d97-b46285eed0aa",
+        "element_ids_json" : null,
+        "height" : 64,
+        "id" : "285c6700-d434-40ec-b24b-f81588a5b636",
+        "kind" : "ink",
+        "label" : "Called how?",
+        "label_origin" : "user",
+        "label_revision" : "4FE746A3-71BB-41BB-9FD1-07AEF2EFEB0F",
+        "label_suggestion" : "",
+        "leaf_id" : null,
+        "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "outline" : "",
+        "page_id" : null,
+        "prayer_answered_on" : null,
+        "prayer_state" : "",
+        "purpose" : "question",
+        "raw_label" : "",
+        "reading_version" : 0,
+        "removed_at" : null,
+        "updated_at" : "2026-11-22T05:37:51.535Z",
+        "width" : 64,
+        "x" : 20,
+        "y" : 5
+      },
+      {
+        "answer" : "Because God is kind.",
+        "answer_note_id" : null,
+        "answered_at" : "2026-11-22T05:37:51.550Z",
+        "corrected_label" : null,
+        "correction_revision" : "",
+        "correction_updated_at" : null,
+        "created_at" : "2026-11-22T05:37:51.550Z",
+        "drawing_id" : "",
+        "element_ids_json" : null,
+        "height" : 0,
+        "id" : "typed/63d862d0-e522-4a84-9f08-649d8a5d7026/8e084025caa7",
+        "kind" : "typed",
+        "label" : "Why grace?",
+        "label_origin" : "",
+        "label_revision" : "",
+        "label_suggestion" : "",
+        "leaf_id" : null,
+        "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "outline" : "",
+        "page_id" : null,
+        "prayer_answered_on" : null,
+        "prayer_state" : "",
+        "purpose" : "question",
+        "raw_label" : "",
+        "reading_version" : 0,
+        "removed_at" : null,
+        "updated_at" : "2026-11-22T05:37:51.551Z",
+        "width" : 0,
+        "x" : 0,
+        "y" : 0
+      },
+      {
+        "answer" : "",
+        "answer_note_id" : null,
+        "answered_at" : null,
+        "corrected_label" : "For the church",
+        "correction_revision" : "EED16EEC-25BF-4D1B-AFFD-0A53BEC2AC06",
+        "correction_updated_at" : "2026-11-22T05:37:51.553Z",
+        "created_at" : "2026-11-22T05:37:51.553Z",
+        "drawing_id" : "a981d9fd-c806-4694-9d97-b46285eed0aa",
+        "element_ids_json" : null,
+        "height" : 60,
+        "id" : "2f5515ff-e34c-489d-90bb-90ad8d1bd391",
+        "kind" : "ink",
+        "label" : "For the church",
+        "label_origin" : "user",
+        "label_revision" : "EED16EEC-25BF-4D1B-AFFD-0A53BEC2AC06",
+        "label_suggestion" : "",
+        "leaf_id" : null,
+        "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "outline" : "",
+        "page_id" : null,
+        "prayer_answered_on" : null,
+        "prayer_state" : "",
+        "purpose" : "prayer",
+        "raw_label" : "",
+        "reading_version" : 0,
+        "removed_at" : null,
+        "updated_at" : "2026-11-22T05:37:51.553Z",
+        "width" : 300,
+        "x" : 200,
+        "y" : 40
+      },
+      {
+        "answer" : "",
+        "answer_note_id" : null,
+        "answered_at" : null,
+        "corrected_label" : "Synthetic leaf question",
+        "correction_revision" : "",
+        "correction_updated_at" : "2026-11-22T05:37:51.563Z",
+        "created_at" : "2026-11-22T05:37:51.563Z",
+        "drawing_id" : "",
+        "element_ids_json" : "[\"fixture-leaf-element\"]",
+        "height" : 30,
+        "id" : "fixture-leaf-question",
+        "kind" : "ink",
+        "label" : "Synthetic leaf question",
+        "label_origin" : "user",
+        "label_revision" : "",
+        "label_suggestion" : "",
+        "leaf_id" : "fixture-leaf",
+        "note_id" : "",
+        "outline" : "",
+        "page_id" : "fixture-leaf-page",
+        "prayer_answered_on" : null,
+        "prayer_state" : "",
+        "purpose" : "question",
+        "raw_label" : "",
+        "reading_version" : 0,
+        "removed_at" : null,
+        "updated_at" : "2026-11-22T05:37:51.563Z",
+        "width" : 30,
+        "x" : 1240,
+        "y" : 110
+      }
+    ],
+    "version" : 1
+  },
+  "reading_log" : [
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "created_at" : "2026-11-22T05:37:51.429Z",
+      "id" : "6ea46c6c-0037-45b2-a59a-5ff7d384d8d4",
+      "read_on" : "2026-10-04",
+      "resource" : "NASB95"
+    }
+  ],
+  "reading_plan_skips" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.601Z",
+      "day" : "2026-10-05",
+      "device" : "Test",
+      "id" : "d95e7516-9739-4747-95cb-d67b218bc26d/2026-10-05",
+      "plan_id" : "d95e7516-9739-4747-95cb-d67b218bc26d",
+      "removed_at" : null,
+      "updated_at" : "2026-11-22T05:37:51.601Z"
+    }
+  ],
+  "reading_plans" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.431Z",
+      "end_on" : "2026-10-10",
+      "finished_at" : null,
+      "id" : "d95e7516-9739-4747-95cb-d67b218bc26d",
+      "kind" : "custom",
+      "name" : "Example in 7 days",
+      "reading_days" : "mon,wed,fri",
+      "reading_days_from" : "2026-10-04",
+      "removed_at" : null,
+      "start_on" : "2026-10-04",
+      "tracks" : "[[\"Example\"]]"
+    },
+    {
+      "created_at" : "2026-11-22T05:37:51.433Z",
+      "end_on" : "2026-10-06",
+      "finished_at" : null,
+      "id" : "824d6f3f-f5e9-4f8e-a4f9-ec64849abd05",
+      "kind" : "mcheyne",
+      "name" : "M‘Cheyne’s calendar",
+      "reading_days" : "",
+      "reading_days_from" : "",
+      "removed_at" : null,
+      "start_on" : "2026-10-04",
+      "tracks" : "[[\"Example 1\"],[],[\"Example 1:2-4\"]]"
+    }
+  ],
+  "reference_choices" : [
+    {
+      "action" : "notReference",
+      "created_at" : "2026-11-22T05:37:51.400Z",
+      "device" : "iPad",
+      "element_ids" : [
+        "fixture-leaf-element"
+      ],
+      "id" : "fixture-reference-choice",
+      "piece_id" : "fixture-leaf-piece",
+      "reference" : "Leviticus 11:44",
+      "undoes" : null
+    },
+    {
+      "action" : "takeBack",
+      "created_at" : "2026-11-22T05:37:51.400Z",
+      "device" : "Mac",
+      "element_ids" : [
+        "fixture-leaf-element"
+      ],
+      "id" : "fixture-reference-takeback",
+      "piece_id" : "fixture-leaf-piece",
+      "reference" : "Leviticus 11:44",
+      "undoes" : "fixture-reference-choice"
+    }
+  ],
+  "removed_highlight_items" : [
+
+  ],
+  "removed_highlights" : [
+
+  ],
+  "resources" : [
+    {
+      "edition" : "1995",
+      "id" : "NASB95",
+      "title" : "New American Standard Bible"
+    }
+  ],
+  "retained_study_context" : {
+    "events" : [
+      {
+        "created_at" : "2026-11-22T05:37:51.405Z",
+        "detail" : "{\"values\":{\"state_change_id\":\"\",\"highlight_id\":\"f7239bf1-0efe-43e9-824f-7c0a3f59d890\",\"state_version\":\"0\",\"title\":\"Named natively\",\"removed\":\"false\",\"original_anchor\":\"{\\\"book\\\":\\\"Example\\\",\\\"chapter\\\":1,\\\"contextAfter\\\":\\\", with “punctuation” and <script\\\",\\\"contextBefore\\\":\\\"First \\\",\\\"end\\\":1,\\\"endOffset\\\":12,\\\"quote\\\":\\\"phrase\\\",\\\"resource\\\":\\\"NASB95\\\",\\\"sourceHash\\\":\\\"590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951\\\",\\\"start\\\":1,\\\"startOffset\\\":6}\",\"deleted_at\":\"\",\"created_at\":\"1795325871.404625\",\"state_changed_at\":\"\",\"notebook_id\":\"6e659c7f-35fe-4530-b0fd-235d8f619677\",\"state_deleted\":\"\"},\"family\":\"note\"}",
+        "device" : "Test",
+        "id" : "5e3f3b9a-4088-422b-963d-90e8c71ee40e",
+        "item_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.417Z",
+        "detail" : "{\"values\":{\"state_version\":\"0\",\"removed\":\"false\",\"state_changed_at\":\"\",\"state_change_id\":\"\",\"created_at\":\"1795325871.417498\",\"deleted_at\":\"\"},\"family\":\"attachment\"}",
+        "device" : "Test",
+        "id" : "d1ab4ed1-9db1-46ea-83fa-17ae20646755",
+        "item_id" : "c94a622e-71c7-49e2-9372-7fee59202ce0",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.438Z",
+        "detail" : "{\"family\":\"link\",\"values\":{\"removed\":\"false\",\"note\":\"Grace again\"}}",
+        "device" : "Test",
+        "id" : "938cb5d9-c96c-46fe-8bfd-0c7cdd7ea348",
+        "item_id" : "d995e173-4ad0-46a1-8bea-966004514975",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.479Z",
+        "detail" : "{\"family\":\"note\",\"values\":{\"state_changed_at\":\"\",\"removed\":\"false\",\"state_change_id\":\"\",\"title\":\"\",\"state_deleted\":\"\",\"created_at\":\"1795325871.4794579\",\"state_version\":\"0\",\"deleted_at\":\"\",\"notebook_id\":\"\",\"highlight_id\":\"\",\"original_anchor\":\"{\\\"book\\\":\\\"\\\",\\\"chapter\\\":1,\\\"contextAfter\\\":\\\"\\\",\\\"contextBefore\\\":\\\"\\\",\\\"end\\\":1,\\\"endOffset\\\":0,\\\"quote\\\":\\\"\\\",\\\"resource\\\":\\\"session:6a292687-bf4a-4d83-83b8-1be9b8226c0f\\\",\\\"sourceHash\\\":\\\"\\\",\\\"start\\\":1,\\\"startOffset\\\":0}\"}}",
+        "device" : "Test",
+        "id" : "0ff35938-b16d-4d54-954f-ffaf9672a056",
+        "item_id" : "19515b09-2223-4cd5-97ac-7cd9e9e9cb0a",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.566Z",
+        "detail" : "{\"values\":{\"inkKind\":\"free\",\"removed\":\"false\"},\"family\":\"ink\"}",
+        "device" : "Test",
+        "id" : "ae9303f3-4337-4ab0-9946-31c2ab3dbd93",
+        "item_id" : "e14d2af7-4012-4bf3-84c1-67e522066c46",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.570Z",
+        "detail" : "{\"values\":{\"removed\":\"false\",\"text\":\"\",\"title\":\"\",\"folded\":\"false\",\"end\":\"1\",\"order\":\"0.0\",\"keep\":\"true\",\"height\":\"4.5600000000000005\"},\"family\":\"place\"}",
+        "device" : "Test",
+        "id" : "a084f5e0-1683-455e-9bef-83e08876821c",
+        "item_id" : "5f3d2bd1-95cf-4899-aca7-0a33bd39f7b2",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.578Z",
+        "detail" : "{\"values\":{\"folded\":\"false\",\"end\":\"1\",\"height\":\"4.5600000000000005\",\"text\":\"\",\"title\":\"\",\"keep\":\"true\",\"removed\":\"false\",\"order\":\"0.0\"},\"predecessor\":\"a084f5e0-1683-455e-9bef-83e08876821c\",\"family\":\"place\"}",
+        "device" : "Test",
+        "id" : "f0cf11a3-8e15-4fb7-a559-072024573449",
+        "item_id" : "5f3d2bd1-95cf-4899-aca7-0a33bd39f7b2",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.588Z",
+        "detail" : "{\"values\":{\"folded\":\"false\",\"end\":\"1\",\"height\":\"4.5600000000000005\",\"text\":\"\",\"title\":\"\",\"keep\":\"true\",\"removed\":\"false\",\"order\":\"0.0\"},\"predecessor\":\"f0cf11a3-8e15-4fb7-a559-072024573449\",\"family\":\"place\"}",
+        "device" : "Test",
+        "id" : "b87d7558-4b8c-4a7e-9488-9fe344441d64",
+        "item_id" : "5f3d2bd1-95cf-4899-aca7-0a33bd39f7b2",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.595Z",
+        "detail" : "{\"values\":{\"folded\":\"false\",\"end\":\"2\",\"height\":\"0.0\",\"text\":\"Grace upon grace\",\"title\":\"\",\"keep\":\"false\",\"removed\":\"false\",\"order\":\"0.0\"},\"family\":\"place\"}",
+        "device" : "Test",
+        "id" : "246014ac-51a3-4cc9-87e7-be481d49c21e",
+        "item_id" : "28f041a6-3549-4248-98ef-fb0a03d38978",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.626Z",
+        "detail" : "{\"family\":\"note\",\"values\":{\"state_changed_at\":\"\",\"state_change_id\":\"\",\"removed\":\"false\",\"title\":\"\",\"state_deleted\":\"\",\"created_at\":\"1795325871.6221719\",\"state_version\":\"0\",\"highlight_id\":\"\",\"deleted_at\":\"\",\"notebook_id\":\"\",\"original_anchor\":\"{\\\"book\\\":\\\"Example\\\",\\\"chapter\\\":1,\\\"contextAfter\\\":\\\"\\\",\\\"contextBefore\\\":\\\"\\\",\\\"end\\\":4,\\\"endChapter\\\":2,\\\"endOffset\\\":25,\\\"endVerse\\\":2,\\\"endVerseOffset\\\":24,\\\"quote\\\":\\\"Grace and gracious words.\\\",\\\"resource\\\":\\\"NASB95\\\",\\\"sourceHash\\\":\\\"590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951\\\",\\\"start\\\":4,\\\"startOffset\\\":0,\\\"tailContextAfter\\\":\\\"\\\",\\\"tailQuote\\\":\\\"First phrase, with “punctuation” and <script>literal<\\\\\\/script>.\\\\nAnother phrase of grace.\\\",\\\"tailSourceHashes\\\":[{\\\"chapter\\\":2,\\\"hash\\\":\\\"c576eb911b588e9e4465cbaed97251b2b3c513855915229f6da48b98d18868fb\\\"}]}\"}}",
+        "device" : "Test",
+        "id" : "fd3ab528-3f61-4dcf-8c08-514c72144175",
+        "item_id" : "native-cross-chapter",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.626Z",
+        "detail" : "{\"family\":\"note\",\"values\":{\"removed\":\"true\",\"title\":\"\",\"state_changed_at\":\"1795325871.626001\",\"deleted_at\":\"1795325871.626001\",\"state_deleted\":\"true\",\"notebook_id\":\"\",\"original_anchor\":\"{\\\"book\\\":\\\"Example\\\",\\\"chapter\\\":1,\\\"contextAfter\\\":\\\"\\\",\\\"contextBefore\\\":\\\"\\\",\\\"end\\\":4,\\\"endChapter\\\":2,\\\"endOffset\\\":25,\\\"endVerse\\\":2,\\\"endVerseOffset\\\":24,\\\"quote\\\":\\\"Grace and gracious words.\\\",\\\"resource\\\":\\\"NASB95\\\",\\\"sourceHash\\\":\\\"590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951\\\",\\\"start\\\":4,\\\"startOffset\\\":0,\\\"tailContextAfter\\\":\\\"\\\",\\\"tailQuote\\\":\\\"First phrase, with “punctuation” and <script>literal<\\\\\\/script>.\\\\nAnother phrase of grace.\\\",\\\"tailSourceHashes\\\":[{\\\"chapter\\\":2,\\\"hash\\\":\\\"c576eb911b588e9e4465cbaed97251b2b3c513855915229f6da48b98d18868fb\\\"}]}\",\"state_version\":\"1\",\"created_at\":\"1795325871.6221719\",\"state_change_id\":\"2e25b18e-c77e-44bb-aeac-5dfe34a93e7a\",\"highlight_id\":\"\"},\"predecessor\":\"fd3ab528-3f61-4dcf-8c08-514c72144175\"}",
+        "device" : "Test",
+        "id" : "c7b50d18-d06b-48c9-9b02-cad3ef84d755",
+        "item_id" : "native-cross-chapter",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.629Z",
+        "detail" : "{\"family\":\"note\",\"values\":{\"state_changed_at\":\"\",\"state_change_id\":\"\",\"removed\":\"false\",\"title\":\"\",\"state_deleted\":\"\",\"created_at\":\"1795325871.6287231\",\"state_version\":\"0\",\"highlight_id\":\"\",\"deleted_at\":\"\",\"notebook_id\":\"6e659c7f-35fe-4530-b0fd-235d8f619677\",\"original_anchor\":\"{\\\"book\\\":\\\"\\\",\\\"chapter\\\":1,\\\"contextAfter\\\":\\\"\\\",\\\"contextBefore\\\":\\\"\\\",\\\"end\\\":1,\\\"endOffset\\\":0,\\\"quote\\\":\\\"\\\",\\\"resource\\\":\\\"thought:native-capture\\\",\\\"sourceHash\\\":\\\"\\\",\\\"start\\\":1,\\\"startOffset\\\":0}\"}}",
+        "device" : "Test",
+        "id" : "e87dbec1-c222-4e07-8dae-410e4b86c0f8",
+        "item_id" : "native-capture",
+        "kind" : "history-field"
+      },
+      {
+        "created_at" : "2026-12-05T18:44:19.572Z",
+        "detail" : "{\"family\":\"leaf\",\"values\":{\"quote\":\"\",\"chapter\":\"0\",\"title\":\"Journal, 14 November 2026\",\"anchor\":\"{\\\"book\\\":\\\"\\\",\\\"chapter\\\":0,\\\"contextAfter\\\":\\\"\\\",\\\"contextBefore\\\":\\\"\\\",\\\"end\\\":0,\\\"endOffset\\\":0,\\\"quote\\\":\\\"\\\",\\\"resource\\\":\\\"NASB95\\\",\\\"sourceHash\\\":\\\"\\\",\\\"start\\\":0,\\\"startOffset\\\":0}\",\"book\":\"\",\"end\":\"0\",\"removed\":\"false\",\"sourceHash\":\"\",\"order\":\"0.0\",\"height\":\"0.0\"}}",
+        "device" : "Test",
+        "id" : "79d97f6e-e7e1-47cd-9b15-7cf8240e28e8",
+        "item_id" : "leaf\/c62a40e81e27f7323202eed2e046f3c0b76851ed0b63b83f92e863b3c8fa45d4",
+        "kind" : "history-field"
+      }
+    ],
+    "version" : 1
+  },
+  "review_items" : [
+    {
+      "due_on" : "2026-10-18",
+      "interval_days" : 14,
+      "item_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "item_type" : "note",
+      "last_reviewed_at" : "2026-11-22T05:37:51.427Z",
+      "last_reviewed_on" : "2026-10-04",
+      "retired_at" : null,
+      "reviews" : 1
+    }
+  ],
+  "revisions" : [
+    {
+      "body" : "Written natively\n\n![Handwritten note](drawing:a981d9fd-c806-4694-9d97-b46285eed0aa)",
+      "created_at" : "2026-11-22T05:37:51.406Z",
+      "draft_id" : null,
+      "id" : "c477743e-cca0-4bd5-aec5-ebd5acbb012a",
+      "leaf_version" : 1,
+      "merges" : [
+
+      ],
+      "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "parent" : null
+    },
+    {
+      "body" : "Written natively, then edited\n? Why grace?\n- ? Who seeks\nPrayer: That Sam would trust Him\n- **Prayer:** For the elders\nAnswered: The visa came\n\n![Handwritten note](drawing:a981d9fd-c806-4694-9d97-b46285eed0aa)",
+      "created_at" : "2026-11-22T05:37:51.414Z",
+      "draft_id" : null,
+      "id" : "463a363d-b25a-4617-9b18-d388303beeea",
+      "leaf_version" : 1,
+      "merges" : [
+
+      ],
+      "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "parent" : "c477743e-cca0-4bd5-aec5-ebd5acbb012a"
+    },
+    {
+      "body" : "Across the chapter boundary",
+      "created_at" : "2026-11-22T05:37:51.623Z",
+      "draft_id" : null,
+      "id" : "e850b243-f845-4e2a-a57e-8ce96fff0855",
+      "leaf_version" : 1,
+      "merges" : [
+
+      ],
+      "note_id" : "native-cross-chapter",
+      "parent" : null
+    }
+  ],
+  "saved_filters" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.456Z",
+      "definition" : "{\"book\":\"Example\",\"content\":\"mixed\",\"dates\":{\"field\":\"edited\",\"preset\":\"7d\"},\"query\":\"natively\",\"sort\":\"canon\",\"view\":\"Notes\"}",
+      "id" : "3044d5b2-e693-4b6c-b5f5-cdd61c2af9ee",
+      "name" : "Written natively",
+      "updated_at" : "2026-11-22T05:37:51.456Z"
+    }
+  ],
+  "schema_version" : 8,
+  "scripture_ink" : {
+    "inks" : [
+      {
+        "book" : "Example",
+        "chapter" : 1,
+        "context_after" : ", with “punctuation” and <script",
+        "context_before" : "First ",
+        "created_at" : "2026-11-22T05:37:51.566Z",
+        "end" : 1,
+        "end_offset" : 12,
+        "id" : "e14d2af7-4012-4bf3-84c1-67e522066c46",
+        "kind" : "free",
+        "note_uid" : null,
+        "quote" : "phrase",
+        "removed_at" : null,
+        "resource" : "NASB95",
+        "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+        "start" : 1,
+        "start_offset" : 6,
+        "strokes" : "[{\"points\":[[-0.2,-0.1,0.5],[2.4,1.2,0.5]],\"width\":0.09,\"color\":\"red\"}]",
+        "updated_at" : "2026-11-22T05:37:51.566Z"
+      }
+    ],
+    "version" : 1
+  },
+  "sermon_recordings" : [
+    {
+      "choice_json" : "{\"kind\":\"audio\",\"link\":\"https://example.invalid/synthetic.mp3\",\"startsAt\":74,\"vaultDocument\":\"\"}",
+      "created_at" : "2026-11-22T05:37:51.470Z",
+      "created_at_reference" : 817018671.46998894,
+      "id" : "recording/6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "removed_at" : "2026-11-22T05:37:51.478Z",
+      "removed_at_reference" : 817018671.47756302,
+      "session_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "updated_at" : "2026-11-22T05:37:51.478Z",
+      "updated_at_reference" : 817018671.47758496
+    }
+  ],
+  "sermon_study" : {
+    "entries" : [
+      {
+        "created_at" : "2026-11-22T05:37:51.483Z",
+        "id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f/19515b09-2223-4cd5-97ac-7cd9e9e9cb0a",
+        "kind" : "note",
+        "note_id" : "19515b09-2223-4cd5-97ac-7cd9e9e9cb0a",
+        "part" : "capture",
+        "position" : 0,
+        "removed_at" : null,
+        "sermon_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "updated_at" : "2026-11-22T05:37:51.483Z"
+      },
+      {
+        "created_at" : "2026-11-22T05:37:51.486Z",
+        "id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f/63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "kind" : "note",
+        "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "part" : "study",
+        "position" : 0,
+        "removed_at" : null,
+        "sermon_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "updated_at" : "2026-11-22T05:37:51.486Z"
+      }
+    ],
+    "notebook_items" : [
+
+    ],
+    "notes" : [
+      {
+        "book" : "",
+        "chapter" : 1,
+        "context_after" : "",
+        "context_before" : "",
+        "created_at" : "2026-11-22T05:37:51.479Z",
+        "deleted_at" : null,
+        "end" : 1,
+        "end_offset" : 0,
+        "highlight_id" : null,
+        "id" : "19515b09-2223-4cd5-97ac-7cd9e9e9cb0a",
+        "quote" : "",
+        "resource" : "session:6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "revision" : "950f2948-4ea9-42b9-91fc-fcf53d2e7eaa",
+        "source_hash" : "",
+        "start" : 1,
+        "start_offset" : 0,
+        "state_change_id" : "",
+        "state_changed_at" : null,
+        "state_deleted" : null,
+        "state_version" : 0,
+        "title" : ""
+      }
+    ],
+    "outlines" : [
+      {
+        "byte_count" : 44,
+        "content_type" : "public.plain-text",
+        "created_at" : "2026-11-22T05:37:51.497Z",
+        "data" : "",
+        "id" : "109b352b-b60f-41bb-a7f8-b0d74e3c9a61",
+        "kind" : "text",
+        "name" : "Bulletin outline",
+        "position" : 0,
+        "removed_at" : null,
+        "sermon_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "sha256" : "5621b1728f2dabb46f48dde728782faa2f6eb9d424c9ec9dbcc2d90fb15d8849",
+        "text" : "I. The Shepherd seeks\nII. The sheep is found",
+        "updated_at" : "2026-11-22T05:37:51.497Z"
+      },
+      {
+        "byte_count" : 2166,
+        "content_type" : "com.adobe.pdf",
+        "created_at" : "2026-11-22T05:37:51.522Z",
+        "data" : "JVBERi0xLjMKJcTl8uXrp/Og0MTGCjQgMCBvYmoKPDwgL0xlbmd0aCA0NiAvRmlsdGVyIC9GbGF0ZURlY29kZSA+PgpzdHJlYW0KeAErVAhUKFTQdy42VEguVjDQM1YoTlYwMVAwNjBQMDIC0QpFqQppCoEA0LsJowplbmRzdHJlYW0KZW5kb2JqCjEgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvUmVzb3VyY2VzIDMgMCBSIC9Db250ZW50cyA0IDAgUiA+PgplbmRvYmoKMyAwIG9iago8PCAvUHJvY1NldCBbIC9QREYgXSAvQ29sb3JTcGFjZSA8PCAvQ3MxIDUgMCBSID4+ID4+CmVuZG9iago2IDAgb2JqCjw8IC9OIDEgL0FsdGVybmF0ZSAvRGV2aWNlR3JheSAvTGVuZ3RoIDExMTMgL0ZpbHRlciAvRmxhdGVEZWNvZGUgPj4Kc3RyZWFtCngBhVVbaBxlFD6bueQlDj5oW1poh3ppWZIwqVSTFrXb3XSzTdyum000VZTp7GxmurMz48zstgl9kCLokxYU3wX1oYgKIlgv2LzYl3rBmmqxDxUqpFhBEPpUi9+ZWZPZFMks/+w35z//uXznnBmi/uu67zt9KlHLjYJiNTf37NxRtf8H6iOFBgiXboR+rlKZYux6rsn/vdety5RhyaUhttW7t+GTVDdDA1rnsbx6aLSIMhqRPGv4QUTU/xrkoycinzHr3NesVfPAPwEr3bOAdH/RdM3ANtRioC+olcBr2E461o322caGV8tpc6x87cAaCJvTk/jPIuZX6nqB8YPAHxr6+DTwIPCPHXu23MV3/OhgNdHvy7abM7lE3ldrBIdmuvKXrfYE42GivrOLVu0Z4HuBf2l6k3x2C/CKe6x8BBj2BTLC/FFg+BUGLbPEdVKBwUCVdVju183COPA+4LfsqFQDhn3hu7AzzXLGtxetPMcJX2L2uH64ArwJeJ/pFNkv7IgVP6qwzVHgyHXK7Au5ix+YYZzvbuDLkVWb6OrfiYIan91JJO1s2IdKwIhZKljBBMsRj4SOiXvrUeCzQbvKuT8MfM10Z5hD2JRlPRgvdvEwzWZ0MsmjY7gb5NI/yDckmzox8inAXgPPDhWh4WIFWA605oF+pyFK61Ti/URfpTqeEj0bNhmxhRWcs+Erv/09akNq0U1ILaCn6FosOUm/UQvPeUjb2JunXrt5nHdpkXToJFHd6Nr0xM2iJj6CtV+cEh8XR8UxUsUnxQPiE2IB0jFxf3wmwNkFWF3LjqO7AauJpZfgNx37EjKOcMZBZC4Y4WxCRHAbFpqxZoqFM1vbu33/7ddPBy/axvdv/HXh1JdbUl7VZfGz5y8NXDiVYpT5aUIn4TSCB2Y6ZZOOpCsU16y+vkLSdWlFWsb9inQ17U/6VbqK35W78uU6/FcVritXJYccnbhSLUTAPJtxtkXs62AlBA9tdARXcqjHYppNr5uLDUs2slnvxfvf3JkH5rkn+4Z7Zqvvv/A+s2m+Wr5VptOD2sfaTe1d7WftT21ZewfoD+FN4VPhK+Gc8LlwkVThvLAkfC18I3wkfIGnTyBdEs6t66SkI1e7B3EmPWvEmS/GWXI1wpgX1mZWOPekVjYdx95anXgyenuVK5ru/lVfykFlm/KAUlB2KA8pU0pW2ascUDYre7BGlAllF3a2rbLE88YV4HqlebZpLuYqqRNHZYG9AFHq+K3FxfNrr1qDncw94Jmtremwj2Ty7Xgaky708CbQaQYZ23QCmQfQ4fq4mJ+7T/NMYqYyz6GTbHG7OCKWujOYE/diCid75nGUpzQdFU4lefJ09mZqyuNyQc6RKmflMXlEPsw45iTWlXdhdwx3vIEj8yS+b0R5z18I7HkrUvdo2mNqDi9HUy25xvCgqjuOGm+FamCGZtAx68PE32o+R/T30/E3OLPpotEOOomMMplvif4FGZeRrQplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKWyAvSUNDQmFzZWQgNiAwIFIgXQplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvUGFnZXMgL01lZGlhQm94IFswIDAgMzAwIDQwMF0gL0NvdW50IDEgL0tpZHMgWyAxIDAgUiBdID4+CmVuZG9iago3IDAgb2JqCjw8IC9UeXBlIC9DYXRhbG9nIC9QYWdlcyAyIDAgUiA+PgplbmRvYmoKOCAwIG9iago8PCAvUHJvZHVjZXIgKG1hY09TIFZlcnNpb24gMjcuMC4xIFwoQnVpbGQgMjZBNDM0XCkgUXVhcnR6IFBERkNvbnRleHQpIC9DcmVhdGlvbkRhdGUKKEQ6MjAyNjExMjIwNTM3NTFaMDAnMDAnKSAvTW9kRGF0ZSAoRDoyMDI2MTEyMjA1Mzc1MVowMCcwMCcpID4+CmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAxMzkgMDAwMDAgbiAKMDAwMDAwMTUzNiAwMDAwMCBuIAowMDAwMDAwMjE5IDAwMDAwIG4gCjAwMDAwMDAwMjIgMDAwMDAgbiAKMDAwMDAwMTUwMSAwMDAwMCBuIAowMDAwMDAwMjg3IDAwMDAwIG4gCjAwMDAwMDE2MTkgMDAwMDAgbiAKMDAwMDAwMTY2OCAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDkgL1Jvb3QgNyAwIFIgL0luZm8gOCAwIFIgL0lEIFsgPDc3YTk1ZjgwZjVjOTc1ZjNiNWI0MjlmNjE0MGU2ZmE3Pgo8NzdhOTVmODBmNWM5NzVmM2I1YjQyOWY2MTQwZTZmYTc+IF0gPj4Kc3RhcnR4cmVmCjE4MzIKJSVFT0YK",
+        "id" : "843780dd-4b68-4206-95c0-87d1b789e699",
+        "kind" : "file",
+        "name" : "Made-up handout",
+        "position" : 1,
+        "removed_at" : null,
+        "sermon_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "sha256" : "f5fb3f3a8cf3bf3dc637c977b68a3885e4bcb94f41dca0d22e54dfa32d69c859",
+        "text" : "",
+        "updated_at" : "2026-11-22T05:37:51.522Z"
+      }
+    ],
+    "passages" : [
+      {
+        "book" : "Example",
+        "chapter" : 1,
+        "cited_at" : "2026-10-04T10:42:00.000Z",
+        "created_at" : "2026-11-22T05:37:51.488Z",
+        "end_chapter" : null,
+        "end_verse" : null,
+        "id" : "a12fa040-98d2-454c-a96c-993dceb26ba3",
+        "note_id" : null,
+        "position" : 0,
+        "reference" : "Example 1:4",
+        "removed_at" : null,
+        "sermon_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "updated_at" : "2026-11-22T05:37:51.488Z",
+        "verse" : 4
+      },
+      {
+        "book" : "Example",
+        "chapter" : 1,
+        "cited_at" : "2026-12-05T18:44:19.576Z",
+        "created_at" : "2026-12-05T18:44:19.576Z",
+        "end_chapter" : null,
+        "end_verse" : null,
+        "id" : "92bdd895-e8cf-4e7d-8297-a278dfea9786",
+        "note_id" : null,
+        "position" : 0,
+        "reference" : "Example 1:3",
+        "removed_at" : null,
+        "sermon_id" : "journal-2026-11-14",
+        "updated_at" : "2026-12-05T18:44:19.576Z",
+        "verse" : 3
+      }
+    ],
+    "review_items" : [
+
+    ],
+    "revisions" : [
+      {
+        "body" : "Heard on Sunday: the Shepherd seeks",
+        "created_at" : "2026-11-22T05:37:51.480Z",
+        "draft_id" : null,
+        "id" : "950f2948-4ea9-42b9-91fc-fcf53d2e7eaa",
+        "leaf_version" : 1,
+        "merges" : [
+
+        ],
+        "note_id" : "19515b09-2223-4cd5-97ac-7cd9e9e9cb0a",
+        "parent" : null
+      }
+    ],
+    "sermons" : [
+      {
+        "created_at" : "2026-11-22T05:37:51.458Z",
+        "deleted_at" : null,
+        "held_on" : "2026-10-04",
+        "id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+        "passage" : "Example 1:1–2",
+        "passage_book" : "Example",
+        "passage_chapter" : 1,
+        "passage_end_chapter" : null,
+        "passage_end_verse" : 2,
+        "passage_verse" : 1,
+        "speaker" : "Pastor Ann",
+        "speaker_reads" : "ESV",
+        "started_at" : "2026-11-22T05:37:51.400Z",
+        "title" : "Grace heard",
+        "updated_at" : "2026-11-22T05:37:51.522Z"
+      },
+      {
+        "created_at" : "2026-12-05T18:44:19.572Z",
+        "deleted_at" : null,
+        "held_on" : null,
+        "id" : "journal-2026-11-14",
+        "passage" : null,
+        "passage_book" : "",
+        "passage_chapter" : 0,
+        "passage_end_chapter" : null,
+        "passage_end_verse" : null,
+        "passage_verse" : null,
+        "speaker" : "",
+        "speaker_reads" : "",
+        "started_at" : "2026-12-05T18:44:19.573Z",
+        "title" : "",
+        "updated_at" : "2026-12-05T18:44:19.576Z"
+      }
+    ],
+    "tag_items" : [
+
+    ],
+    "templates" : [
+      {
+        "built_in" : "outline",
+        "created_at" : "2026-11-22T05:37:51.493Z",
+        "deleted_at" : null,
+        "headings" : [
+          "Text",
+          "Points"
+        ],
+        "id" : "e3f7040a-a4b5-42bb-a047-dd8f290a7d0a",
+        "name" : "Outline",
+        "paper" : "lined",
+        "updated_at" : "2026-11-22T05:37:51.493Z"
+      }
+    ],
+    "version" : 1
+  },
+  "studied_words" : [
+    {
+      "bible" : null,
+      "book" : "Example",
+      "chapter" : 1,
+      "created_at" : "1970-01-01T00:16:40.000Z",
+      "due_on" : "2026-10-29",
+      "ease" : 2.5,
+      "id" : "word/G0026",
+      "interval_days" : 0,
+      "lapses" : 0,
+      "last_reviewed_on" : null,
+      "lemma" : "ἀγάπη",
+      "position" : null,
+      "removed_at" : null,
+      "reps" : 0,
+      "reviewed_at" : null,
+      "reviewing" : true,
+      "strong" : "G0026",
+      "updated_at" : "2026-11-22T05:37:51.643Z",
+      "verse" : 1
+    }
+  ],
+  "study_boards" : [
+    {
+      "arrows_json" : "[]",
+      "book" : "Matthew",
+      "cards_json" : "[]",
+      "created_at" : "2026-12-01T13:40:53.892Z",
+      "deleted_at" : null,
+      "id" : "af66183a-d090-4728-b203-097c3243d637",
+      "summary" : "",
+      "title" : "The King Has Come",
+      "updated_at" : "2026-12-01T13:40:53.893Z",
+      "version_id" : "92db3e55-c7a0-45f7-9914-dcba7d8ea4a4",
+      "zones_json" : "[{\"height\":300,\"id\":\"fixture-zone\",\"updatedAt\":817825253.89336,\"width\":400,\"x\":40,\"y\":40,\"z\":0}]"
+    }
+  ],
+  "study_setups" : {
+    "arrangements" : [
+      {
+        "created_at" : "2026-11-22T05:37:51.527Z",
+        "deleted_at" : null,
+        "id" : "b0b1ec50-056b-43fa-a3ee-0b94907cb541",
+        "name" : "Henry beside",
+        "setup" : "{\"beside\":[\"matthew-henry\"],\"besideOpen\":true,\"bible\":\"\",\"books\":[],\"follow\":true,\"interlinear\":false,\"parallel\":\"\"}",
+        "updated_at" : "2026-11-22T05:37:51.527Z"
+      }
+    ],
+    "pen_sets" : [
+      {
+        "created_at" : "2026-11-22T05:37:51.525Z",
+        "deleted_at" : null,
+        "id" : "75802bd5-1c63-4792-ac24-c1f6853cc301",
+        "name" : "Sermon pens",
+        "pens" : "{\"ball\":{\"color\":0,\"colors\":[\"ink\",\"blue\",\"red\"],\"size\":3,\"sizes\":[1,1.4,1.8,2.8,4.2]},\"brush\":{\"color\":0,\"colors\":[\"ink\",\"blue\",\"red\"],\"size\":3,\"sizes\":[1.5,2.2,3,5,9]},\"eraserSizes\":[10,24,48],\"marker\":{\"color\":0,\"colors\":[\"gold\",\"green\",\"#f472b6\"],\"size\":1,\"sizes\":[14,22,32]},\"pen\":{\"color\":0,\"colors\":[\"ink\",\"#1e40af\"],\"size\":1,\"sizes\":[2.5,4,7]},\"pencil\":{\"color\":0,\"colors\":[\"ink\",\"#4b5563\",\"blue\"],\"size\":3,\"sizes\":[1.2,1.6,2,3.5,6]}}",
+        "updated_at" : "2026-11-22T05:37:51.525Z"
+      }
+    ],
+    "version" : 1
+  },
+  "study_workflows" : {
+    "answers" : [
+      {
+        "deleted_at" : null,
+        "id" : "fixture-workflow/observe",
+        "note_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+        "run_id" : "fixture-workflow",
+        "skipped" : false,
+        "step_id" : "observe",
+        "updated_at" : "2026-11-22T05:37:51.609Z"
+      },
+      {
+        "deleted_at" : null,
+        "id" : "fixture-workflow/questions",
+        "note_id" : null,
+        "run_id" : "fixture-workflow",
+        "skipped" : true,
+        "step_id" : "questions",
+        "updated_at" : "2026-11-22T05:37:51.612Z"
+      }
+    ],
+    "methods" : [
+
+    ],
+    "runs" : [
+      {
+        "anchor" : {
+          "book" : "Example",
+          "chapter" : 1,
+          "context_after" : ", with “punctuation” and <script",
+          "context_before" : "First ",
+          "end" : 1,
+          "end_offset" : 12,
+          "quote" : "phrase",
+          "resource" : "NASB95",
+          "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+          "start" : 1,
+          "start_offset" : 6
+        },
+        "built_in_id" : "read-closely",
+        "completed_at" : null,
+        "current_step_id" : "first-readers",
+        "deleted_at" : null,
+        "id" : "fixture-workflow",
+        "method_id" : null,
+        "sermon_id" : null,
+        "started_at" : "2026-11-22T05:37:51.606Z",
+        "status" : "active",
+        "steps" : [
+          {
+            "id" : "observe",
+            "instruction" : "Read slowly. What people, repeated words, commands, and connections do you notice?",
+            "opens" : null,
+            "title" : "Notice"
+          },
+          {
+            "id" : "questions",
+            "instruction" : "Write the questions the passage raises. Leave room for what you do not understand yet.",
+            "opens" : null,
+            "title" : "Ask"
+          },
+          {
+            "id" : "first-readers",
+            "instruction" : "What was happening then? What would these words have meant to their first readers?",
+            "opens" : "commentary",
+            "title" : "First readers"
+          },
+          {
+            "id" : "scripture",
+            "instruction" : "Follow related passages. How do they help you understand this one?",
+            "opens" : "crossrefs",
+            "title" : "Read alongside"
+          },
+          {
+            "id" : "week",
+            "instruction" : "What does this ask of you this week? Name a concrete response.",
+            "opens" : null,
+            "title" : "This week"
+          },
+          {
+            "id" : "prayer",
+            "instruction" : "Put your response into a prayer in your own words.",
+            "opens" : null,
+            "title" : "Pray"
+          }
+        ],
+        "title" : "Reading natively",
+        "updated_at" : "2026-11-22T05:37:51.612Z"
+      }
+    ],
+    "version" : 1
+  },
+  "style_presets" : [
+    {
+      "color" : "blue",
+      "created_at" : "2026-11-22T05:37:51.268Z",
+      "id" : "bf344c8e-c80e-43b7-a5f5-454b3fdce09f",
+      "name" : "Promise",
+      "palette" : "Native",
+      "style" : "box",
+      "updated_at" : "2026-11-22T05:37:51.268Z"
+    }
+  ],
+  "tag_items" : [
+    {
+      "assigned_at" : "2026-11-22T05:37:51.407Z",
+      "item_id" : "63d862d0-e522-4a84-9f08-649d8a5d7026",
+      "item_type" : "note",
+      "tag_id" : "ad0a119f-5bec-4b9e-9cb6-a63a0f0be0a4"
+    }
+  ],
+  "tags" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.407Z",
+      "deleted_at" : null,
+      "description" : "",
+      "id" : "ad0a119f-5bec-4b9e-9cb6-a63a0f0be0a4",
+      "name" : "native",
+      "updated_at" : "2026-11-22T05:37:51.407Z"
+    }
+  ],
+  "topic_studies" : [
+    {
+      "created_at" : "2026-11-22T05:37:51.451Z",
+      "deleted_at" : null,
+      "headings" : [
+        {
+          "created_at" : "2026-11-22T05:37:51.460Z",
+          "id" : "fixture-topic-heading",
+          "items" : [
+            "passage:Example|1|2|2"
+          ],
+          "position" : 1,
+          "removed_at" : null,
+          "title" : "Given natively",
+          "updated_at" : "2026-11-22T05:37:51.460Z"
+        },
+        {
+          "created_at" : "2026-11-22T05:37:51.461Z",
+          "id" : "fixture-topic-heading-removed",
+          "items" : [
+
+          ],
+          "position" : 2,
+          "removed_at" : "2026-11-22T05:37:51.462Z",
+          "title" : "Removed natively",
+          "updated_at" : "2026-11-22T05:37:51.462Z"
+        }
+      ],
+      "id" : "d7e2f154-3c18-4ce8-8e13-2d51a0f88409",
+      "introduction" : "Made natively.",
+      "query" : "grace",
+      "summary" : "Written last, natively.",
+      "title" : "Grace natively",
+      "updated_at" : "2026-11-22T05:37:51.451Z"
+    }
+  ],
+  "topic_studies_version" : 1,
+  "topic_study_items" : [
+    {
+      "added_at" : "2026-11-22T05:37:51.452Z",
+      "kind" : "passage",
+      "locator" : "{\"book\":\"Example\",\"chapter\":1,\"end\":2,\"start\":2}",
+      "position" : 0,
+      "snapshot" : "{\"label\":\"Example 1:2\"}",
+      "study_id" : "d7e2f154-3c18-4ce8-8e13-2d51a0f88409"
+    },
+    {
+      "added_at" : "2026-11-22T05:37:51.451Z",
+      "kind" : "note",
+      "locator" : "{\"note_id\":\"63d862d0-e522-4a84-9f08-649d8a5d7026\",\"revision\":\"463a363d-b25a-4617-9b18-d388303beeea\"}",
+      "position" : 1,
+      "snapshot" : "{\"body\":\"Written natively\",\"label\":\"Example 1:1\"}",
+      "study_id" : "d7e2f154-3c18-4ce8-8e13-2d51a0f88409"
+    }
+  ],
+  "up_next" : [
+    {
+      "changed_at" : "2026-11-05T12:00:00.000Z",
+      "device" : "fixture-ipad",
+      "generation" : 3,
+      "on_list" : false,
+      "title" : "Synthetic book:made-up",
+      "uid" : "book:made-up"
+    },
+    {
+      "changed_at" : "2026-11-05T12:00:00.000Z",
+      "device" : "fixture-mac",
+      "generation" : 2,
+      "on_list" : true,
+      "title" : "Synthetic book:made-up",
+      "uid" : "book:made-up"
+    },
+    {
+      "changed_at" : "2026-11-05T12:00:00.000Z",
+      "device" : "fixture-mac",
+      "generation" : 1,
+      "on_list" : true,
+      "title" : "Synthetic source:fixture-topics",
+      "uid" : "source:fixture-topics"
+    }
+  ],
+  "writing_changes" : [
+    {
+      "action" : "remove",
+      "by_piece" : null,
+      "created_at" : "2026-11-22T05:37:51.585271955Z",
+      "device" : "Test",
+      "element_ids" : [
+        "db0ea92f-bd15-4276-bb38-f9e35a22e360"
+      ],
+      "id" : "cec55989-888c-40d3-b474-c2bb43075e6b",
+      "place_id" : "5f3d2bd1-95cf-4899-aca7-0a33bd39f7b2",
+      "source_record_id" : null,
+      "undoes" : null
+    }
+  ],
+  "writing_leaves" : [
+    {
+      "after_verse" : 1,
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : ", with “punctuation” and <script",
+      "context_before" : "First ",
+      "created_at" : "2026-11-22T05:37:51.400Z",
+      "device" : "",
+      "id" : "fixture-leaf",
+      "kind" : "note",
+      "min_height" : 300,
+      "note_id" : null,
+      "order" : 0.5,
+      "quote" : "phrase",
+      "removed_at" : null,
+      "resource" : "NASB95",
+      "session_id" : null,
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "title" : "Synthetic leaf",
+      "updated_at" : "2026-11-22T05:37:51.400Z"
+    },
+    {
+      "after_verse" : 2,
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-11-22T05:37:51.400Z",
+      "device" : "",
+      "id" : "leaf/91d13e85a93320ce69f5576d2b1053057985f47593ef46a255fadd3a9c67d934",
+      "kind" : "sermon",
+      "min_height" : 0,
+      "note_id" : null,
+      "order" : 0,
+      "quote" : "Another phrase of grace.",
+      "removed_at" : null,
+      "resource" : "NASB95",
+      "session_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "title" : "Synthetic sermon leaf",
+      "updated_at" : "2026-11-22T05:37:51.400Z"
+    },
+    {
+      "after_verse" : 0,
+      "book" : "",
+      "chapter" : 0,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-12-05T18:44:19.572Z",
+      "device" : "Test",
+      "id" : "leaf/c62a40e81e27f7323202eed2e046f3c0b76851ed0b63b83f92e863b3c8fa45d4",
+      "kind" : "sermon",
+      "min_height" : 0,
+      "note_id" : null,
+      "order" : 0,
+      "quote" : "",
+      "removed_at" : null,
+      "resource" : "NASB95",
+      "session_id" : "journal-2026-11-14",
+      "source_hash" : "",
+      "title" : "Journal, 14 November 2026",
+      "updated_at" : "2026-12-05T18:44:19.572Z"
+    }
+  ],
+  "writing_pieces" : [
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : ", with “punctuation” and <script",
+      "context_before" : "First ",
+      "created_at" : "2026-11-22T05:37:51.399675012Z",
+      "device" : "",
+      "elements" : [
+        {
+          "body" : {
+            "color" : "red",
+            "points" : [
+              [
+                100,
+                20,
+                0.5
+              ],
+              [
+                200,
+                40,
+                0.5
+              ]
+            ],
+            "size" : 4,
+            "tool" : "pen"
+          },
+          "id" : "fixture-leaf-continuation-element",
+          "kind" : "stroke"
+        }
+      ],
+      "end" : 1,
+      "end_offset" : 12,
+      "id" : "fixture-leaf-continuation-piece",
+      "note_id" : null,
+      "page_geometry" : {
+        "continuationOf" : "fixture-leaf-page",
+        "height" : 150,
+        "paper" : "grid",
+        "width" : 1300
+      },
+      "page_id" : "fixture-leaf-continuation",
+      "place_id" : "fixture-leaf",
+      "place_kind" : "leaf",
+      "quote" : "phrase",
+      "replaces" : {
+
+      },
+      "resource" : "NASB95",
+      "session_id" : null,
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "source_record_id" : null,
+      "space" : "drawing-1000",
+      "start" : 1,
+      "start_offset" : 6
+    },
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : ", with “punctuation” and <script",
+      "context_before" : "First ",
+      "created_at" : "2026-11-22T05:37:51.399675012Z",
+      "device" : "",
+      "elements" : [
+        {
+          "body" : {
+            "color" : "red",
+            "points" : [
+              [
+                10,
+                10,
+                0.5
+              ],
+              [
+                1250,
+                120,
+                0.5
+              ]
+            ],
+            "size" : 4,
+            "tool" : "pen"
+          },
+          "id" : "fixture-leaf-element",
+          "kind" : "stroke"
+        },
+        {
+          "body" : {
+            "color" : "ink",
+            "crop" : [
+              0.20000000000000001,
+              0.20000000000000001,
+              0.80000000000000004,
+              0.25,
+              0.84999999999999998,
+              0.69999999999999996,
+              0.5,
+              0.90000000000000002,
+              0.14999999999999999,
+              0.59999999999999998
+            ],
+            "height" : 150,
+            "padding" : 0,
+            "photo" : "e82d6f06-56a7-4e10-ad9b-ed631141d5ce",
+            "size" : 24,
+            "text" : "",
+            "width" : 200,
+            "x" : 400,
+            "y" : 20
+          },
+          "id" : "fixture-leaf-photo",
+          "kind" : "text"
+        }
+      ],
+      "end" : 1,
+      "end_offset" : 12,
+      "id" : "fixture-leaf-piece",
+      "note_id" : null,
+      "page_geometry" : {
+        "height" : 700,
+        "paper" : "grid",
+        "width" : 1300
+      },
+      "page_id" : "fixture-leaf-page",
+      "place_id" : "fixture-leaf",
+      "place_kind" : "leaf",
+      "quote" : "phrase",
+      "replaces" : {
+
+      },
+      "resource" : "NASB95",
+      "session_id" : null,
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "source_record_id" : null,
+      "space" : "drawing-1000",
+      "start" : 1,
+      "start_offset" : 6
+    },
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : ", with “punctuation” and <script",
+      "context_before" : "First ",
+      "created_at" : "2026-11-22T05:37:51.399675012Z",
+      "device" : "",
+      "elements" : [
+        {
+          "body" : {
+            "color" : "red",
+            "points" : [
+              [
+                100,
+                8000,
+                0.5
+              ],
+              [
+                200,
+                8040,
+                0.5
+              ]
+            ],
+            "size" : 4,
+            "tool" : "pen"
+          },
+          "id" : "fixture-leaf-tall-element",
+          "kind" : "stroke"
+        }
+      ],
+      "end" : 1,
+      "end_offset" : 12,
+      "id" : "fixture-leaf-tall-piece",
+      "note_id" : null,
+      "page_geometry" : {
+        "height" : 12000,
+        "paper" : "grid",
+        "width" : 1300
+      },
+      "page_id" : "fixture-leaf-tall-page",
+      "place_id" : "fixture-leaf",
+      "place_kind" : "leaf",
+      "quote" : "phrase",
+      "replaces" : {
+
+      },
+      "resource" : "NASB95",
+      "session_id" : null,
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "source_record_id" : null,
+      "space" : "drawing-1000",
+      "start" : 1,
+      "start_offset" : 6
+    },
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-11-22T05:37:51.399675012Z",
+      "device" : "",
+      "elements" : [
+        {
+          "body" : {
+            "book" : "Example",
+            "chapter" : 1,
+            "verse" : 2
+          },
+          "id" : "fixture-sermon-verse",
+          "kind" : "verse"
+        }
+      ],
+      "end" : 2,
+      "end_offset" : 24,
+      "id" : "fixture-sermon-drop",
+      "note_id" : null,
+      "page_id" : null,
+      "place_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "place_kind" : "scroll",
+      "quote" : "Another phrase of grace.",
+      "replaces" : {
+
+      },
+      "resource" : "NASB95",
+      "session_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "source_record_id" : null,
+      "space" : "word-em",
+      "start" : 2,
+      "start_offset" : 0
+    },
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-11-22T05:37:51.399675012Z",
+      "device" : "",
+      "elements" : [
+        {
+          "body" : {
+            "color" : "blue",
+            "points" : [
+              [
+                70,
+                40,
+                0.5
+              ],
+              [
+                120,
+                80,
+                0.69999999999999996
+              ]
+            ],
+            "size" : 4,
+            "tool" : "pen"
+          },
+          "id" : "fixture-sermon-stroke",
+          "kind" : "stroke"
+        }
+      ],
+      "end" : 2,
+      "end_offset" : 24,
+      "id" : "fixture-sermon-leaf-piece",
+      "note_id" : null,
+      "page_geometry" : {
+        "height" : 300,
+        "paper" : "plain",
+        "width" : 1000
+      },
+      "page_id" : "fixture-sermon-drop",
+      "place_id" : "leaf/91d13e85a93320ce69f5576d2b1053057985f47593ef46a255fadd3a9c67d934",
+      "place_kind" : "leaf",
+      "quote" : "Another phrase of grace.",
+      "replaces" : {
+
+      },
+      "resource" : "NASB95",
+      "session_id" : "6a292687-bf4a-4d83-83b8-1be9b8226c0f",
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "source_record_id" : null,
+      "space" : "drawing-1000",
+      "start" : 2,
+      "start_offset" : 0
+    },
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : ", with “punctuation” and <script",
+      "context_before" : "First ",
+      "created_at" : "2026-11-22T05:37:51.566859007Z",
+      "device" : "Test",
+      "elements" : [
+        {
+          "body" : {
+            "color" : "red",
+            "points" : [
+              [
+                -0.20000000000000001,
+                -0.10000000000000001,
+                0.5
+              ],
+              [
+                2.3999999999999999,
+                1.2,
+                0.5
+              ]
+            ],
+            "width" : 0.089999999999999997
+          },
+          "id" : "cd578847-b623-4375-8da7-2a8592246c6f",
+          "kind" : "stroke"
+        }
+      ],
+      "end" : 1,
+      "end_offset" : 12,
+      "id" : "1642ce76-8ee0-405c-be89-5290b17f6655",
+      "note_id" : null,
+      "page_id" : null,
+      "place_id" : "e14d2af7-4012-4bf3-84c1-67e522066c46",
+      "place_kind" : "words",
+      "quote" : "phrase",
+      "replaces" : {
+
+      },
+      "resource" : "NASB95",
+      "session_id" : null,
+      "source_hash" : "590af549d72e93ec2908a963905b206aa13d2c8033162086d320bad5665e3951",
+      "source_record_id" : null,
+      "space" : "word-em",
+      "start" : 1,
+      "start_offset" : 6
+    },
+    {
+      "book" : "Example",
+      "chapter" : 1,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-11-22T05:37:51.573665023Z",
+      "device" : "Test",
+      "elements" : [
+        {
+          "body" : {
+            "color" : "ink",
+            "points" : [
+              [
+                10,
+                8,
+                0.5
+              ],
+              [
+                160,
+                12,
+                0.5
+              ]
+            ],
+            "size" : 2,
+            "tool" : "pen"
+          },
+          "id" : "a94d1f45-631c-4fdf-8ce0-56046f98295b",
+          "kind" : "stroke"
+        },
+        {
+          "body" : {
+            "color" : "ink",
+            "points" : [
+              [
+                10,
+                40,
+                0.5
+              ],
+              [
+                160,
+                44,
+                0.5
+              ]
+            ],
+            "size" : 2,
+            "tool" : "pen"
+          },
+          "id" : "db0ea92f-bd15-4276-bb38-f9e35a22e360",
+          "kind" : "stroke"
+        }
+      ],
+      "end" : 1,
+      "end_offset" : 0,
+      "id" : "231b0895-9ce1-41ac-b0c1-7f908f9381a2",
+      "note_id" : null,
+      "page_id" : null,
+      "place_id" : "5f3d2bd1-95cf-4899-aca7-0a33bd39f7b2",
+      "place_kind" : "room",
+      "quote" : "",
+      "replaces" : {
+
+      },
+      "resource" : "NASB95",
+      "session_id" : null,
+      "source_hash" : "",
+      "source_record_id" : null,
+      "space" : "page-ref18",
+      "start" : 1,
+      "start_offset" : 0
+    },
+    {
+      "book" : "",
+      "chapter" : 0,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-12-05T18:44:19.573853016Z",
+      "device" : "Test",
+      "elements" : [
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 30,
+            "text" : "Scripture",
+            "width" : 232,
+            "x" : 60,
+            "y" : 160
+          },
+          "id" : "journal-heading/f386e317d776d3bf0ceb697b367c91c45af7afcfd2f70387bea7cc43fede7e17",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 30,
+            "text" : "Wait",
+            "width" : 160,
+            "x" : 60,
+            "y" : 760
+          },
+          "id" : "journal-heading/5e44641ecab8a690bbf4ec5919a84b6b63507cdfdad3ce639318dd9837fab466",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 30,
+            "text" : "Observe",
+            "width" : 184,
+            "x" : 60,
+            "y" : 1360
+          },
+          "id" : "journal-heading/bc407db1a050cacc490fe85c793f3d7dab64f7626dc9dacacb8309cd5defdc22",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 30,
+            "text" : "Request",
+            "width" : 184,
+            "x" : 60,
+            "y" : 1960
+          },
+          "id" : "journal-heading/9ebe3acd28d39af3b688b69caf8490f7dbc9f1ee104795108bddeb26a5a721b9",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 30,
+            "text" : "Dedicate",
+            "width" : 208,
+            "x" : 60,
+            "y" : 2560
+          },
+          "id" : "journal-heading/420f256236470cf0eb13f3202cd1b49241de42ecb6afccbbcc1a87d20dd049bf",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 30,
+            "text" : "FASTER Scale",
+            "width" : 304,
+            "x" : 60,
+            "y" : 3200
+          },
+          "id" : "journal-heading/8af1c31cf0765f304352b5af948568464fa3392dfab93160d514b86b2ed3b1fb",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Restoration",
+            "width" : 210,
+            "x" : 60,
+            "y" : 3290
+          },
+          "id" : "journal-heading/fb67be4394ec8a8c5acefb5b6e79ce10be544f02e6e566875a118744511a71e4",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Forgetting Priorities (F)",
+            "width" : 456,
+            "x" : 60,
+            "y" : 3440
+          },
+          "id" : "journal-heading/c806e055e4175fc307a468373f813461ebb977b99e70eacbad1ae0a98307cd37",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Anxiety (A)",
+            "width" : 210,
+            "x" : 60,
+            "y" : 3590
+          },
+          "id" : "journal-heading/966eaaa7a9a48eede4586806fb2d5e87f61bb78f9fbfc3f2ef5b22fed62a2b00",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Speeding Up (S)",
+            "width" : 280,
+            "x" : 60,
+            "y" : 3740
+          },
+          "id" : "journal-heading/3f613ced8db1ea431678df8dd26277de4933fdac08917aba66f4f9407192b9bc",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Ticked Off (T)",
+            "width" : 262,
+            "x" : 60,
+            "y" : 3890
+          },
+          "id" : "journal-heading/6d025d89e57ecf463ec6be96dfee570eb8c70d993424fce3738f449f182d02a3",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Exhausted (E)",
+            "width" : 245,
+            "x" : 60,
+            "y" : 4040
+          },
+          "id" : "journal-heading/ef00db0c6336696ff2bbce640a8a5f1822367ffad1f125fafc96b27eb3cf42d9",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Relapsed / Moral Failure (R)",
+            "width" : 509,
+            "x" : 60,
+            "y" : 4190
+          },
+          "id" : "journal-heading/30914bd899b9cc34cf283f3e329b7d859ba3f50824858b5d7edd78501a0600ca",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 26,
+            "text" : "Today’s Summary",
+            "width" : 328,
+            "x" : 60,
+            "y" : 4380
+          },
+          "id" : "journal-heading/181e023e4ca5020130764fd09fc19df76a8555515c5f688f2a9206d9c5e2975e",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Double Bind I’m facing",
+            "width" : 403,
+            "x" : 60,
+            "y" : 4460
+          },
+          "id" : "journal-heading/2d45bc6206de7be083abbea45c58b5ccd981d969672a06c92eb5da9629393d3b",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Commitment to Change for tomorrow",
+            "width" : 597,
+            "x" : 60,
+            "y" : 4680
+          },
+          "id" : "journal-heading/337737c142eaac2476f0936fe39775e18d18abb5531e85c3a0b84d62f5c980b8",
+          "kind" : "text"
+        },
+        {
+          "body" : {
+            "bold" : true,
+            "color" : "ink",
+            "padding" : 4,
+            "size" : 22,
+            "text" : "Who I’ll reach out to",
+            "width" : 386,
+            "x" : 60,
+            "y" : 4900
+          },
+          "id" : "journal-heading/48152c88ae9220a3a84f8002af77178a3ccb20fe9a9e320d5f6013af4791b960",
+          "kind" : "text"
+        }
+      ],
+      "end" : 0,
+      "end_offset" : 0,
+      "id" : "journal-section/57cac9f860ba5974b0035589d6772fec298a0e54101dfd49a96d47b6e668ad7e",
+      "note_id" : null,
+      "page_geometry" : {
+        "height" : 6000,
+        "paper" : "plain",
+        "width" : 1900
+      },
+      "page_id" : "93f22542-a0ba-27f9-178f-9d3d317de847",
+      "place_id" : "leaf/c62a40e81e27f7323202eed2e046f3c0b76851ed0b63b83f92e863b3c8fa45d4",
+      "place_kind" : "leaf",
+      "quote" : "",
+      "replaces" : {},
+      "resource" : "NASB95",
+      "session_id" : "journal-2026-11-14",
+      "source_hash" : "",
+      "source_record_id" : "journal-section/57cac9f860ba5974b0035589d6772fec298a0e54101dfd49a96d47b6e668ad7e",
+      "space" : "drawing-1000",
+      "start" : 0,
+      "start_offset" : 0
+    },
+    {
+      "book" : "",
+      "chapter" : 0,
+      "context_after" : "",
+      "context_before" : "",
+      "created_at" : "2026-12-05T18:44:19.575399041Z",
+      "device" : "Test",
+      "elements" : [
+        {
+          "body" : {
+            "color" : "ink",
+            "points" : [
+              [
+                100,
+                700,
+                0.5
+              ],
+              [
+                220,
+                760,
+                0.5
+              ]
+            ],
+            "size" : 4,
+            "tool" : "pen"
+          },
+          "id" : "703ddb53-d783-49e6-845e-3437719e03af",
+          "kind" : "stroke"
+        }
+      ],
+      "end" : 0,
+      "end_offset" : 0,
+      "id" : "11149aa2-4c3a-4e8b-a1d4-b41f8e00889a",
+      "note_id" : null,
+      "page_id" : "93f22542-a0ba-27f9-178f-9d3d317de847",
+      "place_id" : "leaf/c62a40e81e27f7323202eed2e046f3c0b76851ed0b63b83f92e863b3c8fa45d4",
+      "place_kind" : "leaf",
+      "quote" : "",
+      "replaces" : {},
+      "resource" : "NASB95",
+      "session_id" : "journal-2026-11-14",
+      "source_hash" : "",
+      "source_record_id" : null,
+      "space" : "drawing-1000",
+      "start" : 0,
+      "start_offset" : 0
+    }
+  ]
+}

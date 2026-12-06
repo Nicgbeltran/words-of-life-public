@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.sqlite*
+*.log
+test-results/
+playwright-report/
+.DS_Store
+.local/
+# Native app: XcodeGen makes the project (cd native && xcodegen generate); builds are local.
+native/WordsOfLife.xcodeproj/
+native/build/
+native/WordsOfLife/iOS/Info.plist
+# llama.cpp framework, fetched by native/tools/fetch-llama.sh (286 MB zip, checked by SHA-256).
+native/Packages/Llama/llama.xcframework/
+# Phonon's core and Core ML model, fetched by native/tools/fetch-phonon.sh (checked by SHA-256; lane read-aloud).
+native/Packages/Phonon/PhononCore.xcframework/
+native/Packages/Phonon/PhononModels/

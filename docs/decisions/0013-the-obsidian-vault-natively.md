@@ -1,0 +1,5 @@
+# 13. The Obsidian vault, natively (added 2026-10-04).
+
+Status: Partly superseded by 43 ("Mac only" search by meaning). Area: Library and reference data.
+
+The web app reads the vault's Bible study layer into `vault.sqlite3` and gives its passages meaning vectors in `meaning.sqlite3` (README › Your Obsidian vault); the native app reads both, read only, the way it reads the other reference data: in place in the web app's data folder on the Mac, from copies in Documents/Reference on iPhone and iPad (`Model/VaultData.swift`, tested by `VaultDataTests` against databases in the same layout). It never opens the vault itself, so the vault's rules (which folders, no keys, no personal layer) live in one place, `server/vault.py`. Search by meaning embeds the query with Ollama on the Mac, as `server/meaning.py` does (same instruction, the first 256 numbers); iPhone and iPad have no Ollama, so there it's by words, and passages found by meaning on the Mac are a search away. Notebook canvases show on the Mac, where the vault is. Debug builds take `select=N`, `vault` and `meaning=…` steps in `WOL_DEMO` and draw the vault into the snapshot.

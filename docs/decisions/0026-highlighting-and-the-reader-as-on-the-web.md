@@ -1,0 +1,5 @@
+# 26. Highlighting and the reader, as on the web (added 2026-10-05, the first batch of the second audit's gaps).
+
+Status: In force. Area: Reader and the text.
+
+`Model/Highlights.swift` ports server/store.py's `highlight` (restyle the mark on the same words, or stack with `additive`, or change a chosen one), `erase_highlights` (the parts either side stay; the first keeps the mark's ID, a second gets its tags) and `undo_highlight` through a synced `HighlightAction` record of each change (`MarkSnapshot`s before and after, and the notes linked), refused when the marks changed since; a mark that keeps its ID is updated in place, not deleted and re-inserted, so views holding it stay valid. Your own styles are `StylePreset` records (export and import as `style_presets`, `preset_id` on highlights, which the web app's restore accepts). The reader's verse numbers and a pen after noted verses are click targets in `ChapterLayout` (`.verse`, `.notes`); H and ⌘Z are caught by a key monitor only while the reader's text view is first responder, so typing in a note is never affected. `HighlightTests`.

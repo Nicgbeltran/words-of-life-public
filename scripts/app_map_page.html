@@ -1,0 +1,851 @@
+<meta charset="utf-8">
+<title>Words of Life App Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,650&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the window is the map. A drawn window (Mac, iPad or iPhone), laid out from where each place sits
+   (docs/app-map.json: `sits`, `inside`, `code`), is on the left; the one place you opened is on the right as
+   a flow: the shortest way to it, what leads in, what leads out. Below: main ways around, the ways to write a
+   note, findings, modes, every place by area.
+   The look is one block of tokens (the app's own binding today: oxblood on parchment), so another look is a
+   swap of this block and nothing else. */
+:root {
+  --bg: #f4efe4; --panel: #fffdf8; --ink: #221c18; --muted: #5e554c; --line: #d3cab8; --soft: #ebe4d4;
+  --desk: #e4dccb; --accent: #6b1e23; --on-accent: #fff6ec; --lit: #f6dcd3; --hot: #8f4700; --hot-soft: #f6e3cc;
+  --link-in: #1f4e79; --link-out: #7a4e00; --paper-line: #ddd4c2;
+  --display: "Newsreader", "Charter", Georgia, serif;
+  --body: "Inter", -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1a1614; --panel: #231e1b; --ink: #efe7da; --muted: #b3a898; --line: #40362f; --soft: #2c2622;
+  --desk: #15110f; --accent: #e39aa0; --on-accent: #2a0f11; --lit: #4a2528; --hot: #f0a45a; --hot-soft: #3d2a14;
+  --link-in: #8db9e6; --link-out: #e3b45c; --paper-line: #3a312b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #1a1614; --panel: #231e1b; --ink: #efe7da; --muted: #b3a898; --line: #40362f; --soft: #2c2622;
+  --desk: #15110f; --accent: #e39aa0; --on-accent: #2a0f11; --lit: #4a2528; --hot: #f0a45a; --hot-soft: #3d2a14;
+  --link-in: #8db9e6; --link-out: #e3b45c; --paper-line: #3a312b; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { padding-block: 20px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1440px; margin: 0 auto; }
+button { font: inherit; color: inherit; }
+h1 { font: 650 28px/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 650 20px/1.25 var(--display); margin: 0 0 4px; text-wrap: balance; }
+h3 { font: 600 11.5px/1.3 var(--body); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 6px; }
+.lede { color: var(--muted); max-width: 68ch; margin: 4px 0 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The bar that stays: Find and the device. */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--bg);
+  display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-block: 10px; margin-top: 10px;
+  border-bottom: 1px solid var(--line); }
+.find { position: relative; flex: 1 1 260px; min-width: 0; max-width: 520px; }
+#q { width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 9px; padding: 9px 12px; font: 15px var(--body); }
+#q:focus { border-color: var(--accent); outline: none; }
+#results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 18%, transparent); max-height: min(70vh, 560px);
+  overflow: auto; padding: 4px; }
+.res { display: block; width: 100%; text-align: left; border: 0; background: none; border-radius: 7px; padding: 7px 9px; cursor: pointer; }
+.res:hover, .res.cur { background: var(--soft); }
+.res b { font-weight: 600; }
+.res .where { color: var(--muted); font-size: 12.5px; }
+.res .why { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.res mark { background: var(--hot-soft); color: inherit; border-radius: 2px; }
+.res-note { padding: 7px 9px; color: var(--muted); font-size: 12.5px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.seg button { border: 0; background: none; padding: 8px 14px; font-weight: 500; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 16px; }
+@media (max-width: 1040px) {
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  /* One column: the card comes straight after the picture and its caption; the key and the device lists follow it. */
+  .stage > section:first-child { display: contents; }
+  .stage .pic-head { order: 1; } .stage #picture { order: 2; } .stage #here { order: 3; }
+  .stage > .card { order: 4; } .stage #legend { order: 5; } .stage #diff { order: 6; }
+}
+.stage > * { min-width: 0; }
+
+/* The picture of the window. Every labelled part is a button. */
+.pic-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+.outside { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 12.5px; color: var(--muted); }
+.win { border: 1.5px solid var(--muted); border-radius: 12px; background: var(--desk); overflow: hidden; }
+.menubar { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; padding: 5px 10px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.menubar .lights { display: inline-flex; gap: 4px; margin-right: 8px; }
+.menubar .lights i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display: block; }
+.win-body { display: grid; grid-template-columns: 172px minmax(0, 1fr); }
+.side { background: var(--soft); border-right: 1px solid var(--line); padding: 8px 8px 10px; min-width: 0; }
+.side h4 { font: 600 10.5px/1.2 var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 7px 4px 1px; }
+.side .rows { display: flex; flex-direction: column; }
+.side .rows.inline { flex-direction: row; flex-wrap: wrap; }
+.side .rows.inline .srow { padding: 0 4px; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 6px; padding: 6px; min-width: 0; }
+.tile { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); display: flex; flex-direction: column; min-width: 0; position: relative; }
+.tile.a { grid-row: 1 / span 2; }
+.strip { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px 6px 0; border-bottom: 1px solid var(--line); background: var(--soft); border-radius: 8px 8px 0 0; align-items: flex-end; }
+.face { border: 1px solid var(--line); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 3px 9px; font-size: 12px; background: var(--soft); cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.face.front { background: var(--panel); font-weight: 600; margin-bottom: -1px; }
+.face.plus { border-style: dashed; color: var(--muted); }
+.pg { padding: 8px 9px 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.cap { font-size: 11.5px; color: var(--muted); }
+.row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 2px 7px; font-size: 12px; cursor: pointer; text-align: left; max-width: 100%; overflow-wrap: anywhere; }
+.pbtn:hover, .face:hover, .srow:hover { border-color: var(--accent); }
+.srow { border: 1px solid transparent; background: none; border-radius: 5px; padding: 0 6px; font-size: 12px; line-height: 1.45; cursor: pointer; text-align: left; }
+.menubar .srow { padding: 2px 6px; }
+.srow.plain { cursor: default; color: var(--muted); }
+.srow.plain:hover { border-color: transparent; }
+.lines { display: grid; gap: 6px; margin: 2px 0; }
+.lines i { display: block; height: 6px; border-radius: 3px; background: var(--paper-line); }
+.lines i.sel { background: var(--lit); outline: 1px solid var(--accent); width: 46%; }
+.over { border: 1.5px solid var(--muted); background: var(--panel); border-radius: 9px; padding: 6px 8px; font-size: 12px; align-self: flex-end;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ink) 20%, transparent); max-width: 92%; margin-top: 2px; }
+.over b { display: block; font-weight: 600; }
+.n { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: var(--panel);
+  font: 600 10.5px/1 var(--body); flex: none; vertical-align: 1px; margin-right: 4px; }
+.lit { outline: 2.5px solid var(--accent); outline-offset: 1px; background: var(--lit) !important; }
+.face.lit, .pbtn.lit, .srow.lit { font-weight: 600; }
+.here { margin: 10px 0 0; padding: 9px 12px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; }
+.here b { font-weight: 600; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+.crumbs .sep { color: var(--muted); }
+.legend { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px 18px; }
+.legend li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px; align-items: start; font-size: 13px; color: var(--muted); padding: 2px 4px; border-radius: 6px; }
+.legend b { color: var(--ink); font: 650 15px var(--display); display: block; }
+.legend li.flash { background: var(--lit); }
+.legend.one { grid-template-columns: minmax(0, 1fr); margin-top: 10px; }
+.card .close { float: right; margin: 0 0 6px 10px; }
+.block { margin-top: 22px; }
+/* The phone. */
+.phone { width: min(100%, 300px); border: 1.5px solid var(--muted); border-radius: 26px; background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+.phone .pg { min-height: 250px; }
+.tabbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--soft); }
+.tabbar .n { margin: 0 0 0 1px; width: 14px; height: 14px; font-size: 9px; }
+.tabbar button { border: 0; background: none; padding: 8px 2px 10px; font-size: 11px; cursor: pointer; overflow-wrap: anywhere; }
+.phone-wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.phone-wrap > .legend { flex: 1 1 260px; margin-top: 0; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 720px) {
+  .win-body { grid-template-columns: minmax(0, 1fr); }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 10px; }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tile.a { grid-row: auto; }
+}
+
+/* Chips: a place's name as a button, wherever it is listed. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); background: var(--panel); border-radius: 7px;
+  padding: 4px 9px; font-size: 13px; cursor: pointer; text-align: left; max-width: 100%; }
+.chip .nm { min-width: 0; overflow-wrap: anywhere; }
+.chip:hover { background: var(--soft); }
+.chip.sel { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.chip.off { opacity: .4; }
+.chip .ct { font: 500 11px var(--mono); color: var(--muted); }
+.chip.sel .ct { color: inherit; }
+.ne { font: 600 11px var(--mono); color: var(--hot); background: var(--hot-soft); border-radius: 4px; padding: 0 5px; }
+.go { border: 0; background: none; padding: 0; font-weight: 600; color: var(--accent); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.go:hover { text-decoration: underline; }
+
+/* The place you opened. */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 18px; }
+.card .kind { color: var(--muted); font-size: 12.5px; margin: 0 0 2px; }
+.card .purpose { margin: 4px 0 8px; max-width: 65ch; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+.tag.off { color: var(--muted); text-decoration: line-through; }
+.tag.hot { color: var(--hot); border-color: var(--hot); }
+.sect { margin-top: 16px; }
+.sect > h3 { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.sect > h3 select { font: 500 12.5px var(--body); text-transform: none; letter-spacing: 0; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; max-width: 100%; }
+.route { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.route li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+.route .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); background: var(--panel); margin: 5px 0 0 3px; }
+.route li.end .dot { background: var(--accent); }
+.route .via { grid-column: 1 / -1; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; color: var(--muted); font-size: 12.5px; }
+.route .via::before { content: ""; border-left: 2px solid var(--accent); margin-left: 7px; min-height: 22px; }
+.route .via span { padding: 3px 0 5px; overflow-wrap: anywhere; }
+.route .via .struct { font-style: italic; }
+.flow { display: grid; gap: 0; }
+.ways { list-style: none; margin: 0; padding: 0 0 0 0; position: relative; }
+.ways li { position: relative; padding: 4px 0 4px 26px; }
+.ways li::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 2px solid var(--wc); }
+.ways li::after { content: ""; position: absolute; left: 8px; top: 14px; width: 12px; border-top: 2px solid var(--wc); }
+.ways.in { --wc: var(--link-in); }
+.ways.out { --wc: var(--link-out); }
+.ways.out li:last-child::before { bottom: auto; height: 15px; }
+.ways.in li:first-child::before { top: 14px; }
+.ways .how { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.ways .dev { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+.node { border: 2px solid var(--accent); border-radius: 9px; padding: 6px 10px; font-weight: 600; background: var(--lit); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.node small { font-weight: 400; color: var(--muted); }
+.stub { height: 12px; border-left: 2px solid var(--wc); margin-left: 8px; }
+.stub.in { --wc: var(--link-in); }
+.stub.out { --wc: var(--link-out); }
+.more { border: 1px dashed var(--line); background: none; border-radius: 6px; padding: 2px 8px; font-size: 12.5px; cursor: pointer; color: var(--muted); }
+.flow-label { font-size: 12px; color: var(--muted); margin: 0 0 2px; }
+.flow-label.in b { color: var(--link-in); }
+.flow-label.out b { color: var(--link-out); }
+details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+details summary { cursor: pointer; font-weight: 600; }
+details p { margin: 8px 0 0; }
+code, .files { font: 12px var(--mono); overflow-wrap: anywhere; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 8px 0 0; font-size: 13px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; min-width: 0; }
+.empty { color: var(--muted); font-style: italic; margin: 0; }
+
+/* Below the stage. */
+.band { margin-top: 34px; }
+.band > .meta { color: var(--muted); max-width: 70ch; margin: 0 0 12px; }
+.group { margin-top: 14px; }
+.group p { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+.trunks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px 20px; }
+.trunk h4 { margin: 0 0 4px; font: 600 13.5px var(--body); }
+.bars { display: grid; gap: 4px; max-width: 760px; }
+.barrow { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 2.5em; gap: 10px; align-items: center; }
+.barrow .track { height: 12px; }
+.barrow .fill { display: block; height: 100%; background: var(--hot); border-radius: 0 4px 4px 0; min-width: 3px; }
+.barrow .v { font-variant-numeric: tabular-nums; text-align: right; }
+.findings { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.finding-group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.finding-group h3 { color: var(--hot); }
+.finding-group ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+tr:last-child td { border-bottom: 0; }
+tr.off td { opacity: .45; }
+td.cant { color: var(--hot); font-weight: 500; }
+.counts { color: var(--muted); font-size: 12.5px; margin-top: 30px; font-variant-numeric: tabular-nums; }
+#loading { color: var(--muted); padding: 30px 0; }
+/* This lane's additions to the prototype's styles. */
+.pbtn.part { border-style: dashed; }
+.more.quiet { align-self: flex-start; text-align: left; }
+.win-body.with-beside { grid-template-columns: 150px 172px minmax(0, 1fr); }
+.besidecol { border-right: 1px solid var(--line); background: var(--panel); padding: 8px; min-width: 0; }
+.besidecol .pg { padding: 6px 0 0; }
+.tiles-wrap { min-width: 0; display: flex; flex-direction: column; }
+.tiles-head { padding: 6px 8px 0; }
+.winfoot { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); background: var(--soft); }
+.over.wide { align-self: center; margin: 8px auto; display: block; width: fit-content; }
+.over.under { margin: 4px 10px; display: block; width: fit-content; }
+.side .over { margin-top: 8px; max-width: 100%; }
+.tabbar button.cur { font-weight: 600; box-shadow: inset 0 2px 0 var(--accent); }
+.tabbar button.lit { outline-offset: -3px; }
+.route .or { font-style: italic; }
+.phone .winfoot { border-top: 1px solid var(--line); }
+details.plain { border-top: 0; padding-top: 0; }
+details.plain summary { font-weight: 500; color: var(--muted); font-size: 13px; }
+.card details p { margin: 8px 0 0; }
+.err { position: sticky; bottom: 0; z-index: 9; background: var(--hot-soft); color: var(--ink); border-top: 2px solid var(--hot);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+a { color: var(--accent); }
+@media (max-width: 720px) { .win-body.with-beside { grid-template-columns: minmax(0, 1fr); } .besidecol { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Words of Life App Map</h1>
+    <p class="lede">The window, drawn from <code>docs/app-map.json</code>. Press any part of it, or type what you are looking for, to see where it sits and how you get there.</p>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="Find and device">
+    <div class="find">
+      <input id="q" type="search" autocomplete="off" placeholder="Find: sermon, ⌥⌘C, column tab…" aria-label="Find a place, a button or a word" aria-controls="results">
+      <div id="results" hidden></div>
+    </div>
+    <div class="seg" role="group" aria-label="Device">
+      <button id="dev-mac" aria-pressed="true">Mac</button><button id="dev-ipad" aria-pressed="false">iPad</button><button id="dev-iphone" aria-pressed="false">iPhone</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <section aria-label="The window">
+      <div class="pic-head"><h2 id="pic-title"></h2><span class="muted small" id="pic-note"></span></div>
+      <div id="picture"></div>
+      <div class="here" id="here" aria-live="polite"></div>
+      <ol class="legend" id="legend"></ol>
+      <div class="block" id="diff"></div>
+    </section>
+    <section class="card" id="card" aria-live="polite" aria-label="The place you opened"></section>
+  </div>
+
+  <section class="band">
+    <h2>Main ways around</h2>
+    <p class="meta" id="ways-meta"></p>
+    <div class="trunks" id="ways"></div>
+  </section>
+
+  <section class="band">
+    <h2>Ways to write a note</h2>
+    <p class="meta" id="notes-meta"></p>
+    <div class="bars" id="notes-bars"></div>
+  </section>
+
+  <section class="band" id="findings-band">
+    <h2>What the map turned up</h2>
+    <p class="meta">Places where the app does one job two ways, can’t be reached, has only one way in, or leads nowhere. Each is a candidate for a lane to retire or join something.</p>
+    <div class="findings" id="findings"></div>
+  </section>
+
+  <section class="band">
+    <h2>Modes</h2>
+    <p class="meta">States the app can be in. A mode you can’t see is marked. Rows that don’t apply to the chosen device are faded.</p>
+    <div class="table-scroll"><table id="modes"><thead><tr><th>Mode</th><th>Where</th><th>Go in</th><th>How you can tell</th><th>Get out</th><th>Devices</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="band" id="index-band">
+    <h2>Every place, by area</h2>
+    <p class="meta">The map file’s eight areas, as a plain list. A faded place is not on the chosen device; the small number is its ways to write a note.</p>
+    <div id="index"></div>
+  </section>
+
+  <details id="unplaced" hidden><summary></summary><p class="files"></p></details>
+  <p class="counts" id="counts"></p>
+</div>
+<div class="err" id="err" role="alert" hidden></div>
+
+<script>
+window.APP_MAP = %%APP_MAP_DATA%%;
+(function () {
+  const M = window.APP_MAP, P = M.sections, L = M.links, AREAS = M.areas, MODES = M.modes || [], FINDINGS = M.findings || [];
+  const by = new Map(P.map(s => [s.id, s]));
+  const order = new Map(P.map((s, i) => [s.id, i]));
+  const DEV = ['mac', 'ipad', 'iphone'], DEV_NAME = { mac: 'Mac', ipad: 'iPad', iphone: 'iPhone' };
+  const THERE = new Set(['window-part', 'menu-bar', 'notes-part', 'part']);
+  const PAGEY = new Set(['window', 'window-part', 'menu-bar', 'main-tab', 'tab', 'column-tab', 'pushed', 'beside-app', 'outside']);
+  const F = M.picture;          // the five places the picture's frame is: window, sidebar, tiles, strip, phoneBar, column
+  const D = M.derived || {};
+  const BUILDS = Object.entries(M.buildNames || {});
+  const inL = new Map(), outL = new Map();
+  for (const l of L) { (outL.get(l.from) || outL.set(l.from, []).get(l.from)).push(l); (inL.get(l.to) || inL.set(l.to, []).get(l.to)).push(l); }
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const norm = t => String(t || '').toLowerCase().replace(/[’‘]/g, "'");
+  const on = (s, d) => (s.platforms || []).includes(d);
+  const sitsOn = (s, d) => typeof s.sits === 'string' ? s.sits : (s.sits || {})[d];
+  const insideOn = (s, d) => (Array.isArray(s.inside) ? s.inside : ((s.inside || {})[d] || [])).filter(h => by.has(h));
+  const sitsWord = (s, d) => (d === 'iphone' && M.phoneSitsWords[sitsOn(s, d)]) || M.sitsWords[sitsOn(s, d)] || 'not said yet';
+  const places = e => { const p = e && typeof e === 'object' && !Array.isArray(e) ? e.place : e; return (typeof p === 'string' ? [p] : (p || [])).filter(id => by.has(id)); };
+  const labelOf = (e, key) => (e && typeof e === 'object' && !Array.isArray(e) && e.label) || (places(e)[0] && by.get(places(e)[0]).name) || key;
+
+  let state = { device: 'mac', sel: null, from: '', allIn: false, allOut: false };
+  // Kept between visits: the device and the open place (an address with `#p-<id>` wins over the kept place).
+  try { const saved = JSON.parse(localStorage.getItem('wol-app-map-3') || '{}'); if (DEV.includes(saved.device)) state.device = saved.device;
+    if (by.has(saved.sel) && on(by.get(saved.sel), state.device)) state.sel = saved.sel; } catch (e) {}
+  const save = () => { try { localStorage.setItem('wol-app-map-3', JSON.stringify({ device: state.device, sel: state.sel })); } catch (e) {} };
+
+  /* ---- Where a place is: the pages it belongs to, by climbing `inside`. ---- */
+  const homeCache = {};
+  function homes(id, d) {
+    const key = d + ' ' + id;
+    if (homeCache[key]) return homeCache[key];
+    const out = [], seen = new Set(), queue = [id];
+    while (queue.length) {
+      const x = by.get(queue.shift());
+      if (!x || seen.has(x.id) || !on(x, d)) continue;
+      seen.add(x.id);
+      if (PAGEY.has(sitsOn(x, d))) { out.push(x.id); continue; }
+      queue.push(...insideOn(x, d));
+    }
+    return (homeCache[key] = out);
+  }
+  const partsOf = (pid, d, kinds) => P.filter(x => on(x, d) && (kinds || ['part', 'notes-part']).includes(sitsOn(x, d)) && insideOn(x, d).includes(pid));
+  const oversOn = (pid, d) => P.filter(x => on(x, d) && sitsOn(x, d) === 'over' && homes(x.id, d)[0] === pid);
+
+  /* ---- The shortest way from one place to another on one device. The same rule as
+     `python3 scripts/app_map.py route`: fewest links; then the way that leans most on the place it starts from and on the sidebar's rows and the bottom bar's tabs;
+     then fewest places passed; then through the busier place; then the map's order.
+     No step at all: what is simply there on a place, and what a place is in (never out of a sheet,
+     never from a part drawn on several pages). Nothing leads on from a part that shows by itself. ---- */
+  const needsKeyboard = (s, d) => d === 'ipad' && sitsOn(s, d) === 'menu-bar';
+  // When a link's control is there only sometimes: its own `onlyWhen`, or a link into the iPad's menu bar.
+  const onlyOf = (l, d) => l.onlyWhen || (d && by.has(l.to) && needsKeyboard(by.get(l.to), d) ? 'with a keyboard attached' : '');
+  const howOf = (l, d) => l.how + (onlyOf(l, d) ? ` (only ${onlyOf(l, d)})` : '');
+  function graph(d, start, every, sometimes) {
+    const here = P.filter(s => on(s, d)), g = new Map(here.map(s => [s.id, []]));
+    // The iPad's menu bar needs a keyboard, so it is not simply there on the window; a control that is there only
+    // sometimes (a link's `onlyWhen`) is left out unless `sometimes` (`every` keeps both).
+    for (const s of here) if (THERE.has(sitsOn(s, d)) && (every || !needsKeyboard(s, d))) for (const h of insideOn(s, d)) if (g.has(h)) g.get(h).push([s.id, null]);
+    // The Notes tab shows one of its own tabs and views at a time: going up into it (from one of them, or from a part
+    // of it) reaches the tab as it then stands (its id + UP), with its links and its parts but not its views. Back out
+    // of a page pushed over a tab is a step; the window's own parts (the bottom bar) are still there on it for nothing.
+    const views = new Set(here.filter(s => sitsOn(s, d) === 'notes-part').map(s => s.id)), ups = new Set();
+    const tabbed = new Set([...views].flatMap(v => insideOn(by.get(v), d)));
+    const windowOf = id => { const seen = new Set();
+      while (g.has(id) && !seen.has(id) && sitsOn(by.get(id), d) !== 'window') { seen.add(id); id = insideOn(by.get(id), d)[0]; }
+      return g.has(id) && !seen.has(id) ? id : null; };
+    for (const s of here) { const hs = insideOn(s, d).filter(h => g.has(h)); if (hs.length !== 1) continue;
+      if (sitsOn(s, d) === 'pushed') { g.get(s.id).push([hs[0], 'Back']); const w = windowOf(s.id); if (w) g.get(s.id).push([w, null]); }
+      else if (sitsOn(s, d) !== 'over') { const up = tabbed.has(hs[0]) ? hs[0] + UP : hs[0]; if (tabbed.has(hs[0])) ups.add(up); g.get(s.id).push([up, null]); } }
+    for (const l of L) if ((l.platforms || DEV).includes(d) && g.has(l.from) && g.has(l.to) && (every || sometimes || !onlyOf(l, d))) g.get(l.from).push([l.to, howOf(l, d)]);
+    for (const up of [...ups].sort()) g.set(up, g.get(up.slice(0, -1)).filter(([to, how]) => how !== null || !views.has(to)));
+    if (!every) for (const s of here) if (s.byItself && s.id !== start) g.set(s.id, []);
+    return g;
+  }
+  const UP = '↑';
+  const busy = id => (inL.get(id) || []).length + (outL.get(id) || []).length;
+  const ROWS = new Set(M.rows || []);
+  function ownOf(start, d) {      // the starting place and what is there on it
+    const own = new Set([start]), todo = [start];
+    while (todo.length) { const h = todo.pop();
+      for (const s of P) if (!own.has(s.id) && on(s, d) && THERE.has(sitsOn(s, d)) && !needsKeyboard(s, d) && insideOn(s, d).includes(h)) { own.add(s.id); todo.push(s.id); } }
+    return own;
+  }
+  const less = (a, b) => (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0;
+  // A control that is there only sometimes is on the way only when there is no other way.
+  function route(from, to, d) { const plain = routeOver(from, to, d, false); return plain === null ? routeOver(from, to, d, true) : plain; }
+  function routeOver(from, to, d, sometimes) {
+    const g = graph(d, from, false, sometimes);
+    if (!g.has(from) || !g.has(to)) return null;
+    const own = ownOf(from, d);
+    // best: place -> [links, links neither on the starting place nor a sidebar row or bottom tab, places passed, order found, before, how]
+    const best = new Map([[from, [0, 0, 0, 0, null, null]]]), done = new Set();
+    let seq = 1;
+    for (;;) {
+      let at = null, b = null;
+      for (const [k, v] of best) { if (done.has(k)) continue;
+        const c = b ? v[0] - b[0] || v[1] - b[1] || v[2] - b[2] || busy(at) - busy(k) || v[3] - b[3] : -1;
+        if (c < 0) { at = k; b = v; } }
+      if (at === null) break;
+      done.add(at);
+      for (const [nx, how] of g.get(at)) {
+        const c = [b[0] + (how ? 1 : 0), b[1] + (how && !own.has(at) && !ROWS.has(at + ' ' + nx) ? 1 : 0), b[2] + 1], old = best.get(nx);
+        if (!old || less(c, old)) best.set(nx, [...c, seq++, at, how]);
+      }
+    }
+    const ends = [to, to + UP].filter(k => best.has(k));
+    if (!ends.length) return null;
+    const plain = id => id.endsWith(UP) ? id.slice(0, -1) : id, path = [];
+    for (let at = ends.length > 1 && less(best.get(ends[1]), best.get(ends[0])) ? ends[1] : ends[0]; at !== from;) {
+      const v = best.get(at); path.unshift({ from: plain(v[4]), to: plain(at), how: v[5] }); at = v[4]; }
+    return path;
+  }
+  const hows = how => String(how || '').split(/;\s+/).filter(Boolean);
+  function routeHTML(path, from, d) {
+    if (path === null) return '<p class="empty">The map has no way there on this device.</p>';
+    if (!path.length) return '<p class="empty">You are there.</p>';
+    const stop = (id, end) => `<li class="${end ? 'end' : ''}"><i class="dot"></i><button class="go" data-go="${esc(id)}">${esc(by.get(id).name)}</button></li>`;
+    // What costs no step (a part that is there on a place, the place something is in) is not a stop of its own:
+    // the step after it says where its control is.
+    let html = stop(from), at = from;
+    path.forEach((st, i) => {
+      const last = i === path.length - 1;
+      if (!st.how) {
+        if (last) html += `<li class="via"><span class="struct">it is there, on ${esc(by.get(at).name)}</span></li>` + stop(st.to, true);
+        return;
+      }
+      const where = st.from === at ? '' : `<span class="struct">on ${esc(by.get(st.from).name)}${sitsOn(by.get(st.from), d) === 'window-part' ? ', always there' : ''}: </span>`;
+      html += `<li class="via"><span>${where}${hows(st.how).map((h, j) => (j ? '<span class="or">or </span>' : '') + esc(h)).join('<br>')}</span></li>` + stop(st.to, last);
+      at = st.to;
+    });
+    return '<ol class="route">' + html + '</ol>';
+  }
+  const steps = path => path.filter(st => st.how).length;
+
+  /* ---- Find. The same rule as `python3 scripts/app_map.py find`: the name, then where it sits
+     said whole, then its search words, then what it is for, then the controls that lead to it, then its notes. ---- */
+  const INDEX = P.map(s => ({ s, name: norm(s.name), words: norm((s.words || []).join(' ¦ ')),
+    sits: norm([...new Set(DEV.filter(d => on(s, d)).map(d => sitsWord(s, d)))].join(' ¦ ')),
+    purpose: norm(s.purpose), how: norm((inL.get(s.id) || []).map(l => l.how).join(' ¦ ')), notes: norm(s.notes) }));
+  const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function search(q) {
+    const toks = norm(q).split(/\s+/).filter(Boolean);
+    if (!toks.length) return [];
+    const res = toks.map(t => /^[a-z0-9]/.test(t) ? new RegExp('(^|[^a-z0-9])' + reEsc(t)) : null);
+    const all = text => toks.every((t, i) => res[i] ? res[i].test(text) : text.includes(t));
+    const phrase = toks.join(' '), phraseRe = /^[a-z0-9]/.test(phrase) ? new RegExp('(^|[^a-z0-9])' + reEsc(phrase)) : null;
+    const hits = [];
+    INDEX.forEach((e, i) => {
+      let score = 0, text = e.name;
+      if (e.name === phrase) score = 100;
+      else if (all(text)) score = 70;
+      else if (phraseRe ? phraseRe.test(e.sits) : e.sits.includes(phrase)) score = 60;
+      else if (all(text += ' ¦ ' + e.words)) score = 50;
+      else if (all(text += ' ¦ ' + e.sits)) score = 45;
+      else if (all(text += ' ¦ ' + e.purpose)) score = 30;
+      else if (all(text += ' ¦ ' + e.how)) score = 20;
+      else if (all(text += ' ¦ ' + e.notes)) score = 10;
+      if (score) hits.push({ s: e.s, score, i, toks });
+    });
+    return hits.sort((a, b) => b.score - a.score || a.i - b.i);
+  }
+  function snippet(text, toks) {
+    const low = norm(text); let at = -1;
+    for (const t of toks) { const i = low.indexOf(t); if (i >= 0 && (at < 0 || i < at)) at = i; }
+    if (at < 0) return '';
+    const a = Math.max(0, at - 40), b = Math.min(text.length, at + 90);
+    let out = esc((a ? '…' : '') + text.slice(a, b) + (b < text.length ? '…' : ''));
+    for (const t of toks) out = out.replace(new RegExp(reEsc(esc(t)), 'ig'), m => `<mark>${m}</mark>`);
+    return out;
+  }
+  function why(h) {
+    const s = h.s, t = h.toks;
+    if (h.score === 60) return '';
+    if (h.score >= 70) return esc(s.purpose.length > 110 ? s.purpose.slice(0, 110).replace(/\s+\S*$/, '') + '…' : s.purpose);
+    if (h.score === 50) return 'Also found by: ' + snippet((s.words || []).join(', '), t);
+    if (h.score === 45) return '';
+    if (h.score === 30) return snippet(s.purpose, t);
+    if (h.score === 20) { const l = (inL.get(s.id) || []).find(l => t.some(x => norm(l.how).includes(x))); return l ? 'From ' + esc(by.get(l.from).name) + ': ' + snippet(l.how, t) : ''; }
+    return snippet(s.notes || '', t);
+  }
+  let shownAll = false;
+  function showResults() {
+    const q = $('q').value, box = $('results'), d = state.device;
+    if (!q.trim()) { box.hidden = true; return; }
+    const hits = search(q), cap = shownAll ? hits.length : 10;
+    box.hidden = false;
+    box.innerHTML = hits.slice(0, cap).map(h => { const w = why(h); return `<button class="res" data-go="${esc(h.s.id)}"><b>${esc(h.s.name)}</b> <span class="where">· ${on(h.s, d) ? esc(sitsWord(h.s, d)) : 'not on the ' + DEV_NAME[d]}</span>${w ? `<span class="why">${w}</span>` : ''}</button>`; }).join('') +
+      (hits.length > cap ? `<button class="res" data-all="1"><span class="where">Show all ${hits.length}</span></button>` : '') +
+      (!hits.length ? '<div class="res-note">No place, button or word matches. Try one word.</div>' : '');
+  }
+
+  /* ---- The picture: laid out from where each place sits. Nothing here names a place but the frame (M.picture)
+     and the code's own lists (M.code, M.frame); a new place appears by having `sits` and `inside`. ---- */
+  const KEY = {
+    wide: [
+      ['window', 'Window', 'The sidebar and, right of it, up to six tiles. The Mac and the iPad can open more than one window.'],
+      ['sidebar', 'Sidebar', 'Rows that open places, in the app’s own groups. On the iPad it is hidden at first and slides over the tiles.'],
+      ['tile', 'Tile', 'One of the window’s tiles, side by side or stacked: a strip of tabs over the page of the one in front.'],
+      ['main', 'Main tabs', 'The six the app starts with: the Bible, the Library, Notes, Today, Prayer and Memory.'],
+      ['tab', 'Tab', 'Any other tab in a tile’s strip: a book, a sermon, Search, a Study board.'],
+      ['col', 'Column tab', 'A commentary’s tab, Every source on this verse, Verse by verse. It is linked to the Bible, so it follows your reading.'],
+      ['notes', 'The Notes tab’s own tabs and views', 'Inside the tab named Notes. They switch what Notes shows; they are not tabs in a strip.'],
+      ['part', 'On a page', 'A bar, band or card drawn on a page, some only while a selection or a mode is on.'],
+      ['over', 'Opens over a page', 'A sheet, a popover or a menu: it opens for one job and closes again.'],
+      ['menubar', 'Menu bar', 'On the iPad it needs a keyboard.'],
+      ['beside', 'Beside the app', 'The iPad’s drawing box stands beside the whole app while you write.'],
+      ['outside', 'Outside the app', 'Links, Shortcuts, Siri and Services reach in from outside.']],
+    phone: [
+      ['bar', 'Bottom bar', 'No tiles on the iPhone. Six tabs along the bottom, always there.'],
+      ['page', 'One page at a time', 'Each tab shows one page.'],
+      ['pushed', 'Over a tab, with Back', 'A page that opens over a tab and has Back: what Browse opens, the Library’s pages.'],
+      ['col', 'Column beside the text', 'Commentaries, Every source on this verse and handwriting sit below the chapter, as tabs of their own.'],
+      ['part', 'On a page', 'A bar, band or card drawn on a page, some only while a selection or a mode is on.'],
+      ['over', 'Opens over a page', 'A sheet or a menu: it covers the page for one job and closes again.'],
+      ['outside', 'Outside the app', 'Links, Shortcuts and Siri reach in from outside.']]
+  };
+  const keyFor = d => KEY[d === 'iphone' ? 'phone' : 'wide'].filter(([k]) => k !== 'beside' || d === 'ipad');
+  const num = (k, d) => { const i = keyFor(d).findIndex(([x]) => x === k); return i < 0 ? '' : `<span class="n" aria-hidden="true">${i + 1}</span>`; };
+  const pb = (id, label, cls) => by.has(id) ? `<button class="${cls || 'pbtn'}" data-go="${esc(id)}" data-pid="${esc(id)}">${esc(label || by.get(id).name)}</button>` : '';
+  const lines = n => '<div class="lines">' + Array.from({ length: n }, (_, i) => `<i style="width:${[96, 88, 93, 72, 90, 84][i % 6]}%"></i>`).join('') + '</div>';
+  const selOn = d => { const s = by.get(state.sel); return s && on(s, d) ? s : null; };
+
+  function overBox(hostId, d, extra) {
+    const s = selOn(d);
+    if (!s || sitsOn(s, d) !== 'over' || homes(s.id, d)[0] !== hostId) return '';
+    const holder = by.get(insideOn(s, d)[0]);
+    return `<div class="over lit${extra || ''}" data-pid="${esc(s.id)}">${num('over', d)}<span class="cap">Opens over ${holder && holder.id !== hostId ? esc(holder.name) : 'it'}:</span><b>${esc(s.name)}</b></div>`;
+  }
+  // One page: what is drawn on it, and what the open place is if it is a part of one of those.
+  function pageHTML(p, d, opt) {
+    opt = opt || {};
+    const s = selOn(d), cap = 14;
+    const row = (title, list, key) => { if (!list.length) return '';
+      const shown = list.slice(0, cap);
+      return `<div class="cap">${key ? num(key, d) : ''}${title}</div><div class="row">${shown.map(x => pb(x.id, x.name, 'pbtn part')).join('')}${list.length > cap ? `<button class="more" data-go="${esc(p.id)}">and ${list.length - cap} more</button>` : ''}</div>`; };
+    const own = partsOf(p.id, d, ['notes-part']), parts = partsOf(p.id, d, ['part']);
+    let sub = '';
+    if (s && THERE.has(sitsOn(s, d))) {      // the open place is a part of a part of this page: draw that part's own row
+      const holder = insideOn(s, d).map(h => by.get(h)).find(h => h.id !== p.id && !PAGEY.has(sitsOn(h, d)) && homes(h.id, d).includes(p.id));
+      if (holder) sub = `<div class="cap">On ${esc(holder.name)}:</div><div class="row">${partsOf(holder.id, d).map(x => pb(x.id, x.name, 'pbtn part')).join('')}</div>`;
+    }
+    const overs = oversOn(p.id, d).length, box = overBox(p.id, d);
+    return `<div class="pg" data-pid="${esc(p.id)}">${opt.head || ''}${row(opt.ownTitle || 'Its own tabs and views:', own, 'notes')}${row('On it:', parts, 'part')}${sub}${lines(opt.lines == null ? 2 : opt.lines)}${opt.after || ''}
+      ${box || (overs ? `<button class="more quiet" data-go="${esc(p.id)}">${overs} sheet${overs === 1 ? '' : 's'}, popovers or menus open over it</button>` : '')}</div>`;
+  }
+  const face = (id, label, front, extra) => by.has(id) ? `<button class="face${front ? ' front' : ''}" data-go="${esc(id)}" data-pid="${esc(id)}">${esc(label || by.get(id).name)}${extra || ''}</button>` : '';
+
+  function pictureWide(d) {
+    const s = selOn(d), h = s ? by.get(homes(s.id, d)[0]) : null, hs = h ? sitsOn(h, d) : '';
+    const mains = Object.entries(M.code.mainTabs).map(([k, e]) => ({ id: places(e)[0], label: labelOf(e, k) })).filter(t => t.id && on(by.get(t.id), d));
+    const notesId = places(M.code.mainTabs.study)[0], bibleId = places(M.code.mainTabs.bible)[0];
+    const front1 = h && (hs === 'tab' || hs === 'main-tab' && h.id !== notesId) ? h : by.get(bibleId);
+    const cols = P.filter(x => on(x, d) && sitsOn(x, d) === 'column-tab'), front2 = hs === 'column-tab' ? h : cols[0];
+    const menus = P.filter(x => on(x, d) && sitsOn(x, d) === 'menu-bar');
+    const outside = P.filter(x => on(x, d) && (sitsOn(x, d) === 'outside' || sitsOn(x, d) === 'window' && x.id !== F.window));
+    const besides = P.filter(x => on(x, d) && sitsOn(x, d) === 'beside-app');
+    const frame = new Set([F.window, F.sidebar, F.tiles, F.strip]);
+    const otherParts = P.filter(x => on(x, d) && sitsOn(x, d) === 'window-part' && !frame.has(x.id));
+    const seen = new Set();
+    const sidebar = M.frame.sidebar.map(g => `<div><h4>${esc(g.name)}</h4><div class="rows">` + g.rows.map(r => {
+      const id = r.places.find(p => by.has(p) && on(by.get(p), d));
+      if (!id) return `<span class="srow plain" title="${esc(r.none || '')}">${esc(r.label)}</span>`;
+      const first = !seen.has(id); seen.add(id);
+      return `<button class="srow" data-go="${esc(id)}"${first ? ` data-pid="${esc(id)}"` : ''}>${esc(r.label)}</button>`; }).join('') + '</div></div>').join('');
+    const sideParts = partsOf(F.sidebar, d), winParts = partsOf(F.window, d), tileParts = partsOf(F.tiles, d);
+    const strip1 = mains.filter(t => t.id !== notesId).map(t => face(t.id, t.label, t.id === front1.id)).join('') + (hs === 'tab' ? face(h.id, h.name, true) : '');
+    return `
+      <div class="outside" data-region="outside">${num('outside', d)}${outside.map(x => pb(x.id, x.name + (sitsOn(x, d) === 'window' ? ' (a window of its own)' : ''))).join(' ')}</div>
+      <div class="win" data-pid="${esc(F.window)}">
+        <div class="menubar">${d === 'mac' ? '<span class="lights"><i></i><i></i><i></i></span>' : ''}${num('menubar', d)}<span class="cap">Menu bar${d === 'ipad' ? ' (with a keyboard)' : ''}</span>
+          ${menus.map(x => pb(x.id, x.name, 'srow')).join('')}</div>
+        ${menus.map(x => overBox(x.id, d, ' under')).join('')}
+        <div class="win-body${besides.length ? ' with-beside' : ''}">
+          ${besides.map(x => `<div class="besidecol" data-pid="${esc(x.id)}"><button class="srow" data-go="${esc(x.id)}">${num('beside', d)}<b>${esc(x.name)}</b></button><div class="cap">Stands beside the whole app while it is open.</div>${h && h.id === x.id ? pageHTML(x, d, { lines: 3 }) : lines(3)}</div>`).join('')}
+          <div class="side" data-pid="${esc(F.sidebar)}"><div><button class="srow" data-go="${esc(F.sidebar)}">${num('sidebar', d)}<b>${esc(by.get(F.sidebar).name)}</b></button>${d === 'ipad' ? '<div class="cap" style="padding:0 6px">Hidden at first on the iPad; it slides over the tiles.</div>' : ''}</div>${sidebar}
+            ${sideParts.length ? `<div><h4>Also on it</h4><div class="rows">${sideParts.map(x => pb(x.id, x.name, 'srow')).join('')}</div></div>` : ''}${overBox(F.sidebar, d)}</div>
+          <div class="tiles-wrap" data-pid="${esc(F.tiles)}">
+            <div class="row tiles-head"><button class="srow" data-go="${esc(F.tiles)}">${num('tile', d)}<b>${esc(by.get(F.tiles).name)}</b></button>${tileParts.map(x => pb(x.id, x.name, 'pbtn part')).join('')}${otherParts.map(x => pb(x.id, x.name, 'pbtn part')).join('')}</div>
+            <div class="tiles">
+              <div class="tile a">
+                <div class="strip" data-pid="${esc(F.strip)}">${num('main', d)}${strip1}${hs === 'tab' ? num('tab', d) : ''}${face(F.strip, '+', false).replace('class="face', 'class="face plus')}</div>
+                ${pageHTML(front1, d, { lines: 3 })}
+              </div>
+              <div class="tile">
+                <div class="strip">${num('col', d)}${cols.map(x => face(x.id, x.name, front2 && x.id === front2.id)).join('')}</div>
+                ${front2 ? pageHTML(front2, d, { head: '<div class="cap">Column tabs follow the Bible.</div>' }) : ''}
+              </div>
+              <div class="tile">
+                <div class="strip">${face(notesId, mains.find(t => t.id === notesId) ? mains.find(t => t.id === notesId).label : 'Notes', true)}</div>
+                ${by.has(notesId) ? pageHTML(by.get(notesId), d, { ownTitle: 'The Notes tab’s own tabs and views:' }) : ''}
+              </div>
+            </div>
+            ${overBox(F.tiles, d)}
+          </div>
+        </div>
+        ${winParts.length ? `<div class="winfoot"><span class="cap">The window draws these itself, when they apply:</span>${winParts.map(x => pb(x.id, x.name, 'pbtn part')).join('')}</div>` : ''}
+        ${overBox(F.window, d, ' wide')}
+      </div>`;
+  }
+  function picturePhone() {
+    const d = 'iphone', s = selOn(d), h = s ? by.get(homes(s.id, d)[0]) : null, hs = h ? sitsOn(h, d) : '';
+    const tabs = Object.entries(M.code.phoneTabs).map(([k, e]) => ({ id: places(e)[0], label: labelOf(e, k) })).filter(t => t.id);
+    const reader = by.get(places(M.code.phoneTabs.bible)[0]);
+    const front = h && ['main-tab', 'pushed', 'tab'].includes(hs) ? h : reader;
+    const under = hs === 'pushed' ? by.get(insideOn(h, d)[0]) : null;
+    const cols = P.filter(x => on(x, d) && sitsOn(x, d) === 'column-tab'), frontCol = hs === 'column-tab' ? h : null;
+    const column = front.id === reader.id && by.has(F.column) ? `<div class="tile" data-pid="${esc(F.column)}"><div class="strip">${num('col', d)}${cols.map(x => face(x.id, x.name, frontCol && x.id === frontCol.id)).join('')}</div>
+        ${frontCol ? pageHTML(frontCol, d, { lines: 1 }) : `<div class="pg"><div class="cap">${esc(by.get(F.column).name)}: below the chapter.</div><div class="row">${partsOf(F.column, d).map(x => pb(x.id, x.name, 'pbtn part')).join('')}</div>${lines(1)}</div>`}</div>` : '';
+    const lit = tabs.find(t => t.id === front.id) || (under && tabs.find(t => t.id === under.id));
+    const head = `<div class="cap">${num(hs === 'pushed' ? 'pushed' : 'page', d)}${under ? `<button class="go" data-go="${esc(under.id)}">‹ ${esc(under.name)}</button> · pushed over it: ` : ''}<b>${esc(front.name)}</b>${hs === 'tab' ? ' · ' + esc(M.phoneSitsWords.tab) : ''}</div>`;
+    const outside = P.filter(x => on(x, d) && sitsOn(x, d) === 'outside');
+    const winParts = partsOf(F.window, d);
+    return `<div class="phone-wrap"><div><div class="outside">${num('outside', d)}${outside.map(x => pb(x.id, x.name)).join(' ')}</div>
+      <div class="phone" data-pid="${esc(F.window)}">
+        ${pageHTML(front, d, { head, lines: 3, after: column })}
+        ${winParts.length ? `<div class="winfoot"><span class="cap">Drawn by the app itself, when they apply:</span>${winParts.map(x => pb(x.id, x.name, 'pbtn part')).join('')}</div>` : ''}
+        ${overBox(F.window, d)}
+        <div class="cap" style="padding:4px 9px 3px;border-top:1px solid var(--line)" data-pid="${esc(F.phoneBar)}">${num('bar', d)}<button class="go" data-go="${esc(F.phoneBar)}">${esc(by.get(F.phoneBar).name)}</button>: always there</div>
+        <div class="tabbar">${tabs.map(t => `<button data-go="${esc(t.id)}" data-pid="${esc(t.id)}" class="${lit && lit.id === t.id ? 'cur' : ''}">${esc(t.label)}</button>`).join('')}</div>
+      </div></div>
+      <ol class="legend" id="legend-phone"${s ? '' : ' hidden'}>${legendHTML(d)}</ol></div>`;
+  }
+  const legendHTML = d => keyFor(d).map(([k, b, t], i) => `<li><span class="n" aria-hidden="true">${i + 1}</span><span><b>${esc(b)}</b>${esc(t)}</span></li>`).join('');
+  function showPicture() {
+    const d = state.device, s = by.get(state.sel), pic = $('picture');
+    $('pic-title').textContent = d === 'iphone' ? 'The iPhone' : `The window on the ${DEV_NAME[d]}`;
+    $('pic-note').textContent = d === 'iphone' ? 'Laid out from the map. Press any part.' : 'One arrangement, as an example, laid out from the map. Press any part.';
+    pic.innerHTML = d === 'iphone' ? picturePhone() : pictureWide(d);
+    $('legend').hidden = d === 'iphone' || !s;
+    if (d !== 'iphone') $('legend').innerHTML = legendHTML(d);
+    // Light the open place where it is drawn; if it is not drawn itself, the nearest thing it is in.
+    if (s && on(s, d)) {
+      const seen = new Set(), queue = [s.id];
+      while (queue.length) {
+        const id = queue.shift();
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const els = [...pic.querySelectorAll('[data-pid]')].filter(el => el.dataset.pid === id);
+        if (els.length) { els.forEach(el => el.classList.add('lit')); break; }
+        queue.push(...insideOn(by.get(id), d));
+      }
+    }
+    showHere();
+  }
+  function showHere() {
+    const s = by.get(state.sel), d = state.device;
+    if (!s) { $('here').innerHTML = 'Press a part of the picture, or type in Find.'; return; }
+    if (!on(s, d)) { $('here').innerHTML = `<b>${esc(s.name)}</b> is not on the ${DEV_NAME[d]}. It is on the ${s.platforms.map(p => DEV_NAME[p]).join(' and the ')}.`; return; }
+    const hs = insideOn(s, d);
+    $('here').innerHTML = `<b>${esc(s.name)}</b>: ${esc(sitsWord(s, d))}${hs.length ? ', in ' + hs.map(h => `<button class="go" data-go="${esc(h)}">${esc(by.get(h).name)}</button>`).join(' and ') : ''}.${s.byItself ? ' It shows by itself.' : ''}`;
+  }
+  function showDiff() {
+    const d = state.device;
+    const only = P.filter(s => s.platforms.length === 1 && s.platforms[0] === d), not = P.filter(s => !on(s, d));
+    const moved = P.filter(s => on(s, d) && typeof s.sits !== 'string' && DEV.some(o => o !== d && on(s, o) && sitsOn(s, o) !== sitsOn(s, d)));
+    $('diff').innerHTML = `<h3>What is different on the ${DEV_NAME[d]}</h3>
+      <div class="group"><p>Only on the ${DEV_NAME[d]} · ${only.length}</p><div class="chips">${only.map(s => chip(s)).join('') || '<span class="empty">Nothing.</span>'}</div></div>
+      <div class="group"><p>Not on the ${DEV_NAME[d]} · ${not.length}</p><div class="chips">${not.map(s => chip(s, { showDev: true })).join('') || '<span class="empty">Nothing: every place is here.</span>'}</div></div>
+      <details class="plain"><summary>${moved.length} places sit somewhere else on another device</summary><div class="chips" style="margin-top:8px">${moved.map(s => chip(s)).join('')}</div></details>`;
+  }
+
+  /* ---- Chips and the card ---- */
+  function chip(s, opt) {
+    opt = opt || {};
+    const dv = opt.showDev || opt.devs && s.platforms.length < 3 ? `<span class="ct">${s.platforms.map(p => DEV_NAME[p]).join(', ')}</span>` : '';
+    return `<button class="chip${s.id === state.sel ? ' sel' : ''}${!opt.showDev && !on(s, state.device) ? ' off' : ''}" data-go="${esc(s.id)}"><span class="nm">${esc(s.name)}</span>${dv}${s.noteEntries ? `<span class="ne" title="ways to write a note here">${s.noteEntries}</span>` : ''}</button>`;
+  }
+  const SHAPE = { sheet: 'A sheet.', popover: 'A popover.', menu: 'A menu.', bar: 'A bar.', toolbar: 'A toolbar.', pane: 'A pane.', page: 'A page.', window: 'A window.', settings: 'A Settings pane.', 'mode-surface': 'A writing surface.' };
+  function waysHTML(list, dir, all) {
+    const d = state.device, end = dir === 'in' ? 'from' : 'to';
+    const here = list.filter(l => (l.platforms || DEV).includes(d) && by.has(l[end]) && on(by.get(l[end]), d));
+    const elsewhere = list.length - here.length, merged = new Map();
+    for (const l of here) { const m = merged.get(l[end]); if (m) m.hows.push(...hows(howOf(l, state.device))); else merged.set(l[end], { id: l[end], hows: hows(howOf(l, state.device)), platforms: l.platforms || DEV }); }
+    const rows = [...merged.values()], cap = 5, shown = all ? rows : rows.slice(0, cap);
+    const label = dir === 'in' ? `<p class="flow-label in"><b>${rows.length} place${rows.length === 1 ? '' : 's'} lead here</b>, each by the control under it</p>`
+      : `<p class="flow-label out"><b>From here you can go to ${rows.length} place${rows.length === 1 ? '' : 's'}</b></p>`;
+    const items = shown.map(r => `<li><button class="go" data-go="${esc(r.id)}">${esc(by.get(r.id).name)}</button>${r.platforms.length < 3 ? `<span class="dev">${r.platforms.map(p => DEV_NAME[p]).join(', ')} only</span>` : ''}
+        <span class="how">${[...new Set(r.hows)].map(esc).join('<br>')}</span></li>`).join('');
+    const more = rows.length > shown.length ? `<li><button class="more" data-more="${dir}">Show all ${rows.length}</button></li>` : (all && rows.length > cap ? `<li><button class="more" data-more="${dir}">Show fewer</button></li>` : '');
+    const note = elsewhere ? `<p class="muted small" style="margin:2px 0 0 26px">${elsewhere} more on other devices.</p>` : '';
+    if (!rows.length) return (dir === 'in' ? '<p class="flow-label in"><b>No control opens it</b> on this device: it is simply there, where it sits.</p>' : '<p class="flow-label out"><b>Nothing leads on from here</b> on this device.</p>') + note;
+    return dir === 'in' ? label + `<ul class="ways in">${items}${more}</ul>${note}<div class="stub in"></div>` : `<div class="stub out"></div><ul class="ways out">${items}${more}</ul>${note}`;
+  }
+  function showCard() {
+    const s = by.get(state.sel), d = state.device, card = $('card');
+    if (!s) {
+      card.innerHTML = `<h2>What you are looking at</h2><p class="muted" style="margin:0 0 4px">The numbers match the picture. Press any part of the picture to open it here.</p><ol class="legend one">${legendHTML(d)}</ol>`;
+      return;
+    }
+    const here = on(s, d), start = state.from && by.has(state.from) && on(by.get(state.from), d) ? state.from : F.window;
+    const path = here ? route(start, s.id, d) : null;
+    const builds = s.builds || BUILDS.map(([id]) => id), x = D[s.id] || {};
+    const drawn = here ? partsOf(s.id, d, ['part', 'notes-part', 'window-part', 'menu-bar']) : [];
+    const overs = here ? P.filter(o => on(o, d) && sitsOn(o, d) === 'over' && insideOn(o, d).includes(s.id)) : [];
+    const held = here ? P.filter(o => on(o, d) && ['main-tab', 'tab', 'column-tab', 'pushed', 'beside-app'].includes(sitsOn(o, d)) && insideOn(o, d).includes(s.id)) : [];
+    const modes = MODES.filter(m => m.in === s.id);
+    const starts = P.filter(p => on(p, d) && ['main-tab', 'tab', 'column-tab', 'pushed'].includes(sitsOn(p, d))).sort((a, b) => a.name.localeCompare(b.name));
+    let lead = s.purpose, rest = '';
+    if (lead.length > 260) { const cut = lead.slice(0, 260).search(/[.;:](?=[^.;:]*$)/); if (cut > 80) { rest = lead.slice(cut + 1).trim(); lead = lead.slice(0, cut) + '.'; } }
+    const group = (title, list) => list.length ? `<div class="group"><p>${title} · ${list.length}</p><div class="chips">${list.map(o => chip(o)).join('')}</div></div>` : '';
+    card.innerHTML = `
+      <button class="more close" data-close="1">× Back to the picture’s key</button>
+      <p class="kind">${esc(SHAPE[s.kind] || s.kind)} ${s.platforms.length === 3 ? 'On the Mac, iPad and iPhone.' : 'Only on the ' + s.platforms.map(p => DEV_NAME[p]).join(' and the ') + '.'}</p>
+      <h2>${esc(s.name)}</h2>
+      <p class="purpose">${esc(lead)}</p>
+      <div class="tags">${s.noteEntries ? `<span class="tag hot">${s.noteEntries} way${s.noteEntries > 1 ? 's' : ''} to write a note</span>` : ''}
+        ${BUILDS.map(([id, name]) => `<span class="tag${builds.includes(id) ? '' : ' off'}" title="${builds.includes(id) ? 'in this build' : 'left out of this build'}">${esc(name)}</span>`).join('')}</div>
+
+      <div class="sect"><h3>Shortest way here, from
+        <select id="from" aria-label="Where to start from"><option value="">the window as it opens</option>${starts.map(h => `<option value="${esc(h.id)}"${h.id === state.from ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}</select></h3>
+        ${here ? routeHTML(path, start, d) + (path && path.length ? `<p class="muted small" style="margin:4px 0 0">${steps(path)} step${steps(path) === 1 ? '' : 's'}. The map’s fewest; where two ways tie it takes the first.</p>` : '') : `<p class="empty">It is not on the ${DEV_NAME[d]}.</p>`}</div>
+
+      <div class="sect"><h3>What leads here, and where it leads</h3>
+        <div class="flow">${waysHTML(inL.get(s.id) || [], 'in', state.allIn)}
+          <div class="node">${esc(s.name)} <small>${here ? esc(sitsWord(s, d)) : ''}</small></div>
+          ${waysHTML(outL.get(s.id) || [], 'out', state.allOut)}</div></div>
+
+      ${drawn.length || overs.length || held.length ? `<div class="sect"><h3>Its own parts</h3>${group('On it', drawn)}${group('Opens over it: sheets, popovers and menus', overs)}${group('Opens in it', held)}</div>` : ''}
+
+      ${modes.length ? `<details><summary>Modes here · ${modes.length}</summary>${modes.map(m => `<p><b>${esc(m.name)}</b><br><span class="muted small">Go in: ${esc(m.enter)}<br>You can tell: ${esc(m.tell)}<br>Get out: ${esc(m.leave || m.exit || '')}</span></p>`).join('')}</details>` : ''}
+      ${s.notes || rest ? `<details><summary>Worth knowing</summary>${rest ? `<p>${esc(rest)}</p>` : ''}${s.notes ? `<p>${esc(s.notes)}</p>` : ''}</details>` : ''}
+      <details><summary>For agents: code, decisions, tests</summary>
+        <dl class="kv">
+          <dt>Read it</dt><dd><code>python3 scripts/app_map.py show ${esc(s.id)}</code></dd>
+          <dt>Link</dt><dd><code>#p-${esc(s.id)}</code></dd>
+          <dt>In the map file</dt><dd>${esc((AREAS.find(a => a.id === s.area) || {}).name || s.area)} · kind <code>${esc(s.kind)}</code> · sits <code>${esc(JSON.stringify(s.sits))}</code>${s.inside ? ` · inside <code>${esc(JSON.stringify(s.inside))}</code>` : ''}</dd>
+          ${s.words && s.words.length ? `<dt>Also found by</dt><dd>${s.words.map(esc).join(', ')}</dd>` : ''}
+          ${s.shows && s.shows.length ? `<dt>Shows</dt><dd>${s.shows.map(esc).join(', ')}</dd>` : ''}
+          ${s.files && s.files.length ? `<dt>Code</dt><dd class="files">${s.files.map(esc).join('<br>')}</dd>` : ''}
+          ${x.decisions && x.decisions.length ? `<dt>Decisions</dt><dd>${x.decisions.join(', ')} <span class="files">(docs/decisions/)</span></dd>` : ''}
+          ${x.features && x.features.length ? `<dt>From the code map</dt><dd>${x.features.map(f => `${esc(f.name)}${f.tests.length ? `<br><span class="files">${f.tests.map(esc).join(' · ')}</span>` : ''}`).join('<br>')}</dd>` : ''}
+          <dt>Pictures</dt><dd>${x.shots && x.shots.length ? `The UI tests whose pictures the gate keeps: ${x.shots.map(t => M.inventory ? `<a href="${esc(M.inventory)}#${esc(t)}">${esc(t)}</a>` : `<span class="files">${esc(t)}</span>`).join(', ')}.${M.inventory ? '' : ' The pictures stay on the Mac.'}` : 'The code map lists no UI test for its features.'}</dd>
+        </dl></details>`;
+  }
+
+  /* ---- Below the stage ---- */
+  function showWays() {
+    const d = state.device;
+    $('ways-meta').textContent = `Things you do every day, each as the fewest steps the map records for the ${DEV_NAME[d]}. Under each stop is the control you press.`;
+    $('ways').innerHTML = (M.ways || []).map(w => {
+      const stops = w.stops;
+      let path = [], ok = stops.every(id => by.has(id) && on(by.get(id), d));
+      for (let i = 0; ok && i + 1 < stops.length; i++) { const p = route(stops[i], stops[i + 1], d); if (p === null) ok = false; else path = path.concat(p); }
+      return `<div class="trunk"><h4>${esc(w.title)}</h4>${ok ? routeHTML(path, stops[0], d) : `<p class="empty">Not this way on the ${DEV_NAME[d]}.</p>`}</div>`;
+    }).join('');
+  }
+  function showIndex() {
+    $('index').innerHTML = AREAS.map(a => { const list = P.filter(s => s.area === a.id);
+      const notes = list.reduce((n, s) => n + (s.noteEntries || 0), 0);
+      return `<div class="group"><h3>${esc(a.name)} · ${list.length}</h3><p>${esc(a.blurb)}${notes ? ` <span class="muted">${notes} way${notes === 1 ? '' : 's'} to write a note here.</span>` : ''}</p><div class="chips">${list.map(s => chip(s, { devs: true })).join('')}</div></div>`; }).join('');
+  }
+  function showNotes() {
+    const list = P.filter(s => s.noteEntries).sort((a, b) => b.noteEntries - a.noteEntries), total = list.reduce((n, s) => n + s.noteEntries, 0), max = list[0] ? list[0].noteEntries : 1;
+    $('notes-meta').textContent = `The map counts ${total} ways into writing a note on a verse, in ${list.length} places. The longest bars are where the choices pile up. Press a place to light it in the picture.`;
+    $('notes-bars').innerHTML = list.map(s => `<div class="barrow"><button class="go" data-go="${esc(s.id)}" data-top="1">${esc(s.name)}</button><span class="track"><span class="fill" style="width:${(s.noteEntries / max * 100).toFixed(1)}%"></span></span><span class="v">${s.noteEntries}</span></div>`).join('');
+  }
+  function showStatic() {
+    const groups = new Map();
+    for (const f of FINDINGS) (groups.get(f.kind) || groups.set(f.kind, []).get(f.kind)).push(f);
+    $('findings').innerHTML = [...groups].map(([kind, list]) => `<div class="finding-group"><h3>${esc(kind)}</h3><ul>${list.map(f => `<li>${esc(f.text)}</li>`).join('')}</ul></div>`).join('');
+    $('findings-band').hidden = !groups.size;
+    const un = M.unplaced || [], unread = M.unplacedSits || [];
+    $('unplaced').hidden = !un.length && !unread.length;
+    $('unplaced').querySelector('summary').textContent = `${un.length} screen files are on no place yet, ${(M.helpers || []).length} are shared parts with no place of their own, and ${unread.length} place${unread.length === 1 ? ' is' : 's are'} not yet read for where they sit`;
+    $('unplaced').querySelector('.files').innerHTML = un.map(esc).join('<br>') + (unread.length ? '<br><br>Not yet read: ' + unread.map(esc).join(', ') : '');
+    const cant = MODES.filter(m => /can.?t see/i.test(m.tell || '')).length;
+    $('counts').textContent = `${P.length} places · ${L.length} ways between them · ${MODES.length} modes, ${cant} you can’t see · ${P.reduce((n, s) => n + (s.noteEntries || 0), 0)} ways to write a note · built ${M.generated || ''} from docs/app-map.json`;
+  }
+  function showModes() {
+    $('modes').querySelector('tbody').innerHTML = MODES.map(m => `<tr class="${(m.platforms || DEV).includes(state.device) ? '' : 'off'}"><td><b>${esc(m.name)}</b></td>
+      <td>${by.get(m.in) ? `<button class="go" data-go="${esc(m.in)}" data-top="1">${esc(by.get(m.in).name)}</button>` : esc(m.in)}</td>
+      <td>${esc(m.enter)}</td><td class="${/can.?t see/i.test(m.tell || '') ? 'cant' : ''}">${esc(m.tell)}</td><td>${esc(m.leave || m.exit || '')}</td>
+      <td>${(m.platforms || DEV).map(p => DEV_NAME[p]).join(', ')}</td></tr>`).join('');
+  }
+
+  /* ---- The page's own finders against scripts/app_map.py's answers, put in the page when it was built. ---- */
+  function crossCheck() {
+    const wrong = [], c = M.checks || {};
+    for (const r of c.routes || []) {
+      const mine = route(r.from, r.to, r.device), ids = mine === null ? null : mine.map(st => st.to);
+      if (JSON.stringify(ids) !== JSON.stringify(r.path)) wrong.push(`the way from ${r.from} to ${r.to} on the ${DEV_NAME[r.device]}`);
+    }
+    for (const f of c.finds || []) if (JSON.stringify(search(f.q).slice(0, f.top.length).map(h => h.s.id)) !== JSON.stringify(f.top)) wrong.push(`Find “${f.q}”`);
+    if (wrong.length) { $('err').hidden = false; $('err').textContent = `This page and scripts/app_map.py disagree on ${wrong.length} of ${(c.routes || []).length + (c.finds || []).length} answers (first: ${wrong[0]}). Trust the script, and tell whoever keeps the map.`; }
+    return wrong;
+  }
+  window.APP_MAP_CHECK = crossCheck;
+
+  /* ---- Wiring ---- */
+  function paint() { showPicture(); showDiff(); showCard(); showWays(); showIndex(); showModes(); DEV.forEach(d => $('dev-' + d).setAttribute('aria-pressed', String(state.device === d))); save(); }
+  const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const narrow = () => matchMedia('(max-width: 1040px)').matches;
+  function select(id, opt) {
+    if (!by.has(id)) return;
+    if (id !== state.sel) state.from = '';
+    state.sel = id; state.allIn = state.allOut = false;
+    try { history.replaceState(null, '', '#p-' + id); } catch (e) {}
+    paint();
+    if (opt && opt.top) scrollTo({ top: 0, behavior: smooth });
+    else if (opt && opt.scroll && narrow()) $('card').scrollIntoView({ block: 'start', behavior: smooth });
+  }
+  document.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]');
+    if (go && by.has(go.dataset.go)) {
+      const inFind = !!go.closest('#results'), inPicture = !!go.closest('#picture');
+      if (inFind) { $('results').hidden = true; $('q').value = ''; shownAll = false; }
+      select(go.dataset.go, { scroll: !inPicture, top: (inFind || go.dataset.top) && !narrow() });
+      return;
+    }
+    if (e.target.closest('[data-close]')) { state.sel = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (err) {} paint(); return; }
+    if (e.target.closest('[data-all]')) { shownAll = true; showResults(); return; }
+    const more = e.target.closest('[data-more]');
+    if (more) { if (more.dataset.more === 'in') state.allIn = !state.allIn; else state.allOut = !state.allOut; showCard(); return; }
+    if (!e.target.closest('.find')) $('results').hidden = true;
+  });
+  $('card').addEventListener('change', e => { if (e.target.id === 'from') { state.from = e.target.value; showCard(); } });
+  $('q').addEventListener('input', () => { shownAll = false; showResults(); });
+  $('q').addEventListener('focus', showResults);
+  $('q').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { $('results').hidden = true; return; }
+    if (e.key === 'Enter') { const first = $('results').querySelector('.res[data-go]'); if (first && !$('results').hidden) first.click(); }
+  });
+  DEV.forEach(d => $('dev-' + d).addEventListener('click', () => { state.device = d; state.from = ''; paint(); }));
+  // `#p-<id>` opens a place; the older `#<id>` still does.
+  function fromHash() { const h = decodeURIComponent(location.hash.slice(1)), id = by.has(h) ? h : h.replace(/^p-/, ''); if (by.has(id)) { state.sel = id; if (!on(by.get(id), state.device)) state.device = by.get(id).platforms[0]; return true; } return false; }
+  addEventListener('hashchange', () => { if (fromHash()) paint(); });
+  fromHash();
+  showStatic(); showNotes();
+  paint();
+  crossCheck();
+})();
+</script>

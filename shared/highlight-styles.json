@@ -1,0 +1,712 @@
+[
+  {
+    "id": "fill",
+    "label": "Highlighter",
+    "group": "Highlighter pens",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "solid",
+    "label": "Solid background",
+    "group": "Solid colors",
+    "effects": [
+      "solid"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "text",
+    "label": "Text color",
+    "group": "Solid colors",
+    "effects": [
+      "text"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "underline",
+    "label": "Underline",
+    "group": "Emphasis markup",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "keyword",
+    "label": "Key word",
+    "group": "Emphasis markup",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "double-underline",
+    "label": "Double underline",
+    "group": "Emphasis markup",
+    "effects": [
+      "double-underline"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "triple-underline",
+    "label": "Triple underline",
+    "group": "Emphasis markup",
+    "effects": [
+      "triple-underline"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "wavy",
+    "label": "Wavy underline",
+    "group": "Emphasis markup",
+    "effects": [
+      "wavy"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "dotted",
+    "label": "Dotted underline",
+    "group": "Emphasis markup",
+    "effects": [
+      "dotted"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "pencil",
+    "label": "Pencil underline",
+    "group": "Emphasis markup",
+    "effects": [
+      "pencil"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "bold",
+    "label": "Bold emphasis",
+    "group": "Emphasis markup",
+    "effects": [
+      "bold"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "italic",
+    "label": "Italic emphasis",
+    "group": "Emphasis markup",
+    "effects": [
+      "italic"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "all-caps",
+    "label": "All caps",
+    "group": "Emphasis markup",
+    "effects": [
+      "all-caps"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "small-caps",
+    "label": "Small caps",
+    "group": "Emphasis markup",
+    "effects": [
+      "small-caps"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "large",
+    "label": "Large text",
+    "group": "Emphasis markup",
+    "effects": [
+      "large"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "box",
+    "label": "Box",
+    "group": "Emphasis markup",
+    "effects": [
+      "box"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "color-box",
+    "label": "Color box",
+    "group": "Emphasis markup",
+    "effects": [
+      "color-box"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "double-box",
+    "label": "Double box",
+    "group": "Emphasis markup",
+    "effects": [
+      "double-box"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "brackets",
+    "label": "Brackets",
+    "group": "Emphasis markup",
+    "effects": [
+      "brackets"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "margin-bar",
+    "label": "Margin bar",
+    "group": "Emphasis markup",
+    "effects": [
+      "margin-bar"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "margin-pointer",
+    "label": "Margin pointer",
+    "group": "Emphasis markup",
+    "effects": [
+      "margin-pointer"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "pointers",
+    "label": "Inline pointers",
+    "group": "Emphasis markup",
+    "effects": [
+      "pointers"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "block",
+    "label": "New line before and after",
+    "group": "Emphasis markup",
+    "effects": [
+      "block"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "outline",
+    "label": "Outline",
+    "group": "Emphasis markup",
+    "effects": [
+      "outline"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "shadow",
+    "label": "Shadow",
+    "group": "Emphasis markup",
+    "effects": [
+      "shadow"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "glow",
+    "label": "Glow",
+    "group": "Emphasis markup",
+    "effects": [
+      "glow"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "fire",
+    "label": "On fire",
+    "group": "Emphasis markup",
+    "effects": [
+      "fire"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "strike",
+    "label": "Strikethrough",
+    "group": "Emphasis markup",
+    "effects": [
+      "strike"
+    ],
+    "symbol": "",
+    "color": "gold"
+  },
+  {
+    "id": "exclamation",
+    "label": "Exclamation",
+    "group": "Emphasis markup",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "!",
+    "color": "red"
+  },
+  {
+    "id": "question",
+    "label": "Question",
+    "group": "Emphasis markup",
+    "effects": [
+      "dotted"
+    ],
+    "symbol": "?",
+    "color": "blue"
+  },
+  {
+    "id": "study-atonement",
+    "label": "Atonement",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "✝",
+    "color": "red"
+  },
+  {
+    "id": "study-believe",
+    "label": "Believe",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "✓",
+    "color": "blue"
+  },
+  {
+    "id": "study-bless",
+    "label": "Bless",
+    "group": "Study symbols",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "✧",
+    "color": "gold"
+  },
+  {
+    "id": "study-blood",
+    "label": "Blood",
+    "group": "Study symbols",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "◆",
+    "color": "red"
+  },
+  {
+    "id": "study-circumcised",
+    "label": "Circumcised",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "○",
+    "color": "blue"
+  },
+  {
+    "id": "study-coming-of-the-lord",
+    "label": "Coming of the Lord",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "↧",
+    "color": "purple"
+  },
+  {
+    "id": "study-clock",
+    "label": "Clock",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "◷",
+    "color": "gray"
+  },
+  {
+    "id": "study-covenant",
+    "label": "Covenant",
+    "group": "Study symbols",
+    "effects": [
+      "double-underline"
+    ],
+    "symbol": "∞",
+    "color": "purple"
+  },
+  {
+    "id": "study-cry",
+    "label": "Cry",
+    "group": "Study symbols",
+    "effects": [
+      "wavy"
+    ],
+    "symbol": "◇",
+    "color": "blue"
+  },
+  {
+    "id": "study-curse",
+    "label": "Curse",
+    "group": "Study symbols",
+    "effects": [
+      "strike"
+    ],
+    "symbol": "×",
+    "color": "gray"
+  },
+  {
+    "id": "study-day-of-the-lord",
+    "label": "Day of the Lord",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "☀",
+    "color": "orange"
+  },
+  {
+    "id": "study-death",
+    "label": "Death",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "†",
+    "color": "gray"
+  },
+  {
+    "id": "study-devil",
+    "label": "Devil",
+    "group": "Study symbols",
+    "effects": [
+      "box"
+    ],
+    "symbol": "×",
+    "color": "red"
+  },
+  {
+    "id": "study-eternal-life",
+    "label": "Eternal life",
+    "group": "Study symbols",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "∞",
+    "color": "green"
+  },
+  {
+    "id": "study-god",
+    "label": "God",
+    "group": "Study symbols",
+    "effects": [
+      "bold"
+    ],
+    "symbol": "△",
+    "color": "purple"
+  },
+  {
+    "id": "study-gods-love",
+    "label": "God’s love",
+    "group": "Study symbols",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "♡",
+    "color": "rose"
+  },
+  {
+    "id": "study-gospel",
+    "label": "Gospel",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "✝",
+    "color": "green"
+  },
+  {
+    "id": "study-grace",
+    "label": "Grace",
+    "group": "Study symbols",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "✧",
+    "color": "blue"
+  },
+  {
+    "id": "study-holy",
+    "label": "Holy",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "✦",
+    "color": "purple"
+  },
+  {
+    "id": "study-holy-spirit",
+    "label": "Holy Spirit",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "♧",
+    "color": "blue"
+  },
+  {
+    "id": "study-israel",
+    "label": "Israel",
+    "group": "Study symbols",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "✡",
+    "color": "blue"
+  },
+  {
+    "id": "study-jesus-christ",
+    "label": "Jesus Christ",
+    "group": "Study symbols",
+    "effects": [
+      "bold"
+    ],
+    "symbol": "✝",
+    "color": "red"
+  },
+  {
+    "id": "study-kingdom",
+    "label": "Kingdom",
+    "group": "Study symbols",
+    "effects": [
+      "fill"
+    ],
+    "symbol": "♔",
+    "color": "purple"
+  },
+  {
+    "id": "study-land",
+    "label": "Land",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "▱",
+    "color": "green"
+  },
+  {
+    "id": "study-law",
+    "label": "Law",
+    "group": "Study symbols",
+    "effects": [
+      "box"
+    ],
+    "symbol": "▤",
+    "color": "brown"
+  },
+  {
+    "id": "study-listen",
+    "label": "Listen",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "◖",
+    "color": "orange"
+  },
+  {
+    "id": "study-location",
+    "label": "Location",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "⌖",
+    "color": "green"
+  },
+  {
+    "id": "study-love",
+    "label": "Love",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "♡",
+    "color": "rose"
+  },
+  {
+    "id": "study-nations",
+    "label": "Nations",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "◎",
+    "color": "orange"
+  },
+  {
+    "id": "study-pray",
+    "label": "Pray",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "↑",
+    "color": "blue"
+  },
+  {
+    "id": "study-redeem",
+    "label": "Redeem",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "↗",
+    "color": "red"
+  },
+  {
+    "id": "study-remnant",
+    "label": "Remnant",
+    "group": "Study symbols",
+    "effects": [
+      "dotted"
+    ],
+    "symbol": "⋯",
+    "color": "green"
+  },
+  {
+    "id": "study-repent",
+    "label": "Repent",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "↶",
+    "color": "orange"
+  },
+  {
+    "id": "study-righteous",
+    "label": "Righteous",
+    "group": "Study symbols",
+    "effects": [
+      "double-underline"
+    ],
+    "symbol": "✓",
+    "color": "green"
+  },
+  {
+    "id": "study-sign",
+    "label": "Sign",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "⚑",
+    "color": "orange"
+  },
+  {
+    "id": "study-sin",
+    "label": "Sin",
+    "group": "Study symbols",
+    "effects": [
+      "underline"
+    ],
+    "symbol": "×",
+    "color": "red"
+  },
+  {
+    "id": "study-suffer",
+    "label": "Suffer",
+    "group": "Study symbols",
+    "effects": [
+      "wavy"
+    ],
+    "symbol": "◇",
+    "color": "rose"
+  },
+  {
+    "id": "study-tabernacle",
+    "label": "Tabernacle",
+    "group": "Study symbols",
+    "effects": [
+      "box"
+    ],
+    "symbol": "⌂",
+    "color": "brown"
+  },
+  {
+    "id": "study-unholy",
+    "label": "Unholy",
+    "group": "Study symbols",
+    "effects": [
+      "strike"
+    ],
+    "symbol": "×",
+    "color": "purple"
+  },
+  {
+    "id": "study-unrighteous",
+    "label": "Unrighteous",
+    "group": "Study symbols",
+    "effects": [
+      "strike"
+    ],
+    "symbol": "×",
+    "color": "green"
+  },
+  {
+    "id": "study-wrath",
+    "label": "Wrath",
+    "group": "Study symbols",
+    "effects": [
+      "bold"
+    ],
+    "symbol": "ϟ",
+    "color": "red"
+  }
+]

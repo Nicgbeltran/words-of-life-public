@@ -1,0 +1,765 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "id": "note.save",
+      "counted": true
+    },
+    {
+      "id": "note.attach",
+      "counted": true
+    },
+    {
+      "id": "note.detach",
+      "counted": true
+    },
+    {
+      "id": "highlight.save",
+      "counted": true
+    },
+    {
+      "id": "drawing.save",
+      "counted": true
+    },
+    {
+      "id": "compare.translations",
+      "counted": true
+    },
+    {
+      "id": "search.bible",
+      "counted": true
+    },
+    {
+      "id": "search.notes",
+      "counted": true
+    },
+    {
+      "id": "search.sermons",
+      "counted": true
+    },
+    {
+      "id": "makeRoom",
+      "counted": true
+    },
+    {
+      "id": "sidebar.page",
+      "counted": true
+    },
+    {
+      "id": "toolbar.page",
+      "counted": true
+    },
+    {
+      "id": "menu.action",
+      "counted": false
+    },
+    {
+      "id": "note.noPassage",
+      "counted": true
+    },
+    {
+      "id": "note.way.1",
+      "counted": true
+    },
+    {
+      "id": "note.way.2",
+      "counted": true
+    },
+    {
+      "id": "note.way.3",
+      "counted": true
+    },
+    {
+      "id": "note.way.4",
+      "counted": true
+    },
+    {
+      "id": "note.way.5",
+      "counted": true
+    },
+    {
+      "id": "note.way.6",
+      "counted": true
+    },
+    {
+      "id": "note.way.7",
+      "counted": true
+    },
+    {
+      "id": "note.way.8",
+      "counted": true
+    },
+    {
+      "id": "note.way.9",
+      "counted": true
+    },
+    {
+      "id": "note.way.10",
+      "counted": true
+    },
+    {
+      "id": "note.way.11",
+      "counted": true
+    },
+    {
+      "id": "note.way.12",
+      "counted": true
+    },
+    {
+      "id": "note.way.13",
+      "counted": true
+    },
+    {
+      "id": "note.way.14",
+      "counted": true
+    },
+    {
+      "id": "note.way.15",
+      "counted": true
+    },
+    {
+      "id": "note.way.16",
+      "counted": true
+    },
+    {
+      "id": "note.way.17",
+      "counted": true
+    },
+    {
+      "id": "note.way.18",
+      "counted": true
+    },
+    {
+      "id": "note.way.19",
+      "counted": false
+    },
+    {
+      "id": "note.way.20",
+      "counted": false
+    },
+    {
+      "id": "note.way.21",
+      "counted": false
+    },
+    {
+      "id": "note.way.22",
+      "counted": false
+    },
+    {
+      "id": "note.way.23",
+      "counted": false
+    },
+    {
+      "id": "note.way.24",
+      "counted": false
+    },
+    {
+      "id": "note.way.25",
+      "counted": false
+    },
+    {
+      "id": "note.way.26",
+      "counted": false
+    },
+    {
+      "id": "note.way.27",
+      "counted": false
+    },
+    {
+      "id": "note.way.28",
+      "counted": false
+    },
+    {
+      "id": "note.way.29",
+      "counted": false
+    },
+    {
+      "id": "note.way.30",
+      "counted": false
+    },
+    {
+      "id": "note.way.31",
+      "counted": false
+    },
+    {
+      "id": "note.way.32",
+      "counted": false
+    },
+    {
+      "id": "note.way.33",
+      "counted": false
+    },
+    {
+      "id": "note.way.34",
+      "counted": false
+    },
+    {
+      "id": "note.way.35",
+      "counted": false
+    },
+    {
+      "id": "note.way.36",
+      "counted": false
+    },
+    {
+      "id": "note.way.37",
+      "counted": false
+    },
+    {
+      "id": "note.way.38",
+      "counted": false
+    },
+    {
+      "id": "note.way.39",
+      "counted": false
+    },
+    {
+      "id": "note.way.40",
+      "counted": false
+    },
+    {
+      "id": "note.way.41",
+      "counted": false
+    },
+    {
+      "id": "note.way.42",
+      "counted": false
+    },
+    {
+      "id": "note.way.43",
+      "counted": false
+    },
+    {
+      "id": "note.way.44",
+      "counted": false
+    },
+    {
+      "id": "note.way.45",
+      "counted": false
+    },
+    {
+      "id": "note.way.46",
+      "counted": false
+    },
+    {
+      "id": "note.way.47",
+      "counted": false
+    },
+    {
+      "id": "note.way.48",
+      "counted": false
+    },
+    {
+      "id": "note.way.49",
+      "counted": false
+    },
+    {
+      "id": "note.way.50",
+      "counted": false
+    },
+    {
+      "id": "note.way.51",
+      "counted": true
+    },
+    {
+      "id": "note.way.52",
+      "counted": false
+    },
+    {
+      "id": "note.way.53",
+      "counted": false
+    },
+    {
+      "id": "note.way.54",
+      "counted": false
+    },
+    {
+      "id": "note.way.55",
+      "counted": false
+    },
+    {
+      "id": "note.way.56",
+      "counted": false
+    },
+    {
+      "id": "note.way.57",
+      "counted": false
+    },
+    {
+      "id": "note.way.58",
+      "counted": false
+    },
+    {
+      "id": "note.way.59",
+      "counted": false
+    },
+    {
+      "id": "note.way.60",
+      "counted": false
+    },
+    {
+      "id": "note.way.61",
+      "counted": false
+    },
+    {
+      "id": "note.way.62",
+      "counted": false
+    },
+    {
+      "id": "note.way.63",
+      "counted": false
+    },
+    {
+      "id": "note.way.64",
+      "counted": false
+    },
+    {
+      "id": "note.way.65",
+      "counted": false
+    },
+    {
+      "id": "note.way.66",
+      "counted": false
+    },
+    {
+      "id": "note.way.67",
+      "counted": false
+    },
+    {
+      "id": "note.way.68",
+      "counted": false
+    },
+    {
+      "id": "note.way.69",
+      "counted": false
+    },
+    {
+      "id": "note.way.70",
+      "counted": false
+    },
+    {
+      "id": "note.way.70b",
+      "counted": true
+    },
+    {
+      "id": "claude.acceptDraft",
+      "counted": true
+    },
+    {
+      "id": "claude.acceptPrayerImport",
+      "counted": true
+    },
+    {
+      "id": "claude.addNote",
+      "counted": true
+    },
+    {
+      "id": "claude.lesson",
+      "counted": true
+    },
+    {
+      "id": "claude.lessonQuestion",
+      "counted": true
+    },
+    {
+      "id": "claude.addToPage",
+      "counted": true
+    },
+    {
+      "id": "claude.answerQuestion",
+      "counted": true
+    },
+    {
+      "id": "claude.appendNote",
+      "counted": true
+    },
+    {
+      "id": "claude.arrangement",
+      "counted": true
+    },
+    {
+      "id": "claude.attach",
+      "counted": true
+    },
+    {
+      "id": "claude.beside",
+      "counted": true
+    },
+    {
+      "id": "claude.bookmark",
+      "counted": true
+    },
+    {
+      "id": "claude.changePlan",
+      "counted": true
+    },
+    {
+      "id": "claude.changeQuestionKind",
+      "counted": true
+    },
+    {
+      "id": "claude.cite",
+      "counted": true
+    },
+    {
+      "id": "claude.convertHandwriting",
+      "counted": true
+    },
+    {
+      "id": "claude.correctHandwriting",
+      "counted": true
+    },
+    {
+      "id": "claude.detach",
+      "counted": true
+    },
+    {
+      "id": "claude.dismissDraft",
+      "counted": true
+    },
+    {
+      "id": "claude.editNote",
+      "counted": true
+    },
+    {
+      "id": "claude.eraseInk",
+      "counted": true
+    },
+    {
+      "id": "claude.exportHandwriting",
+      "counted": true
+    },
+    {
+      "id": "claude.file",
+      "counted": true
+    },
+    {
+      "id": "claude.finishBook",
+      "counted": true
+    },
+    {
+      "id": "claude.flagQuestion",
+      "counted": true
+    },
+    {
+      "id": "claude.highlight",
+      "counted": true
+    },
+    {
+      "id": "claude.importPrayer",
+      "counted": true
+    },
+    {
+      "id": "claude.importPrayerEvent",
+      "counted": true
+    },
+    {
+      "id": "claude.importPrayerHand",
+      "counted": true
+    },
+    {
+      "id": "claude.importPrayerUpdate",
+      "counted": true
+    },
+    {
+      "id": "claude.labelQuestion",
+      "counted": true
+    },
+    {
+      "id": "claude.link",
+      "counted": true
+    },
+    {
+      "id": "claude.markCommentaryRead",
+      "counted": true
+    },
+    {
+      "id": "claude.markRead",
+      "counted": true
+    },
+    {
+      "id": "claude.memorize",
+      "counted": true
+    },
+    {
+      "id": "claude.moveCitation",
+      "counted": true
+    },
+    {
+      "id": "claude.note",
+      "counted": false
+    },
+    {
+      "id": "claude.notebook",
+      "counted": true
+    },
+    {
+      "id": "claude.open",
+      "counted": true
+    },
+    {
+      "id": "claude.outline",
+      "counted": true
+    },
+    {
+      "id": "claude.penSet",
+      "counted": true
+    },
+    {
+      "id": "claude.prayed",
+      "counted": true
+    },
+    {
+      "id": "claude.prayer",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerAnswer",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerBoundary",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerCapture",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerDevelopment",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerDraft",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerEnding",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerEvent",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerPassage",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerPerson",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerRoles",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerSchedule",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerSession",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerSettings",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerThanksgiving",
+      "counted": true
+    },
+    {
+      "id": "claude.prayerView",
+      "counted": true
+    },
+    {
+      "id": "claude.putInSermon",
+      "counted": true
+    },
+    {
+      "id": "claude.quote",
+      "counted": true
+    },
+    {
+      "id": "claude.recordImportItem",
+      "counted": true
+    },
+    {
+      "id": "claude.removeBookmark",
+      "counted": true
+    },
+    {
+      "id": "claude.removeFilter",
+      "counted": true
+    },
+    {
+      "id": "claude.removeHighlight",
+      "counted": true
+    },
+    {
+      "id": "claude.reopenQuestion",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreAttachment",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreDraft",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreHighlight",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreInk",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreLink",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreNote",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreQuestion",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreSermon",
+      "counted": true
+    },
+    {
+      "id": "claude.retryPrayerArchive",
+      "counted": true
+    },
+    {
+      "id": "claude.saveFilter",
+      "counted": true
+    },
+    {
+      "id": "claude.sermon",
+      "counted": true
+    },
+    {
+      "id": "claude.sermonTemplate",
+      "counted": true
+    },
+    {
+      "id": "claude.setCommentaryOrder",
+      "counted": true
+    },
+    {
+      "id": "claude.sharedReading",
+      "counted": true
+    },
+    {
+      "id": "claude.startPlan",
+      "counted": true
+    },
+    {
+      "id": "claude.study",
+      "counted": true
+    },
+    {
+      "id": "claude.tag",
+      "counted": true
+    },
+    {
+      "id": "claude.tagEdit",
+      "counted": true
+    },
+    {
+      "id": "claude.tagInfo",
+      "counted": true
+    },
+    {
+      "id": "claude.takeOutOfSermon",
+      "counted": true
+    },
+    {
+      "id": "claude.trashNote",
+      "counted": true
+    },
+    {
+      "id": "claude.trashSermon",
+      "counted": true
+    },
+    {
+      "id": "claude.uncite",
+      "counted": true
+    },
+    {
+      "id": "claude.unflagQuestion",
+      "counted": true
+    },
+    {
+      "id": "claude.unlink",
+      "counted": true
+    },
+    {
+      "id": "claude.unmarkCommentaryRead",
+      "counted": true
+    },
+    {
+      "id": "claude.unmarkRead",
+      "counted": true
+    },
+    {
+      "id": "claude.untag",
+      "counted": true
+    },
+    {
+      "id": "claude.upNext",
+      "counted": true
+    },
+    {
+      "id": "page.today",
+      "counted": true
+    },
+    {
+      "id": "page.prayer",
+      "counted": true
+    },
+    {
+      "id": "page.search",
+      "counted": true
+    },
+    {
+      "id": "page.clippings",
+      "counted": true
+    },
+    {
+      "id": "page.drafts",
+      "counted": true
+    },
+    {
+      "id": "page.sermons",
+      "counted": true
+    },
+    {
+      "id": "page.readiness",
+      "counted": true
+    },
+    {
+      "id": "page.askNotes",
+      "counted": true
+    },
+    {
+      "id": "page.lessons",
+      "counted": true
+    },
+    {
+      "id": "phone.tabs.reorder",
+      "counted": true
+    },
+    {
+      "id": "page.library",
+      "counted": true
+    }
+  ]
+}

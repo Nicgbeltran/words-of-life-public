@@ -1,0 +1,330 @@
+{
+  "Genesis": [
+    "gen",
+    "ge",
+    "gn"
+  ],
+  "Exodus": [
+    "exod",
+    "exo",
+    "ex"
+  ],
+  "Leviticus": [
+    "lev",
+    "le",
+    "lv"
+  ],
+  "Numbers": [
+    "num",
+    "nu",
+    "nm",
+    "nb"
+  ],
+  "Deuteronomy": [
+    "deut",
+    "deu",
+    "dt",
+    "de"
+  ],
+  "Joshua": [
+    "josh",
+    "jos",
+    "jsh"
+  ],
+  "Judges": [
+    "judg",
+    "jdg",
+    "jdgs",
+    "jg"
+  ],
+  "Ruth": [
+    "rth",
+    "ru"
+  ],
+  "1 Samuel": [
+    "1sam",
+    "1sa",
+    "1sm",
+    "1s"
+  ],
+  "2 Samuel": [
+    "2sam",
+    "2sa",
+    "2sm",
+    "2s"
+  ],
+  "1 Kings": [
+    "1kgs",
+    "1kg",
+    "1ki",
+    "1kin",
+    "1k"
+  ],
+  "2 Kings": [
+    "2kgs",
+    "2kg",
+    "2ki",
+    "2kin",
+    "2k"
+  ],
+  "1 Chronicles": [
+    "1chr",
+    "1chron",
+    "1ch"
+  ],
+  "2 Chronicles": [
+    "2chr",
+    "2chron",
+    "2ch"
+  ],
+  "Ezra": [
+    "ezr"
+  ],
+  "Nehemiah": [
+    "neh",
+    "ne"
+  ],
+  "Esther": [
+    "esth",
+    "est",
+    "es"
+  ],
+  "Job": [
+    "jb"
+  ],
+  "Psalms": [
+    "ps",
+    "psa",
+    "psalm",
+    "pss",
+    "psm",
+    "pslm"
+  ],
+  "Proverbs": [
+    "prov",
+    "pro",
+    "prv",
+    "pr"
+  ],
+  "Ecclesiastes": [
+    "eccl",
+    "eccles",
+    "ecc",
+    "ec",
+    "qoh"
+  ],
+  "Song of Solomon": [
+    "song",
+    "songofsongs",
+    "sos",
+    "sg",
+    "ss",
+    "cant",
+    "canticles"
+  ],
+  "Isaiah": [
+    "isa",
+    "is"
+  ],
+  "Jeremiah": [
+    "jer",
+    "je",
+    "jr"
+  ],
+  "Lamentations": [
+    "lam",
+    "la"
+  ],
+  "Ezekiel": [
+    "ezek",
+    "eze",
+    "ezk"
+  ],
+  "Daniel": [
+    "dan",
+    "da",
+    "dn"
+  ],
+  "Hosea": [
+    "hos",
+    "ho"
+  ],
+  "Joel": [
+    "jl"
+  ],
+  "Amos": [
+    "am"
+  ],
+  "Obadiah": [
+    "obad",
+    "ob"
+  ],
+  "Jonah": [
+    "jon",
+    "jnh"
+  ],
+  "Micah": [
+    "mic",
+    "mc"
+  ],
+  "Nahum": [
+    "nah",
+    "na"
+  ],
+  "Habakkuk": [
+    "hab",
+    "hb"
+  ],
+  "Zephaniah": [
+    "zeph",
+    "zep",
+    "zp"
+  ],
+  "Haggai": [
+    "hag",
+    "hg"
+  ],
+  "Zechariah": [
+    "zech",
+    "zec",
+    "zc"
+  ],
+  "Malachi": [
+    "mal",
+    "ml"
+  ],
+  "Matthew": [
+    "matt",
+    "mat",
+    "mt"
+  ],
+  "Mark": [
+    "mrk",
+    "mar",
+    "mk"
+  ],
+  "Luke": [
+    "luk",
+    "lk"
+  ],
+  "John": [
+    "jn",
+    "jhn",
+    "joh"
+  ],
+  "Acts": [
+    "act",
+    "ac"
+  ],
+  "Romans": [
+    "rom",
+    "ro",
+    "rm"
+  ],
+  "1 Corinthians": [
+    "1cor",
+    "1co"
+  ],
+  "2 Corinthians": [
+    "2cor",
+    "2co"
+  ],
+  "Galatians": [
+    "gal",
+    "ga"
+  ],
+  "Ephesians": [
+    "eph",
+    "ephes"
+  ],
+  "Philippians": [
+    "phil",
+    "philip",
+    "php",
+    "pp"
+  ],
+  "Colossians": [
+    "col"
+  ],
+  "1 Thessalonians": [
+    "1thess",
+    "1thes",
+    "1th"
+  ],
+  "2 Thessalonians": [
+    "2thess",
+    "2thes",
+    "2th"
+  ],
+  "1 Timothy": [
+    "1tim",
+    "1ti",
+    "1tm"
+  ],
+  "2 Timothy": [
+    "2tim",
+    "2ti",
+    "2tm"
+  ],
+  "Titus": [
+    "tit",
+    "ti"
+  ],
+  "Philemon": [
+    "phlm",
+    "philem",
+    "phm",
+    "pm"
+  ],
+  "Hebrews": [
+    "heb"
+  ],
+  "James": [
+    "jas",
+    "jam",
+    "jm"
+  ],
+  "1 Peter": [
+    "1pet",
+    "1pe",
+    "1pt",
+    "1p"
+  ],
+  "2 Peter": [
+    "2pet",
+    "2pe",
+    "2pt",
+    "2p"
+  ],
+  "1 John": [
+    "1jn",
+    "1jo",
+    "1joh",
+    "1jhn",
+    "1j"
+  ],
+  "2 John": [
+    "2jn",
+    "2jo",
+    "2joh",
+    "2jhn",
+    "2j"
+  ],
+  "3 John": [
+    "3jn",
+    "3jo",
+    "3joh",
+    "3jhn",
+    "3j"
+  ],
+  "Jude": [
+    "jud",
+    "jd"
+  ],
+  "Revelation": [
+    "rev",
+    "re",
+    "rv",
+    "revelations"
+  ]
+}

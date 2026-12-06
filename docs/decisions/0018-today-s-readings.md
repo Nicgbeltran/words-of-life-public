@@ -1,0 +1,5 @@
+# 18. Today's readings (added 2026-10-05, the web app's 0.33).
+
+Status: In force. Area: Reader and the text.
+
+The Keller devotionals in the vault are parsed once, in Python, when server/vault.py builds `vault.sqlite3`: its `daily` table holds each dated entry's series, heading, reflection and verses (book plus `[[chapter, first, last]]`), and both apps read it (`VaultData.daily(on:)`, `DailyBooksCard` on Today), so the repairs for the conversion's mistakes live in one place rather than a Swift port. A database built before the table (`meta` `format` < 2) is rebuilt by the web app at its next start; until then the native card is simply absent, and an iPhone or iPad needs the new `vault.sqlite3` copied again. Marking a chapter read uses the native reading log (`StudyActions.markRead`). Bringing your own Obsidian writing in as notes is web-only for now: those notes reach the native study through File › Import from Words of Life (web), like any other. `VaultDataTests.testTodaysReadings` covers the table, February 29 and an old database; the debug snapshot renders `daily-books.png`.

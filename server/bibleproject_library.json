@@ -1,0 +1,3241 @@
+{
+ "about": "BibleProject's podcast series with transcripts in its Open Access library (open.bibleproject.com/en/, read 2026-11-30), for server/bibleproject.py: a book a series, its episodes in the order released. Metadata only (titles, dates, where each transcript is); the transcripts themselves are downloaded into BibleProject/podcasts/ and never kept in Git. Each series has its `page` on bibleproject.com and each episode a `listen` page (its own page, matched by the words of its title against the site's sitemap, 2026-12-02; its series' page when that wasn't certain), for the Listen link: BibleProject allows links to its site, never its audio in the app.",
+ "series": [
+  {
+   "id": "bibleproject-the-law",
+   "title": "The Law",
+   "year": "2015",
+   "group": "Theology",
+   "collection": "nw206kcj1",
+   "episodes": [
+    {
+     "id": "1gwnr41ju",
+     "title": "Intro to Biblical Law",
+     "released": "2015-10-20",
+     "file": "podcasts/1gwnr41ju.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/LawP1_Intro%20to%20the%20Law%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/intro-biblical-law/"
+    },
+    {
+     "id": "c3duv5j4y",
+     "title": "The Prophets",
+     "released": "2015-10-21",
+     "file": "podcasts/c3duv5j4y.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/understanding-law-episode-2.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-law-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/the-law-series/"
+  },
+  {
+   "id": "bibleproject-gospel-of-the-kingdom",
+   "title": "Gospel of the Kingdom",
+   "year": "2015",
+   "group": "Christ and the Gospels",
+   "collection": "936rwcpe5",
+   "episodes": [
+    {
+     "id": "2j1r7derf",
+     "title": "Genesis 1",
+     "released": "2015-11-03",
+     "file": "podcasts/2j1r7derf.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20of%20the%20Kingdom%20P1%20-%20Genesis%201%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/gospel-of-the-kingdom-series/"
+    },
+    {
+     "id": "07aye6sks",
+     "title": "Co-Ruling With Jesus",
+     "released": "2015-11-10",
+     "file": "podcasts/07aye6sks.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20of%20the%20Kingdom%20P2%20-%20Co-Ruling%20with%20Jesus%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/gospel-of-the-kingdom-series/"
+    },
+    {
+     "id": "z8ycxgmzq",
+     "title": "God vs. Kings",
+     "released": "2015-11-15",
+     "file": "podcasts/z8ycxgmzq.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20of%20the%20Kingdom%20P3%20-%20God%20vs%20Kings%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/gospel-of-the-kingdom-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/gospel-of-the-kingdom-series/"
+  },
+  {
+   "id": "bibleproject-heaven-and-earth",
+   "title": "Heaven & Earth",
+   "year": "2016",
+   "group": "Theology",
+   "collection": "sk3x3krv4",
+   "episodes": [
+    {
+     "id": "r8rbjyjxh",
+     "title": "What Is the Old Testament Referring to as \"Heaven\"?",
+     "released": "2016-01-28",
+     "file": "podcasts/r8rbjyjxh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/he-e1what-is-the-old-testament-referring-to-as-22heaven22-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-earth-series/"
+    },
+    {
+     "id": "dzqwek546",
+     "title": "Theme: Heaven and Earth P2 - When Heaven Meets Earth",
+     "released": "2016-02-04",
+     "file": "podcasts/dzqwek546.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/HE%20E2_Heaven%20Meets%20Earth%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-earth-series/"
+    },
+    {
+     "id": "1y6u1ck9b",
+     "title": "Jesus, the Ultimate Heaven and Earth Meeting Place",
+     "released": "2016-02-10",
+     "file": "podcasts/1y6u1ck9b.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/he-e3jesus-the-ultimate-heaven-earth-meeting-place-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-earth-series/"
+    },
+    {
+     "id": "rsqxa8ha0",
+     "title": "How Did the Biblical Authors Imagine Life After Death?",
+     "released": "2016-02-11",
+     "file": "podcasts/rsqxa8ha0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/he-e4what-did-the-bible-writers-think-happens-after-you-die-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-earth-series/"
+    },
+    {
+     "id": "vkxj89xnj",
+     "title": "Heaven and Earth Q+R",
+     "released": "2016-02-12",
+     "file": "podcasts/vkxj89xnj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/he-e5qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/heaven-earth-q-r/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/heaven-earth-series/"
+  },
+  {
+   "id": "bibleproject-holiness",
+   "title": "Holiness",
+   "year": "2016",
+   "group": "Theology",
+   "collection": "tybmx1rgj",
+   "episodes": [
+    {
+     "id": "ktfymznqc",
+     "title": "Holiness Q+R",
+     "released": "2016-02-18",
+     "file": "podcasts/ktfymznqc.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/holinessqrtranscript.pdf",
+     "listen": "https://bibleproject.com/podcasts/holiness-q-r/"
+    },
+    {
+     "id": "a1tf85dsw",
+     "title": "What’s the Christian Ideal? - Redefining Holiness",
+     "released": "2017-09-15",
+     "file": "podcasts/a1tf85dsw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/holiness-p1-whats-the-christian-ideal-redefining-holiness-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/whats-christian-ideal-part-1-redefining-holiness/"
+    },
+    {
+     "id": "2mpd7s7g3",
+     "title": "What’s the Christian Ideal? - Our Divine Nature",
+     "released": "2017-09-21",
+     "file": "podcasts/2mpd7s7g3.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/holiness-p2-whats-the-christian-ideal-our-divine-nature-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/holiness-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/holiness-series/"
+  },
+  {
+   "id": "bibleproject-image-of-god",
+   "title": "Image of God",
+   "year": "2016",
+   "group": "Theology",
+   "collection": "h8gpa24z5",
+   "episodes": [
+    {
+     "id": "66nnwbbvk",
+     "title": "Humans as Middle Management",
+     "released": "2016-02-18",
+     "file": "podcasts/66nnwbbvk.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Image%20of%20God%20P1%20-%20Humans%20as%20Middle%20Management%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/image-of-god-series/"
+    },
+    {
+     "id": "0tkvdk7vj",
+     "title": "God and Humanity's Makeover",
+     "released": "2016-02-29",
+     "file": "podcasts/0tkvdk7vj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/image-of-god-p2-god-humans-makeover-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/image-of-god-series/"
+    },
+    {
+     "id": "9rf8mdhnx",
+     "title": "The Garden Was Not Perfect",
+     "released": "2016-03-12",
+     "file": "podcasts/9rf8mdhnx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Image%20of%20God%20P3%20-%20The%20Garden%20Was%20Not%20Perfect%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/image-of-god-series/"
+    },
+    {
+     "id": "zzxnupgcd",
+     "title": "Glory of God",
+     "released": "2016-05-03",
+     "file": "podcasts/zzxnupgcd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Image%20of%20God%20P4%20-%20Glory%20of%20God%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/glory-god/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/image-of-god-series/"
+  },
+  {
+   "id": "bibleproject-wisdom",
+   "title": "Wisdom",
+   "year": "2016",
+   "group": "Theology",
+   "collection": "ujwbr6p17",
+   "episodes": [
+    {
+     "id": "5dbhfma5x",
+     "title": "Intro to the Wisdom Literature",
+     "released": "2016-05-16",
+     "file": "podcasts/5dbhfma5x.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Wisdom%20Series%20P1-Intro%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/intro-wisdom-literature/"
+    },
+    {
+     "id": "adjzfjvnj",
+     "title": "Proverbs",
+     "released": "2016-06-08",
+     "file": "podcasts/adjzfjvnj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Wisdom%20P2%20-%20Proverbs%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/wisdom-series/"
+    },
+    {
+     "id": "t9879e80y",
+     "title": "Ecclesiastes E1: Not Another Proverbs",
+     "released": "2016-06-18",
+     "file": "podcasts/t9879e80y.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Wisdom%20P3%20-%20Ecclesiastes%20E1-%20Not%20Another%20Proverbs%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/wisdom-series/"
+    },
+    {
+     "id": "27g3q4xk4",
+     "title": "Ecclesiastes E2: The \"Teacher\" vs. Jesus",
+     "released": "2016-07-07",
+     "file": "podcasts/27g3q4xk4.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Wisdom%20P4%20-%20Ecclesiastes%20E2-%20The%20-Teacher-%20vs.%20Jesus%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/wisdom-series/"
+    },
+    {
+     "id": "rw50fdnf6",
+     "title": "Job E1: Suffering Well",
+     "released": "2016-08-03",
+     "file": "podcasts/rw50fdnf6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Wisdom%20P5%20-%20Job%20E1_Suffering%20Well%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/wisdom-series/"
+    },
+    {
+     "id": "w3888x6jw",
+     "title": "Job E2: Where on Earth Is Uz?",
+     "released": "2016-08-29",
+     "file": "podcasts/w3888x6jw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Wisdom%20P6_Job%20E2_Where%20on%20Earth%20is%20Uz_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/wisdom-series/"
+    },
+    {
+     "id": "qm828trbs",
+     "title": "Job E3: Job vs. Elihu",
+     "released": "2016-09-10",
+     "file": "podcasts/qm828trbs.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Wisdom%20P7_Job%20E3_Job%20vs.%20Elihu%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/wisdom-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/wisdom-series/"
+  },
+  {
+   "id": "bibleproject-luke-acts",
+   "title": "Luke-Acts",
+   "year": "2016",
+   "group": "Christ and the Gospels",
+   "collection": "mtc5d7wmw",
+   "episodes": [
+    {
+     "id": "0ngy9ekfa",
+     "title": "An Intro to Reading the Gospels",
+     "released": "2016-10-28",
+     "file": "podcasts/0ngy9ekfa.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20P1%20-%20Luke%20E1-%20An%20Intro%20to%20Reading%20the%20Gospels%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+    },
+    {
+     "id": "gm83kezg5",
+     "title": "An Overview of Luke",
+     "released": "2016-11-22",
+     "file": "podcasts/gm83kezg5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20P2%20-%20Luke%20E2_An%20Overview%20of%20Luke%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+    },
+    {
+     "id": "jtumbj0y4",
+     "title": "Good News for the Poor",
+     "released": "2016-12-13",
+     "file": "podcasts/jtumbj0y4.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20P3%20-%20Luke%20E3_Good%20News%20for%20the%20Poor%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+    },
+    {
+     "id": "9cjcwt7zw",
+     "title": "Jesus, Rebels, and Resurrection",
+     "released": "2017-01-06",
+     "file": "podcasts/9cjcwt7zw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/gospel-p4-luke-e4-jesus-rebels-resurrection-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+    },
+    {
+     "id": "4zn7s3ptr",
+     "title": "The Startup of Christianity",
+     "released": "2018-05-01",
+     "file": "podcasts/4zn7s3ptr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20P5%20-%20Acts%20E1%20-%20The%20Startup%20of%20Christianity%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/acts-p1-startup-christianity/"
+    },
+    {
+     "id": "b3rxkpb1j",
+     "title": "Pentecost and the Expected Unexpected Spirit",
+     "released": "2018-05-07",
+     "file": "podcasts/b3rxkpb1j.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20P6%20-%20Acts%20E2%20-%20Pentecost%20and%20the%20Expected%20Unexpected%20Spirit%20Transcipt.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+    },
+    {
+     "id": "wx049z3ys",
+     "title": "Global Christianos",
+     "released": "2018-05-14",
+     "file": "podcasts/wx049z3ys.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20P7%20-%20Acts%20E3%20-Global%20Christianos%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/acts-e3-global-christianos/"
+    },
+    {
+     "id": "13bprhf2b",
+     "title": "Saul and Subversive Christianity",
+     "released": "2018-05-21",
+     "file": "podcasts/13bprhf2b.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Gospel%20P8%20-%20Acts%20E4%20-%20Saul%20and%20Subversive%20Christianity%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series-gospel-p8-acts-e4-saul-subversive-christianity/"
+    },
+    {
+     "id": "tjs7dwdm5",
+     "title": "N.T. Wright Interview: Getting to Know the Apostle Paul",
+     "released": "2018-11-26",
+     "file": "podcasts/tjs7dwdm5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Acts%20E5_N.T.%20Wright%20Interview%20-%20Getting%20to%20Know%20the%20Apostle%20Paul%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+    },
+    {
+     "id": "svpj52vd7",
+     "title": "Paul's Journey to Jerusalem",
+     "released": "2019-03-18",
+     "file": "podcasts/svpj52vd7.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/acts-e6pauls-journey-to-jerusalem-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/pauls-journey-jerusalem/"
+    },
+    {
+     "id": "97vdvgdmh",
+     "title": "Paul in Prison",
+     "released": "2019-03-25",
+     "file": "podcasts/97vdvgdmh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Acts%20E7_Paul%20in%20Prison%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/paul-prison/"
+    },
+    {
+     "id": "t0xn3vju1",
+     "title": "To the Ends of the Earth",
+     "released": "2019-04-01",
+     "file": "podcasts/t0xn3vju1.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Acts%20E8_To%20the%20Ends%20of%20the%20Earth%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/ends-earth/"
+    },
+    {
+     "id": "pyvncuuvv",
+     "title": "N.T. Wright Interview: Paul and the Powers",
+     "released": "2019-04-08",
+     "file": "podcasts/pyvncuuvv.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Acts%20E9_Paul%20and%20the%20Powers%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/luke-acts-series/"
+  },
+  {
+   "id": "bibleproject-how-to-read-the-bible",
+   "title": "How To Read the Bible",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "tk7unh7r0",
+   "episodes": [
+    {
+     "id": "w3arfb8p4",
+     "title": "The Bible as Divine Literary Art",
+     "released": "2017-02-08",
+     "file": "podcasts/w3arfb8p4.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p1-what-is-the-bible-e1-whats-in-your-bible-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/bible-divine-literary-art/"
+    },
+    {
+     "id": "avphdjmrx",
+     "title": "What's in Your Bible?",
+     "released": "2017-02-14",
+     "file": "podcasts/avphdjmrx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P2%20-%20What%20is%20the%20Bible%20E2%20-%20The%20Bible%20as%20Divine%20Literary%20Art%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-is-your-bible/"
+    },
+    {
+     "id": "41ufq7qcr",
+     "title": "What Is the Story of the Bible?",
+     "released": "2017-05-26",
+     "file": "podcasts/41ufq7qcr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P3%20-%20What%20is%20the%20Story%20of%20the%20Bible%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-story-bible/"
+    },
+    {
+     "id": "m5p4jwp3n",
+     "title": "Ancient vs. Modern Ways of Reading Scripture",
+     "released": "2017-06-02",
+     "file": "podcasts/m5p4jwp3n.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P4%20-%20Reading%20the%20Bible%20Aloud%20in%20Community%20E1%20-%20Ancient%20vs%20Modern%20ways%20of%20Reading%20Scripture%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "7w5veezhh",
+     "title": "Is Reading the Bible Together Just a Form of Groupthink?",
+     "released": "2017-06-09",
+     "file": "podcasts/7w5veezhh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P5%20-%20Reading%20the%20Bible%20Aloud%20in%20Community%20E2%20-%20Is%20Reading%20The%20Bible%20Together%20Just%20a%20Form%20of%20Group%20Think%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "6j9rpbzqd",
+     "title": "Literary Genres and the Stories We Tell Ourselves",
+     "released": "2017-06-19",
+     "file": "podcasts/6j9rpbzqd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p6-literary-styles-of-the-bible-e1-literary-genres-the-stories-we-tell-ourselves-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-read-bible-part-3-intro-literary-genres-and-stories-we-tell-ourselves/"
+    },
+    {
+     "id": "0wj5wymge",
+     "title": "Poetry, Narrative, and Prose Discourse",
+     "released": "2017-06-23",
+     "file": "podcasts/0wj5wymge.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p7-literary-styles-in-the-bible-e2-poetry-narrative-prose-discourse-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-read-bible-part-4-poetry-narrative-and-prose-discourse-genres/"
+    },
+    {
+     "id": "u1m3ebes6",
+     "title": "Why Isn't There More Detail in Bible Stories?",
+     "released": "2017-08-04",
+     "file": "podcasts/u1m3ebes6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p8-literary-styles-in-the-bible-why-isnt-there-more-detail-in-bible-stories-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "s1v9wtr5n",
+     "title": "The Bible as Jewish Meditation Literature: Jewish Scripture Meditation vs. Modern Meditation",
+     "released": "2017-08-11",
+     "file": "podcasts/s1v9wtr5n.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P9%20-%20The%20Bible%20as%20Jewish%20Meditation%20Literature%20-%20Jewish%20Scripture%20Meditation%20vs.%20Modern%20Meditation%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "11cqnzeq9",
+     "title": "Plot in Biblical Narrative",
+     "released": "2017-10-02",
+     "file": "podcasts/11cqnzeq9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P11%20-%20Plot%20in%20Biblical%20Narrative%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "1ek9qbx7q",
+     "title": "Character in Biblical Narrative",
+     "released": "2018-01-15",
+     "file": "podcasts/1ek9qbx7q.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P10%20-%20Character%20in%20Biblical%20Narrative%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "5x7ef1xma",
+     "title": "Setting in Biblical Narrative",
+     "released": "2018-03-25",
+     "file": "podcasts/5x7ef1xma.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P12%20-%20Setting%20in%20Biblical%20Narrative%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "7dbzqbsqq",
+     "title": "Live from Milpitas! Part 1",
+     "released": "2018-04-02",
+     "file": "podcasts/7dbzqbsqq.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P13%20-%20Design%20Patterns%20E1-Live%20from%20Milpitas%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/design-patterns-bible-live-milpitas-part-1/"
+    },
+    {
+     "id": "851pev5t9",
+     "title": "Live from Milpitas! Part 2",
+     "released": "2018-04-09",
+     "file": "podcasts/851pev5t9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P14%20-%20Design%20Patterns%20E2%20-Live%20from%20Milpitas%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/design-patterns-bible-live-milpitas-part-2/"
+    },
+    {
+     "id": "pdgjw8pw8",
+     "title": "Crossing the Chaotic Waters",
+     "released": "2018-04-16",
+     "file": "podcasts/pdgjw8pw8.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P15%20-%20Design%20Patterns%20E3%20-Crossing%20the%20Chaotic%20Waters%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/design-patterns-bible-part-3-crossing-chaotic-waters/"
+    },
+    {
+     "id": "je9zwvkta",
+     "title": "Chaotic Waters and Baptism",
+     "released": "2018-04-23",
+     "file": "podcasts/je9zwvkta.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p16-designpatternse4chaotic-waters-baptism-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/design-patterns-bible-part-4-chaotic-waters-baptism/"
+    },
+    {
+     "id": "yfcusr602",
+     "title": "The Thunder of God",
+     "released": "2018-05-28",
+     "file": "podcasts/yfcusr602.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P17%20-%20Poetry%20E1_The%20Thunder%20of%20God%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series-h2r-p17-poetry-e1-thunder-god/"
+    },
+    {
+     "id": "mngmh46p4",
+     "title": "God Speaks in Poetry",
+     "released": "2018-06-04",
+     "file": "podcasts/mngmh46p4.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P18%20-%20Poetry%20E2_God%20Speaks%20in%20Poetry%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series-h2r-p18-poetry-e2-god-speaks-poetry/"
+    },
+    {
+     "id": "rn1c05u2c",
+     "title": "Metaphor and Our Imagination",
+     "released": "2018-06-12",
+     "file": "podcasts/rn1c05u2c.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p19-metaphor-e1-metaphor-our-imagination-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series-h2r-p19-metaphor-e1-metaphor-our-imagination/"
+    },
+    {
+     "id": "bkdyh4as5",
+     "title": "The Mountain Garden and the Human Ideal",
+     "released": "2018-06-18",
+     "file": "podcasts/bkdyh4as5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p20-metaphor-e2-the-mountain-garden-the-human-ideal.pdf",
+     "listen": "https://bibleproject.com/podcasts/series-h2r-p20-metaphor-e2-mountain-garden-human-ideal/"
+    },
+    {
+     "id": "xswy652w0",
+     "title": "Chaotic Waters",
+     "released": "2018-06-25",
+     "file": "podcasts/xswy652w0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20P21%20-%20Metaphor%20E3%20-%20Chaotic%20Waters%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "gj0g3s39h",
+     "title": "Poetry Q+R",
+     "released": "2018-07-02",
+     "file": "podcasts/gj0g3s39h.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-p22-poetry-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "7ptmnhnwc",
+     "title": "What Prophecy Is for",
+     "released": "2019-04-15",
+     "file": "podcasts/7ptmnhnwc.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20Prophecy%20E1_What%20Prophecy%20is%20For%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-prophecy/"
+    },
+    {
+     "id": "3b9vbeutw",
+     "title": "Prophets as Provokers",
+     "released": "2019-04-22",
+     "file": "podcasts/3b9vbeutw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20Prophecy%20E2_Prophets%20and%20Provokers%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/prophets-provokers/"
+    },
+    {
+     "id": "zb42hczwn",
+     "title": "The Purpose of the Law",
+     "released": "2019-04-29",
+     "file": "podcasts/zb42hczwn.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-the-law-e1-25the-purpose-of-the-law-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/purpose-law/"
+    },
+    {
+     "id": "3j4pv0jq7",
+     "title": "The Law as a Covenantal Partnership",
+     "released": "2019-05-06",
+     "file": "podcasts/3j4pv0jq7.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-the-law-e2-26the-law-as-a-covenantal-partnership-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/law-covenantal-partnership/"
+    },
+    {
+     "id": "h5cjq93sq",
+     "title": "God's Wisdom in the Law",
+     "released": "2019-05-13",
+     "file": "podcasts/h5cjq93sq.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-the-law-e3-gods-wisdom-in-the-law-transcript-updated.pdf",
+     "listen": "https://bibleproject.com/podcasts/gods-wisdom-law/"
+    },
+    {
+     "id": "20nx6c10e",
+     "title": "The Law as a Revolution",
+     "released": "2019-05-20",
+     "file": "podcasts/20nx6c10e.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-law-e4-the-law-as-revolution-transcript-updated.pdf",
+     "listen": "https://bibleproject.com/podcasts/law-revolution/"
+    },
+    {
+     "id": "ymnq0d8ng",
+     "title": "Jesus Fulfills the Law",
+     "released": "2019-05-27",
+     "file": "podcasts/ymnq0d8ng.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20Law%20E5_Jesus%20Fulfills%20the%20Law%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-fulfills-law/"
+    },
+    {
+     "id": "kdan2rc9m",
+     "title": "Law Q+R",
+     "released": "2019-06-03",
+     "file": "podcasts/kdan2rc9m.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-law-e6law-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    },
+    {
+     "id": "c89bke8ux",
+     "title": "The Quest for Wisdom",
+     "released": "2019-06-10",
+     "file": "podcasts/c89bke8ux.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20Wisdom%20E1_The%20Quest%20for%20Wisdom%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/quest-wisdom/"
+    },
+    {
+     "id": "9c64hbkry",
+     "title": "Solomon: The Wisest of the Fools",
+     "released": "2019-06-24",
+     "file": "podcasts/9c64hbkry.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20Wisdom%20E3_Solomon%20-%20The%20Wisest%20of%20the%20Fools%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/solomon-wisest-fools/"
+    },
+    {
+     "id": "e4w5pz8fa",
+     "title": "Proverbs: Lady Wisdom and Lady Folly",
+     "released": "2019-07-01",
+     "file": "podcasts/e4w5pz8fa.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-wisdom-e4proverbs-lady-wisdom-lady-folly-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/proverbs-lady-wisdom-lady-folly/"
+    },
+    {
+     "id": "xjx0qtwzd",
+     "title": "Song of Songs: Semi-Erotic Love Poetry",
+     "released": "2019-07-08",
+     "file": "podcasts/xjx0qtwzd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/H2R%20Wisdom%20E5_Song%20of%20Songs%20-%20Semi-Erotic%20Love%20Poetry%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/song-songs-semi-erotic-love-poetry/"
+    },
+    {
+     "id": "ygdudzqhb",
+     "title": "Solomon the Cynic and the Job You Never Knew",
+     "released": "2019-07-15",
+     "file": "podcasts/ygdudzqhb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-wisdom-e6solomon-the-cynic-the-job-you-never-knew-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/solomon-cynic-job-you-never-knew/"
+    },
+    {
+     "id": "af120xj5n",
+     "title": "Wisdom Q+R",
+     "released": "2019-07-29",
+     "file": "podcasts/af120xj5n.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/h2r-wisdom-e7wisdom-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/how-to-read-the-bible-series/"
+  },
+  {
+   "id": "bibleproject-holy-spirit",
+   "title": "Holy Spirit",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "q12m1e1xk",
+   "episodes": [
+    {
+     "id": "gvhxkdhup",
+     "title": "The Spirit of the OT vs. the Spirit of Christianity",
+     "released": "2017-02-23",
+     "file": "podcasts/gvhxkdhup.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Holy%20Spirit%20P1%20-%20The%20Spirit%20of%20the%20OT%20vs.%20The%20Spirit%20of%20Christianity%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/holy-spirit-series/"
+    },
+    {
+     "id": "de0yfzu2c",
+     "title": "God's Ruakh",
+     "released": "2017-03-03",
+     "file": "podcasts/de0yfzu2c.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/holy-spirit-p2-gods-ruakh-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/holy-spirit-series/"
+    },
+    {
+     "id": "z3p7s2sey",
+     "title": "Holy Spirit in the New Testament",
+     "released": "2017-03-10",
+     "file": "podcasts/z3p7s2sey.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Holy%20Spirit%20P3%20-%20Holy%20Spirit%20in%20the%20New%20Testament%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/holy-spirit-series/"
+    },
+    {
+     "id": "76t9azegw",
+     "title": "Holy Spirit Q+R",
+     "released": "2017-03-16",
+     "file": "podcasts/76t9azegw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/holy-spirit-p4-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/holy-spirit-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/holy-spirit-series/"
+  },
+  {
+   "id": "bibleproject-word-study-discussions",
+   "title": "Word Study Discussions",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "d25py7gsb",
+   "episodes": [
+    {
+     "id": "n6ah8t8ge",
+     "title": "Shema / Listen",
+     "released": "2017-03-24",
+     "file": "podcasts/n6ah8t8ge.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Shema-Listen%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/word-study-shema-listen/"
+    },
+    {
+     "id": "9n7edp1sp",
+     "title": "Nephesh / Soul E1: You Are a Soul",
+     "released": "2017-11-13",
+     "file": "podcasts/9n7edp1sp.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Nephesh%20P1%20-%20You%20are%20a%20Soul%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/word-study-discussions/"
+    },
+    {
+     "id": "cxdza3ede",
+     "title": "Nephesh / Soul E2: Let's Get Physical",
+     "released": "2017-11-26",
+     "file": "podcasts/cxdza3ede.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/nephesh-soul-p2-lets-get-physical-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/word-study-discussions/"
+    },
+    {
+     "id": "6zu0rxyum",
+     "title": "Nephesh / Soul E3: What Happens After We Die?",
+     "released": "2017-12-13",
+     "file": "podcasts/6zu0rxyum.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Nephesh-Soul%20P3%20-%20What%20Happens%20After%20We%20Die%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/word-study-discussions/"
+    },
+    {
+     "id": "h4860dwud",
+     "title": "Nephesh / Soul E4 - Q+R",
+     "released": "2018-01-22",
+     "file": "podcasts/h4860dwud.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/nephesh-soul-p4-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/word-study-discussions/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/word-study-discussions/"
+  },
+  {
+   "id": "bibleproject-torah-q-and-r",
+   "title": "Torah Q & R",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "d5vgbj380",
+   "episodes": [
+    {
+     "id": "6bgqz0mmc",
+     "title": "Genesis 1-11 Q+R",
+     "released": "2017-04-01",
+     "file": "podcasts/6bgqz0mmc.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/torah-p1-genesis-e11-11-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/genesis-1-11-q-r/"
+    },
+    {
+     "id": "rqy0rzpze",
+     "title": "Genesis 12-50 Q+R",
+     "released": "2017-04-02",
+     "file": "podcasts/rqy0rzpze.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/torah-p2-genesis-e212-50-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/genesis-12-50-q-r/"
+    },
+    {
+     "id": "6rrsprshv",
+     "title": "Exodus 1-18 Q+R",
+     "released": "2017-04-03",
+     "file": "podcasts/6rrsprshv.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/torah-p3-exodus-e1-1-18-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exodus-1-18-q-r/"
+    },
+    {
+     "id": "wwvvrx2y9",
+     "title": "Exodus 19-40 Q+R",
+     "released": "2017-04-04",
+     "file": "podcasts/wwvvrx2y9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/torah-p4-exodus-e2-19-40-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exodus-19-40-q-r/"
+    },
+    {
+     "id": "7uh0bkbu1",
+     "title": "Leviticus Q+R",
+     "released": "2017-04-05",
+     "file": "podcasts/7uh0bkbu1.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/torah-p5-leviticus-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/torah-q-r-series/"
+    },
+    {
+     "id": "vpucqq7v9",
+     "title": "Numbers Q+R",
+     "released": "2017-04-05",
+     "file": "podcasts/vpucqq7v9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/torah-p6-numbers-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/numbers-q-r/"
+    },
+    {
+     "id": "bzrugdfva",
+     "title": "Deuteronomy Q+R",
+     "released": "2017-04-06",
+     "file": "podcasts/bzrugdfva.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/torah-p7-deuteronomy-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/deuteronomy-q-r/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/torah-q-r-series/"
+  },
+  {
+   "id": "bibleproject-day-of-the-lord",
+   "title": "Day of the Lord",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "r5z6ys9er",
+   "episodes": [
+    {
+     "id": "bzgcv5g70",
+     "title": "What's the Deal With Babylon?",
+     "released": "2017-04-07",
+     "file": "podcasts/bzgcv5g70.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/day-of-the-lord-p1-whats-the-deal-with-babylon-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/day-lord-part-1-whats-deal-babylon/"
+    },
+    {
+     "id": "7rb3z98vu",
+     "title": "Pharaoh vs. the Warrior God",
+     "released": "2017-04-14",
+     "file": "podcasts/7rb3z98vu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Day%20of%20the%20Lord%20P2%20-%20Pharaoh%20vs.%20The%20Warrior%20God%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/day-lord-part-2-pharaoh-vs-warrior-god/"
+    },
+    {
+     "id": "pb71kk5by",
+     "title": "Solomon, the Richest Man in Babylon?",
+     "released": "2017-04-21",
+     "file": "podcasts/pb71kk5by.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/day-of-the-lord-p3-solomon-the-richest-man-in-babylon-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/day-lord-part-3-solomon-richest-man-babylon/"
+    },
+    {
+     "id": "xhdfs12zm",
+     "title": "The Evil Behind Babylon",
+     "released": "2017-05-03",
+     "file": "podcasts/xhdfs12zm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Day%20of%20the%20Lord%20P4%20-%20The%20Evil%20Behind%20Babylon%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/day-lord-part-4-evil-behind-babylon/"
+    },
+    {
+     "id": "81xjyka99",
+     "title": "Jesus and the War Against Evil",
+     "released": "2017-05-10",
+     "file": "podcasts/81xjyka99.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Day%20of%20the%20Lord%20P5%20-%20Jesus%20and%20the%20War%20Against%20Evil%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/day-lord-part-5-jesus-and-war-against-evil/"
+    },
+    {
+     "id": "sdqrrxa37",
+     "title": "Revelation and Jesus in Modern Politics",
+     "released": "2017-05-17",
+     "file": "podcasts/sdqrrxa37.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Day%20of%20the%20Lord%20P6%20-%20Revelation%20and%20Jesus%20in%20Modern%20Politics%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/day-lord-part-6-revelation-and-jesus-modern-politics/"
+    },
+    {
+     "id": "x2b6mqja0",
+     "title": "Day of the Lord Q+R",
+     "released": "2017-05-18",
+     "file": "podcasts/x2b6mqja0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/day-of-the-lord-p7-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/day-of-the-lord-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/day-of-the-lord-series/"
+  },
+  {
+   "id": "bibleproject-making-of-the-bible",
+   "title": "Making of the Bible",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "vv7c4yr29",
+   "episodes": [
+    {
+     "id": "f2wfsaxjd",
+     "title": "Episode 1",
+     "released": "2017-08-23",
+     "file": "podcasts/f2wfsaxjd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Making%20of%20the%20Bible%20P1%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/making-of-the-bible/"
+    },
+    {
+     "id": "hx7vb4h7s",
+     "title": "Episode 2",
+     "released": "2017-08-23",
+     "file": "podcasts/hx7vb4h7s.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Making%20of%20the%20Bible%20P2%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/making-of-the-bible/"
+    },
+    {
+     "id": "zyq5wrztz",
+     "title": "Episode 3",
+     "released": "2017-08-23",
+     "file": "podcasts/zyq5wrztz.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Making%20of%20the%20Bible%20P3%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/making-of-the-bible/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/making-of-the-bible/"
+  },
+  {
+   "id": "bibleproject-ecclesiastes-study",
+   "title": "Ecclesiastes Study",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "grddq1wu7",
+   "episodes": [
+    {
+     "id": "0j1xk08ds",
+     "title": "The Limits of Labor",
+     "released": "2017-08-28",
+     "file": "podcasts/0j1xk08ds.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Ecclesiastes%20P3%20-%20The%20Limits%20of%20Labor%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/ecclesiastes-part-3-limits-labor/"
+    },
+    {
+     "id": "3myj6yqk2",
+     "title": "Hevel (Remastered)",
+     "released": "2026-03-06",
+     "file": "podcasts/3myj6yqk2.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Ecclesiastes%20P1%20-%20Hevel%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/ecclesiastes-study/"
+    },
+    {
+     "id": "c1g0r1fz9",
+     "title": "The Gift (Remastered)",
+     "released": "2026-03-13",
+     "file": "podcasts/c1g0r1fz9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Ecclesiastes%20P2%20-%20The%20Gift%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/ecclesiastes-study/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/ecclesiastes-study/"
+  },
+  {
+   "id": "bibleproject-justice",
+   "title": "Justice",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "7g798hj9m",
+   "episodes": [
+    {
+     "id": "zxk99eweb",
+     "title": "What's the Biblical Vision of Justice?",
+     "released": "2017-10-09",
+     "file": "podcasts/zxk99eweb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/justice-p1-whats-the-biblical-vision-of-justice.pdf",
+     "listen": "https://bibleproject.com/podcasts/justice-part-1-whats-biblical-vision-justice/"
+    },
+    {
+     "id": "gude9e9du",
+     "title": "What Is Social Justice and Righteousness in the Bible?",
+     "released": "2017-10-17",
+     "file": "podcasts/gude9e9du.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/justice-p2-what-is-social-justice-righteousness-in-the-bible-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/justice-part-2-what-social-justice-and-righteousness-bible/"
+    },
+    {
+     "id": "bhv4amj72",
+     "title": "Jesus and His Mission of Justice",
+     "released": "2017-10-23",
+     "file": "podcasts/bhv4amj72.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/justice-p3-jesus-his-mission-of-justice-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/justice-part-3-jesus-and-his-mission-justice/"
+    },
+    {
+     "id": "yza5328er",
+     "title": "Justice Q+R",
+     "released": "2017-12-20",
+     "file": "podcasts/yza5328er.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/justice-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/justice-q-r/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/justice-series/"
+  },
+  {
+   "id": "bibleproject-other-episodes-and-interviews",
+   "title": "Other Episodes & Interviews",
+   "year": "2017",
+   "group": "Theology",
+   "collection": "ezu0wrns4",
+   "episodes": [
+    {
+     "id": "eh7u5pe6e",
+     "title": "Book: Jonah - Q+R",
+     "released": "2017-11-06",
+     "file": "podcasts/eh7u5pe6e.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/jonah-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/other-tbp-episodes-interviews/"
+    },
+    {
+     "id": "7t7uw3dpn",
+     "title": "The Emergence of Sin with Dr. Matt Croasmun",
+     "released": "2019-05-16",
+     "file": "podcasts/7t7uw3dpn.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Dr.%20Matt%20Croasmun%20Interview_The%20Emergence%20of%20Sin%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/other-tbp-episodes-interviews/"
+    },
+    {
+     "id": "vwzxvhg8c",
+     "title": "The Jesus Creed",
+     "released": "2019-06-20",
+     "file": "podcasts/vwzxvhg8c.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Scot%20McKnight%20Interview_The%20Jesus%20Creed%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-creed/"
+    },
+    {
+     "id": "r37nvdgja",
+     "title": "Did Jesus Really Think He Was God?",
+     "released": "2019-07-22",
+     "file": "podcasts/r37nvdgja.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Dr.%20Crispin%20Fletcher-Louis%20Interview_Did%20Jesus%20Really%20Think%20He%20Was%20God%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/did-jesus-really-think-he-was-god/"
+    },
+    {
+     "id": "z81ff4pd2",
+     "title": "Looking Back at 2024 (And Celebrating Ten Years!)",
+     "released": "2024-12-30",
+     "file": "podcasts/z81ff4pd2.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/EOY%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/looking-back-2024-and-celebrating-ten-years/"
+    },
+    {
+     "id": "murqgv9kr",
+     "title": "Pentecost and the Expected Unexpected Spirit (Re-Release)",
+     "released": "2025-06-04",
+     "file": "podcasts/murqgv9kr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Gospel%20P6%20-%20Acts%20E2%20-%20Pentecost%20and%20the%20Expected%20Unexpected%20Spirit%20Transcipt.pdf",
+     "listen": "https://bibleproject.com/podcasts/pentecost-and-expected-unexpected-spirit-re-release/"
+    },
+    {
+     "id": "bhua2caru",
+     "title": "Looking Back at 2025 and Ahead to 2026",
+     "released": "2025-12-29",
+     "file": "podcasts/bhua2caru.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/EOY%202025_Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/looking-back-at-2025-and-ahead-to-2026/"
+    },
+    {
+     "id": "u8x19jfm8",
+     "title": "10 Years and 500 Episodes: The Story of BibleProject Podcast",
+     "released": "2025-12-31",
+     "file": "podcasts/u8x19jfm8.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/500th%20Episode%20Special%20Feature%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/other-tbp-episodes-interviews/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/other-tbp-episodes-interviews/"
+  },
+  {
+   "id": "bibleproject-exile",
+   "title": "Exile",
+   "year": "2018",
+   "group": "Theology",
+   "collection": "t8nxunhp8",
+   "episodes": [
+    {
+     "id": "6rdd9hxcw",
+     "title": "The Jewish Exile: How It Made the Bible",
+     "released": "2018-02-01",
+     "file": "podcasts/6rdd9hxcw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Exile%20P1%20-%20The%20Jewish%20Exile_How%20It%20Made%20The%20Bible%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jewish-exile-how-it-made-bible/"
+    },
+    {
+     "id": "3r0x1a5xw",
+     "title": "The Exile of All Humanity",
+     "released": "2018-02-06",
+     "file": "podcasts/3r0x1a5xw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Exile%20P2%20-%20The%20Exile%20of%20All%20Humanity%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exile-all-humanity/"
+    },
+    {
+     "id": "bxa1ah09c",
+     "title": "Exile From the Cosmic Mountain",
+     "released": "2018-02-15",
+     "file": "podcasts/bxa1ah09c.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Exile%20P3%20-%20Exile%20From%20the%20Cosmic%20Mountain%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exile-cosmic-mountain/"
+    },
+    {
+     "id": "wva2cx283",
+     "title": "Exile and the Wisdom Warrior",
+     "released": "2018-02-19",
+     "file": "podcasts/wva2cx283.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/exile-p4-exile-the-wisdom-warrior-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exile-and-wisdom-warrior/"
+    },
+    {
+     "id": "pujqaxe9p",
+     "title": "The Ethic of an Exile",
+     "released": "2018-02-26",
+     "file": "podcasts/pujqaxe9p.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Exile%20P5%20-%20The%20Ethic%20of%20an%20Exile%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/ethic-exile/"
+    },
+    {
+     "id": "uw59e1y4j",
+     "title": "The Exile and the Way Home",
+     "released": "2018-03-12",
+     "file": "podcasts/uw59e1y4j.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/exile-p6-the-exile-the-way-home-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exile-and-way-home/"
+    },
+    {
+     "id": "q3ufc85kz",
+     "title": "Exile Q+R",
+     "released": "2018-03-19",
+     "file": "podcasts/q3ufc85kz.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/exile-p7-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/exile-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/exile-series/"
+  },
+  {
+   "id": "bibleproject-god-and-spiritual-beings",
+   "title": "God and Spiritual Beings",
+   "year": "2018",
+   "group": "Theology",
+   "collection": "d8edgsxq7",
+   "episodes": [
+    {
+     "id": "zjvsegfbb",
+     "title": "God or gods?",
+     "released": "2018-07-16",
+     "file": "podcasts/zjvsegfbb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/God%20E1%20-%20God%20or%20gods%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/god-series/"
+    },
+    {
+     "id": "1zeww1rqt",
+     "title": "No Other God",
+     "released": "2018-07-23",
+     "file": "podcasts/1zeww1rqt.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/God%20E2%20-%20No%20Other%20God%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/god-series/"
+    },
+    {
+     "id": "y36scejcx",
+     "title": "Spiritual Warfare",
+     "released": "2018-07-30",
+     "file": "podcasts/y36scejcx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/God%20E3_Spiritual%20Warfare%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e3-spiritual-warfare/"
+    },
+    {
+     "id": "e2rdp4v1p",
+     "title": "Experiencing God Through Humans",
+     "released": "2018-08-27",
+     "file": "podcasts/e2rdp4v1p.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/God%20E6_Experiencing%20God%20Through%20Humans%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e6-experiencing-god-through-humans/"
+    },
+    {
+     "id": "p254n3w4e",
+     "title": "God's Fusion With Humanity",
+     "released": "2018-09-03",
+     "file": "podcasts/p254n3w4e.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e7gods-fusion-with-humanity-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/gods-fusion-humanity-god-e7/"
+    },
+    {
+     "id": "z13sendpb",
+     "title": "God Q+R 2 - Live!",
+     "released": "2018-09-10",
+     "file": "podcasts/z13sendpb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e8live-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/god-series/"
+    },
+    {
+     "id": "jscww9y4d",
+     "title": "The Angel of the Lord",
+     "released": "2018-09-17",
+     "file": "podcasts/jscww9y4d.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/God%20E9_Angel%20of%20the%20Lord%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e9-angel-lord/"
+    },
+    {
+     "id": "9m0cepyeg",
+     "title": "God's Name Is a Character",
+     "released": "2018-09-24",
+     "file": "podcasts/9m0cepyeg.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e10gods-name-is-a-character-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e10-gods-name-character/"
+    },
+    {
+     "id": "433t6q24r",
+     "title": "God’s Word, Spirit, and Wisdom",
+     "released": "2018-10-01",
+     "file": "podcasts/433t6q24r.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e11gods-word-spirit-wisdom-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e11-gods-word-spirit-wisdom/"
+    },
+    {
+     "id": "ucn356typ",
+     "title": "God, Abraham, Demons, and Giants Q+R",
+     "released": "2018-10-08",
+     "file": "podcasts/ucn356typ.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e12god-abraham-demons-giants-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/god-series/"
+    },
+    {
+     "id": "2z4t5z0ds",
+     "title": "Who Is the \"Son of Man?\"",
+     "released": "2018-10-22",
+     "file": "podcasts/2z4t5z0ds.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e14who-is-the-22son-of-man22-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e14-who-son-man/"
+    },
+    {
+     "id": "8nqd9ej1g",
+     "title": "Is Jesus God?",
+     "released": "2018-10-29",
+     "file": "podcasts/8nqd9ej1g.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/God%20Series%20E15_Is%20Jesus%20God%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/god-series/"
+    },
+    {
+     "id": "txueez3yh",
+     "title": "Who Did Jesus Think He Was?",
+     "released": "2018-11-05",
+     "file": "podcasts/txueez3yh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e16who-did-jesus-think-he-was-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e16-who-did-jesus-think-he-was/"
+    },
+    {
+     "id": "qsy5khkj0",
+     "title": "God Q+R 3: Questions About Jesus' Identity",
+     "released": "2018-11-12",
+     "file": "podcasts/qsy5khkj0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e18questions-about-jesus-identity-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/god-series/"
+    },
+    {
+     "id": "r2kefe7p0",
+     "title": "Who Did Paul Think Jesus Was?",
+     "released": "2018-11-19",
+     "file": "podcasts/r2kefe7p0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e20who-did-paul-think-jesus-was-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e18-who-did-paul-think-jesus-was/"
+    },
+    {
+     "id": "nxh5ug34w",
+     "title": "Jesus and God's Spirit",
+     "released": "2018-12-03",
+     "file": "podcasts/nxh5ug34w.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/god-e21jesus-and-gods-spirit-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-god-e19-jesus-and-gods-spirit/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/god-series/"
+  },
+  {
+   "id": "bibleproject-son-of-man",
+   "title": "Son of Man",
+   "year": "2019",
+   "group": "Christ and the Gospels",
+   "collection": "2ymn6z9sy",
+   "episodes": [
+    {
+     "id": "53tjne5xd",
+     "title": "The Empty Throne",
+     "released": "2019-01-14",
+     "file": "podcasts/53tjne5xd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/SOM%20E1_The%20Empty%20Throne%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-son-man-e1-empty-throne/"
+    },
+    {
+     "id": "53p7cbfpa",
+     "title": "Humans and Animals",
+     "released": "2019-01-21",
+     "file": "podcasts/53p7cbfpa.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/som-e2humans-animals-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-son-man-e2-humans-animals/"
+    },
+    {
+     "id": "zc2ubs3xd",
+     "title": "The Snake in the Throne Room",
+     "released": "2019-01-28",
+     "file": "podcasts/zc2ubs3xd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/SOM%20E3_The%20Snake%20in%20the%20Throne%20Room%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-snake-throne-room-son-man-e3/"
+    },
+    {
+     "id": "7xcfbvt3u",
+     "title": "Power Over the Snake",
+     "released": "2019-02-04",
+     "file": "podcasts/7xcfbvt3u.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/SOM%20E4_Power%20Over%20the%20Snake%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/theme-son-man-e4-power-over-snake/"
+    },
+    {
+     "id": "xcu37443f",
+     "title": "The Beastly King",
+     "released": "2019-02-11",
+     "file": "podcasts/xcu37443f.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/SOM%20E5_The%20Beastly%20King%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/beastly-king/"
+    },
+    {
+     "id": "5vb1dupvd",
+     "title": "The True Human",
+     "released": "2019-02-18",
+     "file": "podcasts/5vb1dupvd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/SOM%20E6_The%20True%20Human%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/true-human/"
+    },
+    {
+     "id": "bsp3n6fkq",
+     "title": "Jesus With the Wild Beasts",
+     "released": "2019-02-25",
+     "file": "podcasts/bsp3n6fkq.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/SOM%20E7_Jesus%20with%20the%20Wild%20Beasts%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-wild-beasts/"
+    },
+    {
+     "id": "ntycyuzf0",
+     "title": "Thieves by the Throne",
+     "released": "2019-03-04",
+     "file": "podcasts/ntycyuzf0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/SOM%20E8_Thieves%20by%20the%20Throne%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/thieves-throne/"
+    },
+    {
+     "id": "kx1x3dnst",
+     "title": "Son of Man Q+R",
+     "released": "2019-03-11",
+     "file": "podcasts/kx1x3dnst.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/som-e9qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/son-of-man-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/son-of-man-series/"
+  },
+  {
+   "id": "bibleproject-generosity",
+   "title": "Generosity",
+   "year": "2019",
+   "group": "The Christian life",
+   "collection": "jzk7p8drk",
+   "episodes": [
+    {
+     "id": "3wffgh2g3",
+     "title": "Abundance or Scarcity",
+     "released": "2019-08-05",
+     "file": "podcasts/3wffgh2g3.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Generosity_E1_Abundance%20or%20Scarcity%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/abundance-or-scarcity/"
+    },
+    {
+     "id": "wcq7751rb",
+     "title": "God as the Generous Host",
+     "released": "2019-08-12",
+     "file": "podcasts/wcq7751rb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Generosity_E2_God%20as%20the%20Generous%20Host%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/god-generous-host/"
+    },
+    {
+     "id": "w5tmpys7v",
+     "title": "The Abraham Experiment",
+     "released": "2019-08-19",
+     "file": "podcasts/w5tmpys7v.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Generosity_E3_The%20Abraham%20Experiment%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/abraham-experiment/"
+    },
+    {
+     "id": "d8uw2e9wj",
+     "title": "Jesus as the Ultimate Gift",
+     "released": "2019-08-26",
+     "file": "podcasts/d8uw2e9wj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Generosity_E4_Jesus%20as%20the%20Ultimate%20Gift%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-ultimate-gift/"
+    },
+    {
+     "id": "sqmzc8jha",
+     "title": "Generosity Q+R: Overpopulation, Cain's Sacrifice, and Manna Hoarding",
+     "released": "2019-09-02",
+     "file": "podcasts/sqmzc8jha.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/generositye5generosity-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/generosity/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/generosity/"
+  },
+  {
+   "id": "bibleproject-seventh-day-rest-sabbath",
+   "title": "Seventh-Day Rest - Sabbath",
+   "year": "2019",
+   "group": "The Christian life",
+   "collection": "aguphwank",
+   "episodes": [
+    {
+     "id": "bwpy2xp1n",
+     "title": "The Restless Craving for Rest",
+     "released": "2019-10-14",
+     "file": "podcasts/bwpy2xp1n.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E1_The%20Restless%20Craving%20for%20Rest%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/restless-craving-rest/"
+    },
+    {
+     "id": "eaqk2b4rb",
+     "title": "The Significance of Seven",
+     "released": "2019-10-21",
+     "file": "podcasts/eaqk2b4rb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E2_%20The%20Significance%20of%207%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/7th-day-rest-sabbath/"
+    },
+    {
+     "id": "dn4xjhj0w",
+     "title": "Two Kinds of Work",
+     "released": "2019-10-28",
+     "file": "podcasts/dn4xjhj0w.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E3_Two%20Kinds%20of%20Work%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/two-kinds-work/"
+    },
+    {
+     "id": "1wrdmkvu0",
+     "title": "Sacred Time and the Feast of Flight",
+     "released": "2019-11-04",
+     "file": "podcasts/1wrdmkvu0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E4_Sacred%20Time%20the%20Feast%20of%20Flight%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/sacred-time-feast-flight/"
+    },
+    {
+     "id": "0yqwwge13",
+     "title": "The Cathedral in Time",
+     "released": "2019-11-11",
+     "file": "podcasts/0yqwwge13.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E5_The%20Cathedral%20in%20Time%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/cathedral-time/"
+    },
+    {
+     "id": "nsv1b07g6",
+     "title": "The Seven Festivals",
+     "released": "2019-11-18",
+     "file": "podcasts/nsv1b07g6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E6_The%20Seven%20Festivals%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/seven-festivals/"
+    },
+    {
+     "id": "g32h5kapy",
+     "title": "Seventh-Day Rest Q+R 1",
+     "released": "2019-11-21",
+     "file": "podcasts/g32h5kapy.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E7_QR%201%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/7th-day-rest-sabbath/"
+    },
+    {
+     "id": "1wybnfmdm",
+     "title": "Jubilee: The Radical Year of Release",
+     "released": "2019-11-25",
+     "file": "podcasts/1wybnfmdm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E8_Jubilee%20The%20Radical%20Year%20of%20Release%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jubilee-radical-year-release/"
+    },
+    {
+     "id": "zpuv3dt32",
+     "title": "Rest for the Land",
+     "released": "2019-12-02",
+     "file": "podcasts/zpuv3dt32.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E9_Rest%20for%20the%20Land%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/rest-land/"
+    },
+    {
+     "id": "63e8s9qvx",
+     "title": "Seventy Times Seven - Prophetic Math",
+     "released": "2019-12-09",
+     "file": "podcasts/63e8s9qvx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E10_Seventy%20Times%20Seven%20-%20Prophetic%20Math%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/seventy-times-seven-prophetic-math/"
+    },
+    {
+     "id": "xacewnbbu",
+     "title": "Jesus and His Jubilee Mission",
+     "released": "2019-12-16",
+     "file": "podcasts/xacewnbbu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E11_Jesus%20and%20His%20Jubilee%20Mission%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-and-his-jubilee-mission/"
+    },
+    {
+     "id": "gm3zzm0vh",
+     "title": "Lord of the Sabbath",
+     "released": "2019-12-23",
+     "file": "podcasts/gm3zzm0vh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E13_Lord%20of%20the%20Sabbath%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/lord-sabbath/"
+    },
+    {
+     "id": "e9c3f5egu",
+     "title": "Hebrews: The Quest for Final Rest",
+     "released": "2019-12-30",
+     "file": "podcasts/e9c3f5egu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/7th%20Day%20Rest_E14_Hebrews_The%20Quest%20for%20Final%20Rest%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/hebrews-quest-final-rest/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/7th-day-rest-sabbath/"
+  },
+  {
+   "id": "bibleproject-tree-of-life",
+   "title": "Tree of Life",
+   "year": "2020",
+   "group": "Theology",
+   "collection": "f9qwkyur7",
+   "episodes": [
+    {
+     "id": "fbp1jyddh",
+     "title": "Humans Are ... Trees?",
+     "released": "2020-01-06",
+     "file": "podcasts/fbp1jyddh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Tree%20of%20Life_E1_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/humans-are-trees/"
+    },
+    {
+     "id": "vewbqy4t7",
+     "title": "Trees of the Ancients",
+     "released": "2020-01-13",
+     "file": "podcasts/vewbqy4t7.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Tree%20of%20Life_E2_Trees%20of%20the%20Ancients%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/trees-ancients/"
+    },
+    {
+     "id": "3nyqx6y23",
+     "title": "The Tale of Two Trees",
+     "released": "2020-01-20",
+     "file": "podcasts/3nyqx6y23.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Tree%20of%20Life_E3_A%20Tale%20of%20Two%20Trees%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/tale-two-trees/"
+    },
+    {
+     "id": "da2gx52zb",
+     "title": "Dismantling the Tree",
+     "released": "2020-01-27",
+     "file": "podcasts/da2gx52zb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Tree%20of%20Life_E4_Dismantling%20the%20Tree%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/dismantling-tree/"
+    },
+    {
+     "id": "cap6ak2yx",
+     "title": "Are Humans Naturally Immortal? Tree of Life Q+R 1",
+     "released": "2020-02-03",
+     "file": "podcasts/cap6ak2yx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/tree-of-lifee5are-humans-naturally-immortaltree-of-life-qr-1-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/tree-life-podcast/"
+    },
+    {
+     "id": "x002xe35p",
+     "title": "Moses, Israel, and the S’neh Tree",
+     "released": "2020-02-10",
+     "file": "podcasts/x002xe35p.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/tree-of-lifee6moses-israel-the-sneh-tree-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/moses-israel-sneh-tree/"
+    },
+    {
+     "id": "fbpb34wm5",
+     "title": "David, Isaiah, and New Eden",
+     "released": "2020-02-17",
+     "file": "podcasts/fbpb34wm5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/tree-of-lifee7david-isaiah-and-new-eden-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/david-isaiah-and-new-eden/"
+    },
+    {
+     "id": "9k29vun4m",
+     "title": "Back to the Tree of Life",
+     "released": "2020-02-24",
+     "file": "podcasts/9k29vun4m.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Tree%20of%20Life_E8_Back%20to%20the%20Tree%20of%20Life%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/back-to-the-tree-of-life/"
+    },
+    {
+     "id": "ew5r1jw8f",
+     "title": "Jesus on the Cursed Tree",
+     "released": "2020-03-02",
+     "file": "podcasts/ew5r1jw8f.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Tree%20of%20Life_E9_Jesus%20on%20the%20Cursed%20Tree%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-cursed-tree/"
+    },
+    {
+     "id": "rbp4gzas1",
+     "title": "Is the Tree of Life Practical?",
+     "released": "2020-03-09",
+     "file": "podcasts/rbp4gzas1.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Tree%20of%20Life_E10_Is%20the%20Tree%20of%20Life%20Practical%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/is-the-tree-life-practical/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/tree-life-podcast/"
+  },
+  {
+   "id": "bibleproject-parables",
+   "title": "Parables",
+   "year": "2020",
+   "group": "Christ and the Gospels",
+   "collection": "exjk158ck",
+   "episodes": [
+    {
+     "id": "xmzdm7aad",
+     "title": "The Purpose of Parables",
+     "released": "2020-03-16",
+     "file": "podcasts/xmzdm7aad.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Parables_E1_The%20Purpose%20of%20Parables%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/purpose-parables/"
+    },
+    {
+     "id": "x0f9p2wzu",
+     "title": "Jesus and the Parables of the Prophets",
+     "released": "2020-03-23",
+     "file": "podcasts/x0f9p2wzu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Parables_E2_Jesus%20and%20the%20Parables%20of%20the%20Prophets%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-and-parables-prophets/"
+    },
+    {
+     "id": "tb6aymtq6",
+     "title": "Parables as Subversive Critique",
+     "released": "2020-03-30",
+     "file": "podcasts/tb6aymtq6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Parables_E3_Parables%20as%20Subversive%20Critique%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/parables-subversive-critique/"
+    },
+    {
+     "id": "3xs92c9xb",
+     "title": "The Crisis of Decision",
+     "released": "2020-04-06",
+     "file": "podcasts/3xs92c9xb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Parables_E4_The%20Crisis%20of%20Decision%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/crisis-decision/"
+    },
+    {
+     "id": "tvdkth2xn",
+     "title": "Decoding the Parables",
+     "released": "2020-04-13",
+     "file": "podcasts/tvdkth2xn.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Parables_E5_Decoding%20the%20Parables%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/decoding-parables/"
+    },
+    {
+     "id": "azqf9aebr",
+     "title": "Parables in Context – Parables Q+R",
+     "released": "2020-04-23",
+     "file": "podcasts/azqf9aebr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/parablese7parables-in-context-parables-qr-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/parables-podcast-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/parables-podcast-series/"
+  },
+  {
+   "id": "bibleproject-apocalyptic-literature",
+   "title": "Apocalyptic Literature",
+   "year": "2020",
+   "group": "Theology",
+   "collection": "rcu51pcwa",
+   "episodes": [
+    {
+     "id": "btbbt3s7g",
+     "title": "Apocalypse Please",
+     "released": "2020-04-27",
+     "file": "podcasts/btbbt3s7g.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Apocalyptic%20Letters_E1_Apocalypse%20Please%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/apocalypse-please/"
+    },
+    {
+     "id": "gss33ed74",
+     "title": "Dreams and Visions",
+     "released": "2020-05-04",
+     "file": "podcasts/gss33ed74.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Apocalyptic%20Letters_E2_%20Dreams%20and%20Visions%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/dreams-and-visions/"
+    },
+    {
+     "id": "ufyuzk5dg",
+     "title": "Is the Gospel an Apocalypse?",
+     "released": "2020-05-11",
+     "file": "podcasts/ufyuzk5dg.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Apocalyptic%20Letters_E3_Is%20the%20Gospel%20an%20Apocalypse%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/gospel-apocalypse/"
+    },
+    {
+     "id": "p6gywe9wm",
+     "title": "The Jewish Apocalyptic Imagination",
+     "released": "2020-05-18",
+     "file": "podcasts/p6gywe9wm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Apocalyptic%20Letters_E4_The%20Jewish%20Apocalyptic%20Imagination%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jewish-apocalyptic-imagination/"
+    },
+    {
+     "id": "pjxp74ppr",
+     "title": "A Walking, Talking Apocalypse",
+     "released": "2020-05-25",
+     "file": "podcasts/pjxp74ppr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Apocalyptic%20Letters_E5_A%20Walking%20Talking%20Apocalypse%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/walking-talking-apocalypse/"
+    },
+    {
+     "id": "6fhy0f94g",
+     "title": "Five Strategies for Reading Revelation",
+     "released": "2020-06-01",
+     "file": "podcasts/6fhy0f94g.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Apocalyptic%20Letters_E6_Five%20Strategies%20for%20Reading%20Revelation%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/five-strategies-reading-revelation/"
+    },
+    {
+     "id": "u0pgu9ewv",
+     "title": "Does the Bible Predict the End of the World?",
+     "released": "2020-06-08",
+     "file": "podcasts/u0pgu9ewv.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Apocalyptic%20Letters_E7_Does%20the%20Bible%20Predict%20the%20End%20of%20the%20World%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/does-bible-predict-end-world/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/apocalyptic-literature/"
+  },
+  {
+   "id": "bibleproject-new-testament-letters",
+   "title": "New Testament Letters",
+   "year": "2020",
+   "group": "Theology",
+   "collection": "a25drap1u",
+   "episodes": [
+    {
+     "id": "qa76ccykm",
+     "title": "Four Steps to Argument Tracing",
+     "released": "2020-08-03",
+     "file": "podcasts/qa76ccykm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/209_NTL%20E9_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/four-steps-to-argument-tracing/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/new-testament-letters/"
+  },
+  {
+   "id": "bibleproject-character-of-god",
+   "title": "Character of God",
+   "year": "2020",
+   "group": "Theology",
+   "collection": "mz6ypb5tj",
+   "episodes": [
+    {
+     "id": "3qstz7pp3",
+     "title": "The Most Quoted Verse in the Bible",
+     "released": "2020-08-17",
+     "file": "podcasts/3qstz7pp3.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/character_of_god/211_COG%20E1_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/most-quoted-verse-bible/"
+    },
+    {
+     "id": "6w4ac8b9y",
+     "title": "A God of Our Own Making",
+     "released": "2020-08-24",
+     "file": "podcasts/6w4ac8b9y.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/character_of_god/212_COG%20E2_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/god-of-our-own-making/"
+    },
+    {
+     "id": "ktahy2hp8",
+     "title": "The Womb of God?",
+     "released": "2020-08-31",
+     "file": "podcasts/ktahy2hp8.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/character_of_god/213_COG%20E3_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-womb-of-god/"
+    },
+    {
+     "id": "a6xk2bdur",
+     "title": "The Uniquely Biblical View of Grace",
+     "released": "2020-09-07",
+     "file": "podcasts/a6xk2bdur.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/character_of_god/214_COG%20E4_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-uniquely-biblical-view-of-grace/"
+    },
+    {
+     "id": "1kk4gzvut",
+     "title": "Does God Curse Generations?",
+     "released": "2020-09-14",
+     "file": "podcasts/1kk4gzvut.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Character%20of%20God%20E5%20Transcript%20PN.pdf",
+     "listen": "https://bibleproject.com/podcasts/does-god-curse-generations/"
+    },
+    {
+     "id": "nkr6s0g1r",
+     "title": "God's Hot Nose",
+     "released": "2020-09-21",
+     "file": "podcasts/nkr6s0g1r.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Character%20of%20God%20E6%20Transcript%20PN.pdf",
+     "listen": "https://bibleproject.com/podcasts/gods-hot-nose/"
+    },
+    {
+     "id": "6093cuu9e",
+     "title": "A Cup of Wrath?",
+     "released": "2020-10-05",
+     "file": "podcasts/6093cuu9e.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Ex_34_E8_Transcript_Final.pdf",
+     "listen": "https://bibleproject.com/podcasts/a-cup-of-wrath/"
+    },
+    {
+     "id": "yqrg06p78",
+     "title": "God’s Wrath in the Teaching of Jesus",
+     "released": "2020-10-12",
+     "file": "podcasts/yqrg06p78.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Ex_34_E9.pdf",
+     "listen": "https://bibleproject.com/podcasts/gods-wrath-teaching-jesus/"
+    },
+    {
+     "id": "f51faaqcf",
+     "title": "Two Men Named Jesus",
+     "released": "2020-10-19",
+     "file": "podcasts/f51faaqcf.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Ex_34_E10.pdf",
+     "listen": "https://bibleproject.com/podcasts/two-men-named-jesus/"
+    },
+    {
+     "id": "0z11syzjs",
+     "title": "Saved From God’s Wrath",
+     "released": "2020-10-26",
+     "file": "podcasts/0z11syzjs.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Ex%2034%20E11_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/saved-from-gods-wrath/"
+    },
+    {
+     "id": "v27fb614m",
+     "title": "The Loyal Love of God",
+     "released": "2020-11-02",
+     "file": "podcasts/v27fb614m.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/Ex_34_E12_Final_2.pdf",
+     "listen": "https://bibleproject.com/podcasts/loyal-love-god/"
+    },
+    {
+     "id": "3jvn2mqcp",
+     "title": "Biblical Trust Isn't Blind",
+     "released": "2020-11-09",
+     "file": "podcasts/3jvn2mqcp.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/character_of_god/223.%20Ex%2034%20E13%20Biblical%20Trust.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/character-of-god/"
+    },
+    {
+     "id": "u5yxpskd5",
+     "title": "Does God Punish Innocent People?",
+     "released": "2020-11-16",
+     "file": "podcasts/u5yxpskd5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/character_of_god/224_COG%20E14_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/does-god-punish-innocent-people/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/character-of-god/"
+  },
+  {
+   "id": "bibleproject-family-of-god",
+   "title": "Family of God",
+   "year": "2020",
+   "group": "Theology",
+   "collection": "rngew6g6e",
+   "episodes": [
+    {
+     "id": "0a4cz9m6g",
+     "title": "Our Collective Identity",
+     "released": "2020-11-30",
+     "file": "podcasts/0a4cz9m6g.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/family_of_god/FOG%20E2_Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/our-collective-identity/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/family-of-god/"
+  },
+  {
+   "id": "bibleproject-the-city",
+   "title": "The City",
+   "year": "2023",
+   "group": "Theology",
+   "collection": "q9x12s8nt",
+   "episodes": [
+    {
+     "id": "m0fenvw88",
+     "title": "The Surprise of the City",
+     "released": "2023-04-24",
+     "file": "podcasts/m0fenvw88.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/The%20City%20E1%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/surprise-city/"
+    },
+    {
+     "id": "7bztcbddz",
+     "title": "Why Cain Builds a City",
+     "released": "2023-05-01",
+     "file": "podcasts/7bztcbddz.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20City/The%20City%20E2%20Final.pdf",
+     "listen": "https://bibleproject.com/podcasts/why-cain-builds-city/"
+    },
+    {
+     "id": "zr416f99h",
+     "title": "A Symptom of Human Violence",
+     "released": "2023-05-08",
+     "file": "podcasts/zr416f99h.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/TBP%20Transcripts/The%20City%20E3%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/symptom-human-violence/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/city/"
+  },
+  {
+   "id": "bibleproject-sermon-on-the-mount",
+   "title": "Sermon on the Mount",
+   "year": "2024",
+   "group": "Christ and the Gospels",
+   "collection": "cgtrd9n5q",
+   "episodes": [
+    {
+     "id": "r1ae7e9ee",
+     "title": "How Does Jesus Teach Us to Pray? (The Lord’s Prayer Pt. 1)",
+     "released": "2024-05-13",
+     "file": "podcasts/r1ae7e9ee.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/SOTM%20E20%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/sermon-on-the-mount/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/sermon-on-the-mount/"
+  },
+  {
+   "id": "bibleproject-the-mountain",
+   "title": "The Mountain",
+   "year": "2024",
+   "group": "Theology",
+   "collection": "ktg00dcwp",
+   "episodes": [
+    {
+     "id": "bjyt3c1z3",
+     "title": "What Do Mountains Represent in the Bible?",
+     "released": "2024-10-28",
+     "file": "podcasts/bjyt3c1z3.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E1%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-do-mountains-represent-bible/"
+    },
+    {
+     "id": "x4my0wa1u",
+     "title": "A Mountain Rising From the Chaos Waters",
+     "released": "2024-11-04",
+     "file": "podcasts/x4my0wa1u.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E2%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/mountain-rising-chaos-waters/"
+    },
+    {
+     "id": "x48tx4w3j",
+     "title": "Is the Garden of Eden on a Mountain?",
+     "released": "2024-11-11",
+     "file": "podcasts/x48tx4w3j.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E3%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/garden-eden-mountain/"
+    },
+    {
+     "id": "gde2p8gk4",
+     "title": "Noah and Abraham Surrender on the Mountain",
+     "released": "2024-11-18",
+     "file": "podcasts/gde2p8gk4.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E4%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/noah-and-abraham-surrender-mountain/"
+    },
+    {
+     "id": "j9tvk14wj",
+     "title": "Moses, the Intercessor on Mount Sinai",
+     "released": "2024-11-25",
+     "file": "podcasts/j9tvk14wj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E5_FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/moses-intercessor-mount-sinai/"
+    },
+    {
+     "id": "59k3ntsju",
+     "title": "David, the Failed Intercessor on Mount Zion",
+     "released": "2024-12-02",
+     "file": "podcasts/59k3ntsju.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E6%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/david-failed-intercessor-mount-zion/"
+    },
+    {
+     "id": "mr4zv5tdg",
+     "title": "What Went Wrong With Solomon on Mount Zion?",
+     "released": "2024-12-09",
+     "file": "podcasts/mr4zv5tdg.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E7%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-went-wrong-solomon-mount-zion/"
+    },
+    {
+     "id": "wfp472e7u",
+     "title": "Elijah’s Contrasting Mountain Tests",
+     "released": "2024-12-16",
+     "file": "podcasts/wfp472e7u.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E8%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/elijahs-contrasting-mountain-tests/"
+    },
+    {
+     "id": "vjk0adp74",
+     "title": "Who May Dwell on God’s Holy Mountain?",
+     "released": "2024-12-23",
+     "file": "podcasts/vjk0adp74.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E9%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/who-may-dwell-gods-holy-mountain/"
+    },
+    {
+     "id": "e08sy67dd",
+     "title": "The Cosmic Mount Zion in Isaiah",
+     "released": "2025-01-06",
+     "file": "podcasts/e08sy67dd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E10%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/cosmic-mount-zion-isaiah/"
+    },
+    {
+     "id": "kvpq87dju",
+     "title": "Jesus on Seven Mountains in Matthew",
+     "released": "2025-01-13",
+     "file": "podcasts/kvpq87dju.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E11%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-seven-mountains-matthew/"
+    },
+    {
+     "id": "1sh818ayk",
+     "title": "Jesus Opens the Way to the Cosmic Mountain",
+     "released": "2025-01-20",
+     "file": "podcasts/1sh818ayk.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E12%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-opens-way-cosmic-mountain/"
+    },
+    {
+     "id": "99ca4fcu1",
+     "title": "We’ve Been on This Mountain Before",
+     "released": "2025-01-27",
+     "file": "podcasts/99ca4fcu1.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20E13%20FINAL%20TRANSCRIPT.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/mountain/"
+    },
+    {
+     "id": "p6hm1fhjv",
+     "title": "How Can We Live Out the Idea of the Mountain Now?",
+     "released": "2025-02-03",
+     "file": "podcasts/p6hm1fhjv.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Mountain%20QR%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-can-we-live-out-idea-mountain-now/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/mountain/"
+  },
+  {
+   "id": "bibleproject-the-exodus-way",
+   "title": "The Exodus Way",
+   "year": "2025",
+   "group": "Theology",
+   "collection": "d4hdvuu92",
+   "episodes": [
+    {
+     "id": "b5z2zhsy5",
+     "title": "An Exodus-Shaped Reality",
+     "released": "2025-02-10",
+     "file": "podcasts/b5z2zhsy5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E1%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exodus-shaped-reality/"
+    },
+    {
+     "id": "ssjvseecj",
+     "title": "Exodus in the Creation and Flood Stories",
+     "released": "2025-02-17",
+     "file": "podcasts/ssjvseecj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E2%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/exodus-creation-and-flood-stories/"
+    },
+    {
+     "id": "j3rxshzv9",
+     "title": "How Did Israel End Up in Egypt?",
+     "released": "2025-02-24",
+     "file": "podcasts/j3rxshzv9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E3%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/exodus-way/"
+    },
+    {
+     "id": "6uynd8ad6",
+     "title": "Israel’s Deliverance and the Song of the Sea",
+     "released": "2025-03-03",
+     "file": "podcasts/6uynd8ad6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E4%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/israels-deliverance-and-song-sea/"
+    },
+    {
+     "id": "ht6ysat1u",
+     "title": "The New Pharaohs of Joshua and Judges",
+     "released": "2025-03-10",
+     "file": "podcasts/ht6ysat1u.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E5%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/new-pharaohs-joshua-and-judges/"
+    },
+    {
+     "id": "jar6c82nv",
+     "title": "Isaiah’s Promised New Exodus",
+     "released": "2025-03-17",
+     "file": "podcasts/jar6c82nv.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E6%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/isaiahs-promised-new-exodus/"
+    },
+    {
+     "id": "mp76xyb17",
+     "title": "Passover Psalms at the Last Supper",
+     "released": "2025-03-24",
+     "file": "podcasts/mp76xyb17.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E7%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/passover-psalms-last-supper/"
+    },
+    {
+     "id": "213bp7pp0",
+     "title": "Jesus as the New Moses—and Much More",
+     "released": "2025-03-31",
+     "file": "podcasts/213bp7pp0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E8%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-new-mosesand-much-more/"
+    },
+    {
+     "id": "cmbnqus6d",
+     "title": "Jesus’ New Exodus at Passover",
+     "released": "2025-04-07",
+     "file": "podcasts/cmbnqus6d.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E9%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-new-exodus-passover/"
+    },
+    {
+     "id": "bdkm17wdm",
+     "title": "Followers of “The Way” in Acts",
+     "released": "2025-04-14",
+     "file": "podcasts/bdkm17wdm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E10%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/followers-way-acts/"
+    },
+    {
+     "id": "a7mus8xvf",
+     "title": "Paul and the New Exodus People",
+     "released": "2025-04-21",
+     "file": "podcasts/a7mus8xvf.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E11%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/paul-and-new-exodus-people/"
+    },
+    {
+     "id": "sr22zj8zz",
+     "title": "N.T. Wright Interview: Baptism and the Exodus Story",
+     "released": "2025-04-28",
+     "file": "podcasts/sr22zj8zz.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E12_Final%20%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/exodus-way/"
+    },
+    {
+     "id": "g4uqzxru7",
+     "title": "The Seven Women Who Rescued Moses—and Israel",
+     "released": "2025-04-30",
+     "file": "podcasts/g4uqzxru7.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E13%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/seven-women-who-rescued-mosesand-israel/"
+    },
+    {
+     "id": "gjksktb1y",
+     "title": "How Are the Passover and Yom Kippur Lambs Connected?",
+     "released": "2025-05-05",
+     "file": "podcasts/gjksktb1y.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Exodus%20Way%20E14%20QR%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-are-passover-and-yom-kippur-lambs-connected/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/exodus-way/"
+  },
+  {
+   "id": "bibleproject-how-the-bible-was-formed",
+   "title": "How the Bible Was Formed",
+   "year": "2025",
+   "group": "Theology",
+   "collection": "cvkhqjeu0",
+   "episodes": [
+    {
+     "id": "p405gtwhb",
+     "title": "What Is the Deuterocanon or Apocrypha?",
+     "released": "2025-05-12",
+     "file": "podcasts/p405gtwhb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/How%20the%20Bible%20Was%20Formed%20E1%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-deuterocanon-or-apocrypha/"
+    },
+    {
+     "id": "f8uf6emnf",
+     "title": "How Was the Hebrew Bible Written?",
+     "released": "2025-05-19",
+     "file": "podcasts/f8uf6emnf.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/How%20the%20Bible%20Was%20Formed%20E2%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-was-hebrew-bible-written/"
+    },
+    {
+     "id": "2v1vs58c5",
+     "title": "When Was the Hebrew Bible Finished?",
+     "released": "2025-05-26",
+     "file": "podcasts/2v1vs58c5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/How%20the%20Bible%20Was%20Formed%20E3%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/when-was-hebrew-bible-finished/"
+    },
+    {
+     "id": "r5uwjvnca",
+     "title": "How Did the New Testament Come to Be?",
+     "released": "2025-06-02",
+     "file": "podcasts/r5uwjvnca.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/How%20the%20Bible%20Was%20Formed%20E4%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-did-new-testament-come-be/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/how-bible-was-formed/"
+  },
+  {
+   "id": "bibleproject-redemption",
+   "title": "Redemption",
+   "year": "2025",
+   "group": "Theology",
+   "collection": "jzvcc3zgs",
+   "episodes": [
+    {
+     "id": "ttcaj3nq9",
+     "title": "What Does Redemption Mean in the Bible?",
+     "released": "2025-06-09",
+     "file": "podcasts/ttcaj3nq9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E1%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-does-redemption-mean-bible/"
+    },
+    {
+     "id": "afsa3s2k5",
+     "title": "How Does Redemption Work in the Passover and Jubilee?",
+     "released": "2025-06-16",
+     "file": "podcasts/afsa3s2k5.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E2%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-does-redemption-work-passover-and-jubilee/"
+    },
+    {
+     "id": "9qb0xkw76",
+     "title": "Redemption, Justice, and Cities of Refuge",
+     "released": "2025-06-23",
+     "file": "podcasts/9qb0xkw76.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E3%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/redemption-justice-and-cities-refuge/"
+    },
+    {
+     "id": "eaavj9ksm",
+     "title": "Ruth, Naomi, Boaz, and a Cosmic Redemption",
+     "released": "2025-06-30",
+     "file": "podcasts/eaavj9ksm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E4%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/ruth-naomi-boaz-and-a-cosmic-redemption/"
+    },
+    {
+     "id": "5cf6tvktm",
+     "title": "Yahweh the Redeemer in Isaiah",
+     "released": "2025-07-07",
+     "file": "podcasts/5cf6tvktm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E5%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/yahweh-redeemer-isaiah/"
+    },
+    {
+     "id": "n4hr77q0t",
+     "title": "Redemption From Enemies and Death Itself",
+     "released": "2025-07-14",
+     "file": "podcasts/n4hr77q0t.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E6%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/redemption-enemies-and-death-itself/"
+    },
+    {
+     "id": "1x15rs142",
+     "title": "How Does Jesus Redeem People?",
+     "released": "2025-07-21",
+     "file": "podcasts/1x15rs142.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E7%20Final%20Transcriot.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-does-jesus-redeem-people/"
+    },
+    {
+     "id": "qygm1wcc6",
+     "title": "Jesus’ Death as Redemption in Romans",
+     "released": "2025-07-28",
+     "file": "podcasts/qygm1wcc6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E8%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-death-redemption-romans/"
+    },
+    {
+     "id": "7napq460b",
+     "title": "The Power of Jesus Over Death",
+     "released": "2025-08-04",
+     "file": "podcasts/7napq460b.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E9%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/power-jesus-over-death/"
+    },
+    {
+     "id": "h2vuee96b",
+     "title": "An Eternal Redemption",
+     "released": "2025-08-11",
+     "file": "podcasts/h2vuee96b.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E10%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/an-eternal-redemption/"
+    },
+    {
+     "id": "wxgwmx4yc",
+     "title": "Earlier Explorations of Redemption",
+     "released": "2025-08-18",
+     "file": "podcasts/wxgwmx4yc.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20E11%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/earlier-explorations-of-redemption/"
+    },
+    {
+     "id": "f3z5dutv1",
+     "title": "Did Jesus’ Death Have to Be a Gruesome Crucifixion?",
+     "released": "2025-08-25",
+     "file": "podcasts/f3z5dutv1.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Redemption%20QR%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/did-jesus-death-have-be-gruesome-crucifixion/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/redemption/"
+  },
+  {
+   "id": "bibleproject-the-wilderness",
+   "title": "The Wilderness",
+   "year": "2025",
+   "group": "Theology",
+   "collection": "fxhvcheq3",
+   "episodes": [
+    {
+     "id": "943jf67h9",
+     "title": "The Worst, Best Place to Be in the Bible",
+     "released": "2025-09-01",
+     "file": "podcasts/943jf67h9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Wilderness%20E1%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-worst-best-place-to-be-in-the-bible/"
+    },
+    {
+     "id": "m1e79scfc",
+     "title": "The Wilderness of the Sea",
+     "released": "2025-09-08",
+     "file": "podcasts/m1e79scfc.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Wilderness%20E2%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-wilderness-of-the-sea/"
+    },
+    {
+     "id": "mq9k5qp85",
+     "title": "How Do People End Up in the Wilderness?",
+     "released": "2025-09-15",
+     "file": "podcasts/mq9k5qp85.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E3%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-do-people-end-up-in-the-wilderness/"
+    },
+    {
+     "id": "69s1nkscm",
+     "title": "Why Does God Lead Israel Into the Wilderness?",
+     "released": "2025-09-22",
+     "file": "podcasts/69s1nkscm.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E4%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/why-does-god-lead-israel-into-the-wilderness/"
+    },
+    {
+     "id": "p8ax5z4j9",
+     "title": "Lessons From the Wilderness for the Garden Land",
+     "released": "2025-09-29",
+     "file": "podcasts/p8ax5z4j9.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E5%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/lessons-wilderness-garden-land/"
+    },
+    {
+     "id": "5uf483rwd",
+     "title": "David Finds Refuge in the Wilderness",
+     "released": "2025-10-06",
+     "file": "podcasts/5uf483rwd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E6%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/david-finds-refuge-in-the-wilderness/"
+    },
+    {
+     "id": "0smsnsc71",
+     "title": "The Wilderness Remixed in Israel’s Prophets",
+     "released": "2025-10-13",
+     "file": "podcasts/0smsnsc71.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E7%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/wilderness-remixed-israels-prophets/"
+    },
+    {
+     "id": "t6vkv7dw2",
+     "title": "Why Does Jesus Get Baptized in the Wilderness?",
+     "released": "2025-10-20",
+     "file": "podcasts/t6vkv7dw2.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E8%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/why-does-jesus-get-baptized-in-the-wilderness/"
+    },
+    {
+     "id": "0e3xtue0d",
+     "title": "Jesus Passes the Wilderness Test",
+     "released": "2025-10-27",
+     "file": "podcasts/0e3xtue0d.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E9%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-passes-wilderness-test/"
+    },
+    {
+     "id": "p4d9cfnxt",
+     "title": "Jesus, the New Shepherd in the Wilderness",
+     "released": "2025-11-03",
+     "file": "podcasts/p4d9cfnxt.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/the-wilderness-e10-final-transcript-1.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-new-shepherd-wilderness/"
+    },
+    {
+     "id": "2exfjaezn",
+     "title": "Living in the Wilderness Now",
+     "released": "2025-11-10",
+     "file": "podcasts/2exfjaezn.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E11%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/living-wilderness-now/"
+    },
+    {
+     "id": "0mpd0bq72",
+     "title": "Past Scenes From the Wilderness",
+     "released": "2025-11-17",
+     "file": "podcasts/0mpd0bq72.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E12%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/past-scenes-wilderness/"
+    },
+    {
+     "id": "rxrmxp4g8",
+     "title": "Why Is There Wilderness Imagery in the Lord’s Prayer?",
+     "released": "2025-11-24",
+     "file": "podcasts/rxrmxp4g8.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Wilderness%20E13%20QR%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/why-is-there-wilderness-imagery-in-the-lords-prayer/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/the-wilderness/"
+  },
+  {
+   "id": "bibleproject-other-emsb-episodes",
+   "title": "Other EMSB Episodes",
+   "year": "2025",
+   "group": "Theology",
+   "collection": "k5e8xtdk4",
+   "episodes": [
+    {
+     "id": "pfb5pd9r3",
+     "title": "(Re)introducing Exploring My Strange Bible",
+     "released": "2025-12-02",
+     "file": "podcasts/pfb5pd9r3.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Exploring%20My%20Strange%20Bible%20E1%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/other-emsb-episodes/"
+    },
+    {
+     "id": "sxmb76zb6",
+     "title": "The Meaning of Hope (Remastered)",
+     "released": "2025-12-02",
+     "file": "podcasts/sxmb76zb6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/EMSB%20Final%20Transcript%20E2.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/other-emsb-episodes/"
+    },
+    {
+     "id": "d20hpuhf2",
+     "title": "What Is the Kingdom of Heaven?",
+     "released": "2025-12-02",
+     "file": "podcasts/d20hpuhf2.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/EMSB%20What%20is%20the%20Kingdom%20of%20Heaven%20_%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-kingdom-heaven/"
+    },
+    {
+     "id": "t3ymvbxrd",
+     "title": "Science and Faith (Remastered)",
+     "released": "2026-01-09",
+     "file": "podcasts/t3ymvbxrd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Science%20and%20Faith%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/other-emsb-episodes/"
+    },
+    {
+     "id": "e1v6419e6",
+     "title": "Come, Holy Spirit",
+     "released": "2026-06-26",
+     "file": "podcasts/e1v6419e6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-come-holy-spirit-final-transcript-4bst1qs.pdf",
+     "listen": "https://bibleproject.com/podcasts/come-holy-spirit/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/other-emsb-episodes/"
+  },
+  {
+   "id": "bibleproject-the-amazing-jonah",
+   "title": "The Amazing Jonah",
+   "year": "2025",
+   "group": "Theology",
+   "collection": "cw3514jwy",
+   "episodes": [
+    {
+     "id": "4348p6v3n",
+     "title": "Running From Your Life (Remastered)",
+     "released": "2025-12-05",
+     "file": "podcasts/4348p6v3n.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/The%20Amazing%20Jonah%20P1-%20Running%20From%20Your%20Life%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-amazing-jonah/"
+    },
+    {
+     "id": "dyz74u0db",
+     "title": "Asleep at the Wheel (Remastered)",
+     "released": "2025-12-12",
+     "file": "podcasts/dyz74u0db.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/The%20Amazing%20Jonah%20E2.pdf",
+     "listen": "https://bibleproject.com/podcasts/asleep-wheel-remastered/"
+    },
+    {
+     "id": "q42fm3vhx",
+     "title": "A Severe Mercy (Remastered)",
+     "released": "2025-12-19",
+     "file": "podcasts/q42fm3vhx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/The%20Amazing%20Jonah%20P3%20-%20A%20Severe%20Mercy%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-amazing-jonah/"
+    },
+    {
+     "id": "2e0usjwrw",
+     "title": "Thrones and Ashes (Remastered)",
+     "released": "2025-12-26",
+     "file": "podcasts/2e0usjwrw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/The%20Amazing%20Jonah%20P4%20-%20Thrones%20and%20Ashes%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-amazing-jonah/"
+    },
+    {
+     "id": "2409gmdkn",
+     "title": "When God Loves Your Enemy (Remastered)",
+     "released": "2026-01-02",
+     "file": "podcasts/2409gmdkn.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/The%20Amazing%20Jonah%20P5-When%20God%20Loves%20Your%20Enemy%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-amazing-jonah/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/the-amazing-jonah/"
+  },
+  {
+   "id": "bibleproject-the-letter-of-jude",
+   "title": "The Letter of Jude",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "7neefpux7",
+   "episodes": [
+    {
+     "id": "kfnknaghy",
+     "title": "Jude: A Family Legacy and a Short Letter",
+     "released": "2026-01-05",
+     "file": "podcasts/kfnknaghy.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Jude%20E1_Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/jude-family-legacy-short-letter/"
+    },
+    {
+     "id": "gyn3f7m2z",
+     "title": "An Introduction to an Urgent Letter",
+     "released": "2026-01-12",
+     "file": "podcasts/gyn3f7m2z.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Jude%20E2%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/introduction-to-urgent-letter/"
+    },
+    {
+     "id": "800dmuvnu",
+     "title": "Warnings From Ancient Rebellions",
+     "released": "2026-01-19",
+     "file": "podcasts/800dmuvnu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/jude-e3-final-transcript-1.pdf",
+     "listen": "https://bibleproject.com/podcasts/warnings-from-ancient-rebellions/"
+    },
+    {
+     "id": "4scz2cpvu",
+     "title": "Slandering the Angels in Word and Deed",
+     "released": "2026-01-26",
+     "file": "podcasts/4scz2cpvu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Letter%20of%20Jude%20E4%20Final%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/letter-jude/"
+    },
+    {
+     "id": "r4qctfc0v",
+     "title": "The Path of Cain, Balaam, and Korah",
+     "released": "2026-02-02",
+     "file": "podcasts/r4qctfc0v.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Letter%20of%20Jude%20E5_Transcript_Final.pdf",
+     "listen": "https://bibleproject.com/podcasts/path-cain-balaam-and-korah/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/letter-jude/"
+  },
+  {
+   "id": "bibleproject-torah-crash-course",
+   "title": "Torah Crash Course",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "k16k4e63e",
+   "episodes": [
+    {
+     "id": "t3yde2ryz",
+     "title": "Torah Crash Course: Genesis (Remastered)",
+     "released": "2026-01-23",
+     "file": "podcasts/t3yde2ryz.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/EMSB%20Torah%20Crash%20Course%20P1.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/torah-crash-course/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/torah-crash-course/"
+  },
+  {
+   "id": "bibleproject-psalms-1-and-2",
+   "title": "Psalms 1 & 2",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "p5m9n8ars",
+   "episodes": [
+    {
+     "id": "dr4z0jztx",
+     "title": "The Good Life According to Psalm 1",
+     "released": "2026-02-23",
+     "file": "podcasts/dr4z0jztx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/psalm-12-e1transcriptfinal-2.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-good-life-according-to-psalm-1/"
+    },
+    {
+     "id": "q39jf220d",
+     "title": "Jesus as the Psalm 2 Royal Son of God",
+     "released": "2026-03-16",
+     "file": "podcasts/q39jf220d.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/psalms-1-2-e4-transcript-a719jxp.pdf",
+     "listen": "https://bibleproject.com/podcasts/jesus-as-the-psalm-2-royal-son-of-god/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/psalms-1-2/"
+  },
+  {
+   "id": "bibleproject-the-10-commandments",
+   "title": "The 10 Commandments",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "d2mab8h69",
+   "episodes": [
+    {
+     "id": "2p17r7gpe",
+     "title": "What Makes the 10 Commandments Special?",
+     "released": "2026-03-23",
+     "file": "podcasts/2p17r7gpe.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/the-10-commandments-e1-final-transcript-dn1mvqh.pdf",
+     "listen": "https://bibleproject.com/podcasts/what-makes-the-10-commandments-special/"
+    },
+    {
+     "id": "er0t92bwx",
+     "title": "God’s First Commands in the Bible",
+     "released": "2026-03-30",
+     "file": "podcasts/er0t92bwx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/final-ten-commandments-e2-w9c5c6r.pdf",
+     "listen": "https://bibleproject.com/podcasts/gods-first-commands-in-the-bible/"
+    },
+    {
+     "id": "rmzxtbm2x",
+     "title": "Commands for Life Given to Noah and Abraham",
+     "released": "2026-04-06",
+     "file": "podcasts/rmzxtbm2x.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e3-transcript-35mufrm.pdf",
+     "listen": "https://bibleproject.com/podcasts/commands-for-life-given-to-noah-and-abraham/"
+    },
+    {
+     "id": "3rjawr2en",
+     "title": "1st Commandment: No Other Gods",
+     "released": "2026-04-13",
+     "file": "podcasts/3rjawr2en.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e4-final-transcript-s0ugj19.pdf",
+     "listen": "https://bibleproject.com/podcasts/1st-commandment-no-other-gods/"
+    },
+    {
+     "id": "b6m7awra0",
+     "title": "2nd Commandment: No Idols",
+     "released": "2026-04-20",
+     "file": "podcasts/b6m7awra0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e5-transcript-nnvawyo.pdf",
+     "listen": "https://bibleproject.com/podcasts/2nd-commandment-no-idols/"
+    },
+    {
+     "id": "xgje2qyh8",
+     "title": "3rd Commandment: Do Not Carry the Name in Vain",
+     "released": "2026-04-27",
+     "file": "podcasts/xgje2qyh8.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e6-transcript-abs-proof-tn2a970.pdf",
+     "listen": "https://bibleproject.com/podcasts/3rd-commandment-do-not-carry-the-name-in-vain/"
+    },
+    {
+     "id": "h5vtv562h",
+     "title": "4th Commandment: Remember the Sabbath",
+     "released": "2026-05-04",
+     "file": "podcasts/h5vtv562h.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e7-transcript-final-9cxt14v.pdf",
+     "listen": "https://bibleproject.com/podcasts/4th-commandment-remember-the-sabbath/"
+    },
+    {
+     "id": "nbdhx7h84",
+     "title": "5th Commandment: Honor Your Father and Mother",
+     "released": "2026-05-11",
+     "file": "podcasts/nbdhx7h84.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e8-transcript-final-6x5wb15.pdf",
+     "listen": "https://bibleproject.com/podcasts/5th-commandment-honor-your-father-and-mother/"
+    },
+    {
+     "id": "d96sbwgeb",
+     "title": "6th Commandment: Do Not Kill",
+     "released": "2026-05-18",
+     "file": "podcasts/d96sbwgeb.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e9-final-transcript_corrected-2fyr6ix.pdf",
+     "listen": "https://bibleproject.com/podcasts/6th-commandment-do-not-kill/"
+    },
+    {
+     "id": "pd4z5h17p",
+     "title": "7th Commandment: Do Not Commit Adultery",
+     "released": "2026-05-25",
+     "file": "podcasts/pd4z5h17p.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/ten-commandments-e10-transcript-final-1-uhzzdoi.pdf",
+     "listen": "https://bibleproject.com/podcasts/7th-commandment-do-not-commit-adultery/"
+    },
+    {
+     "id": "tcfyksuw6",
+     "title": "8th Commandment: Do Not Steal",
+     "released": "2026-06-01",
+     "file": "podcasts/tcfyksuw6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e11-final-transcript-correcte-sw2qtqz.pdf",
+     "listen": "https://bibleproject.com/podcasts/8th-commandment-do-not-steal/"
+    },
+    {
+     "id": "vn0gkc22w",
+     "title": "9th Commandment: Do Not Bear False Witness",
+     "released": "2026-06-08",
+     "file": "podcasts/vn0gkc22w.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e12-final-transcript-1-lb78fez.pdf",
+     "listen": "https://bibleproject.com/podcasts/9th-commandment-do-not-bear-false-witness/"
+    },
+    {
+     "id": "z9b5ejruk",
+     "title": "10th Commandment: Do Not Desire Your Neighbor’s Possessions",
+     "released": "2026-06-15",
+     "file": "podcasts/z9b5ejruk.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e13-final-transcript-1-mh2x43o.pdf",
+     "listen": "https://bibleproject.com/podcasts/10th-commandment-do-not-desire-your-neighbors-possessions/"
+    },
+    {
+     "id": "qkha8fn1a",
+     "title": "Weightier Matters Beneath the 10 Commandments",
+     "released": "2026-06-22",
+     "file": "podcasts/qkha8fn1a.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-episode-14-final-transcript-w-w5dkt0q.pdf",
+     "listen": "https://bibleproject.com/podcasts/weightier-matters-beneath-the-10-commandments/"
+    },
+    {
+     "id": "jkv366w3v",
+     "title": "How Does the 6th Commandment Apply to Killing in Military Combat?",
+     "released": "2026-07-06",
+     "file": "podcasts/jkv366w3v.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e16-q-r-final-transcript-2qtfwmr.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-does-the-6th-commandment-apply-to-killing-in-military-combat/"
+    },
+    {
+     "id": "mw83e06z1",
+     "title": "How We Made the 10 Commandments Video Series",
+     "released": "2026-07-13",
+     "file": "podcasts/mw83e06z1.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/10-commandments-e17-final-transcript-ze3udav.pdf",
+     "listen": "https://bibleproject.com/podcasts/how-we-made-the-10-commandments-video-series/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/the-10-commandments/"
+  },
+  {
+   "id": "bibleproject-theology-of-work",
+   "title": "Theology of Work",
+   "year": "2026",
+   "group": "The Christian life",
+   "collection": "km6s9vevg",
+   "episodes": [
+    {
+     "id": "zk8n3j045",
+     "title": "A Story About Work (Remastered)",
+     "released": "2026-04-03",
+     "file": "podcasts/zk8n3j045.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/Theology%20of%20Work%20P1%20-%20A%20Story%20About%20Work%20Transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/theology-of-work/"
+    },
+    {
+     "id": "zf9zhn5qr",
+     "title": "A Future for My Work (Remastered)",
+     "released": "2026-04-10",
+     "file": "podcasts/zf9zhn5qr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/emsb-theology-of-work-e2-4lsti28.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/theology-of-work/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/theology-of-work/"
+  },
+  {
+   "id": "bibleproject-new-testament-themes",
+   "title": "New Testament Themes",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "7v5ehr5hy",
+   "episodes": [
+    {
+     "id": "wykukmf9q",
+     "title": "The Kingdom of God Has Arrived (Remastered)",
+     "released": "2026-04-24",
+     "file": "podcasts/wykukmf9q.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/emsb-gods-kingdom-has-arrived-part-one-qijm3gp.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/new-testament-themes/"
+    },
+    {
+     "id": "kkt2eqxw2",
+     "title": "The Cost of Following Jesus (Remastered)",
+     "released": "2026-05-01",
+     "file": "podcasts/kkt2eqxw2.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/final-transcript-gods-kingdom-has-arrived-par-z4ruus8.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/new-testament-themes/"
+    },
+    {
+     "id": "9q0peb60g",
+     "title": "A Community of Good News (Remastered)",
+     "released": "2026-05-22",
+     "file": "podcasts/9q0peb60g.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/final-transcript-emsb-new-testament-themes-pa-1tnlwk0.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/new-testament-themes/"
+    },
+    {
+     "id": "auqs8sbfc",
+     "title": "A Renewed Heavens and Earth (Remastered)",
+     "released": "2026-05-29",
+     "file": "podcasts/auqs8sbfc.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/Podcast%20Transcripts/EMSB%20Podcasts/final-transcript-emsb-new-testament-themes-pa-uxlnak9.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/new-testament-themes/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/new-testament-themes/"
+  },
+  {
+   "id": "bibleproject-practicing-faith",
+   "title": "Practicing Faith",
+   "year": "2026",
+   "group": "The Christian life",
+   "collection": "3pjtsx3um",
+   "episodes": [
+    {
+     "id": "9qv85j3js",
+     "title": "Solitude and Community (Remastered)",
+     "released": "2026-06-05",
+     "file": "podcasts/9qv85j3js.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/practicing-faith-e1-final-transcript-kfi80gv.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/practicing-faith/"
+    },
+    {
+     "id": "5ff81cgmr",
+     "title": "Feasting and Fasting (Remastered)",
+     "released": "2026-06-12",
+     "file": "podcasts/5ff81cgmr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-practicing-faith-e2-final-transcript-cdu4egj.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/practicing-faith/"
+    },
+    {
+     "id": "pbpyb97kj",
+     "title": "Praying and Acting (Remastered)",
+     "released": "2026-06-19",
+     "file": "podcasts/pbpyb97kj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-practicing-faith-e3-final-transcript-miyykl2.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/practicing-faith/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/practicing-faith/"
+  },
+  {
+   "id": "bibleproject-heaven-and-hell",
+   "title": "Heaven & Hell",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "4c4tq0f6f",
+   "episodes": [
+    {
+     "id": "6pw87kcpu",
+     "title": "Life and Death in Genesis 1-3 (Remastered)",
+     "released": "2026-07-03",
+     "file": "podcasts/6pw87kcpu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-heaven-and-hell-e1-final-transcript-udyojt9.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-hell/"
+    },
+    {
+     "id": "1pzu3phdx",
+     "title": "Heaven and Zombies (Remastered)",
+     "released": "2026-07-10",
+     "file": "podcasts/1pzu3phdx.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-heaven-and-hell-e2-final-transcript-lze1ri8.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-hell/"
+    },
+    {
+     "id": "b5mwdnnfz",
+     "title": "Divine Judgment and Resurrection Hope (Remastered)",
+     "released": "2026-07-17",
+     "file": "podcasts/b5mwdnnfz.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-heaven-and-hell-e3-final-transcript-xvbpvnh.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-hell/"
+    },
+    {
+     "id": "khrcpa0xh",
+     "title": "A Renewed Creation (Remastered)",
+     "released": "2026-07-24",
+     "file": "podcasts/khrcpa0xh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-heaven-and-hell-e4-final-transcript-dwvnut6.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/heaven-hell/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/heaven-hell/"
+  },
+  {
+   "id": "bibleproject-spirit-of-god",
+   "title": "Spirit of God",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "a36nnh47n",
+   "episodes": [
+    {
+     "id": "7xnmv7h3k",
+     "title": "The Spirit, Breath, and Wind Behind Everything",
+     "released": "2026-07-20",
+     "file": "podcasts/7xnmv7h3k.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e1-final-transcript_corrections-unt3h70.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-breath-and-wind-behind-everything/"
+    },
+    {
+     "id": "qckrg4f6j",
+     "title": "The Spirit of Life and Death",
+     "released": "2026-07-27",
+     "file": "podcasts/qckrg4f6j.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e2-final-transcript_corrections-eh9blvq.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-of-life-and-death/"
+    },
+    {
+     "id": "qbycwtrg0",
+     "title": "The Spirit of Wisdom",
+     "released": "2026-08-03",
+     "file": "podcasts/qbycwtrg0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-final-transcript_v2-corrections-gp0hxun.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-of-wisdom/"
+    },
+    {
+     "id": "uhmdu78bq",
+     "title": "The Spirit and Prophecy in the Hebrew Bible",
+     "released": "2026-08-10",
+     "file": "podcasts/uhmdu78bq.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e4-final-transcript_corrections-c5lmsvt.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-and-prophecy-in-the-hebrew-bible/"
+    },
+    {
+     "id": "b899jur61",
+     "title": "The Spirit of the Messiah in Moses",
+     "released": "2026-08-17",
+     "file": "podcasts/b899jur61.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e5-final-transcript-1-4roy2m1.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-of-the-messiah-in-moses/"
+    },
+    {
+     "id": "hutkttacd",
+     "title": "The Spirit of the Messiah in Saul and David",
+     "released": "2026-08-24",
+     "file": "podcasts/hutkttacd.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e6-final-transcript-gy1tfz2.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-of-the-messiah-in-saul-and-david/"
+    },
+    {
+     "id": "qufp055gg",
+     "title": "The Spirit Poured Out on a New Humanity",
+     "released": "2026-08-31",
+     "file": "podcasts/qufp055gg.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e7-final-transcript-mr716kr.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-poured-out-on-a-new-humanity/"
+    },
+    {
+     "id": "kwxsdjanh",
+     "title": "Let’s Take a Breath and Review",
+     "released": "2026-09-07",
+     "file": "podcasts/kwxsdjanh.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e8-final-transcript-6r5d46v.pdf",
+     "listen": "https://bibleproject.com/podcasts/lets-take-a-breath-and-review/"
+    },
+    {
+     "id": "shdejfxrn",
+     "title": "An Outbreak of the Spirit in Luke",
+     "released": "2026-09-14",
+     "file": "podcasts/shdejfxrn.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e9-final-transcript-fe6et3t.pdf",
+     "listen": "https://bibleproject.com/podcasts/an-outbreak-of-the-spirit-in-luke/"
+    },
+    {
+     "id": "g4uf51zj4",
+     "title": "A New Spirit-Filled Temple in Acts",
+     "released": "2026-09-21",
+     "file": "podcasts/g4uf51zj4.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e10-final-transcript-3bjvzhm.pdf",
+     "listen": "https://bibleproject.com/podcasts/a-new-spirit-filled-temple-in-acts/"
+    },
+    {
+     "id": "9aq5htcen",
+     "title": "A Spirit-Filled Body with Spiritual Gifts",
+     "released": "2026-09-28",
+     "file": "podcasts/9aq5htcen.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e11-final-vcuyeqf.pdf",
+     "listen": "https://bibleproject.com/podcasts/a-spirit-filled-body-with-spiritual-gifts/"
+    },
+    {
+     "id": "dmvwd9xfa",
+     "title": "The Spirit of Prophecy in the New Testament",
+     "released": "2026-10-05",
+     "file": "podcasts/dmvwd9xfa.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e12-final-q45n9jw.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-of-prophecy-in-the-new-testament/"
+    },
+    {
+     "id": "529t7pjxj",
+     "title": "The Spirit of Resurrection",
+     "released": "2026-10-12",
+     "file": "podcasts/529t7pjxj.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e13-final-transcript-8r5l6eg.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-of-resurrection/"
+    },
+    {
+     "id": "jmfh5zxa8",
+     "title": "The Spirit of Eternal Life in John",
+     "released": "2026-10-19",
+     "file": "podcasts/jmfh5zxa8.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e14-final-92radkf.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-of-eternal-life-in-john/"
+    },
+    {
+     "id": "pvbxdknzw",
+     "title": "The Spirit as the Third Person of the Trinity",
+     "released": "2026-10-26",
+     "file": "podcasts/pvbxdknzw.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e15-final-transcript-highlights.pdf",
+     "listen": "https://bibleproject.com/podcasts/the-spirit-as-the-third-person-of-the-trinity/"
+    },
+    {
+     "id": "714c8y47y",
+     "title": "Q+R: Baptized by the Spirit, Union with Jesus, and the Spirit’s Help in Reading the Bible",
+     "released": "2026-11-02",
+     "file": "podcasts/714c8y47y.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/spirit-of-god-e16-q-r-final-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/spirit-of-god/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/spirit-of-god/"
+  },
+  {
+   "id": "bibleproject-why-church-matters",
+   "title": "Why Church Matters",
+   "year": "2026",
+   "group": "The Christian life",
+   "collection": "vpvcjw0uq",
+   "episodes": [
+    {
+     "id": "p33g8rnjz",
+     "title": "A Life of Learning (Remastered)",
+     "released": "2026-07-31",
+     "file": "podcasts/p33g8rnjz.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-why-church-matters-e1-final-transcript-75ucrvi.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/why-church-matters/"
+    },
+    {
+     "id": "m0e1b886c",
+     "title": "Sharing Grace (Remastered)",
+     "released": "2026-08-07",
+     "file": "podcasts/m0e1b886c.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-why-church-matters-e2-final-transcript-2t3i26r.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/why-church-matters/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/why-church-matters/"
+  },
+  {
+   "id": "bibleproject-resurrection-as-a-way-of-life",
+   "title": "Resurrection as a Way of Life",
+   "year": "2026",
+   "group": "The Christian life",
+   "collection": "b7zjmrx79",
+   "episodes": [
+    {
+     "id": "q4xswf7t7",
+     "title": "A New Vision (Remastered)",
+     "released": "2026-08-14",
+     "file": "podcasts/q4xswf7t7.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-resurrection-as-a-way-of-life-e1-final-6wh8cu2.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/resurrection-as-a-way-of-life/"
+    },
+    {
+     "id": "uusck9vub",
+     "title": "A Living Hope (Remastered)",
+     "released": "2026-08-21",
+     "file": "podcasts/uusck9vub.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-resurrection-as-a-way-of-life-e2-final-1jtewv0.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/resurrection-as-a-way-of-life/"
+    },
+    {
+     "id": "3zvufpsd3",
+     "title": "Groaning and Liberation (Remastered)",
+     "released": "2026-08-28",
+     "file": "podcasts/3zvufpsd3.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-resurrection-as-a-way-of-life-e3-final-0aqbg3n.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/resurrection-as-a-way-of-life/"
+    },
+    {
+     "id": "e9ewne4n4",
+     "title": "Acorns of Fire (Remastered)",
+     "released": "2026-09-04",
+     "file": "podcasts/e9ewne4n4.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-resurrection-as-a-way-of-life-e4-final-lbhr8c0.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/resurrection-as-a-way-of-life/"
+    },
+    {
+     "id": "e6zrcchx6",
+     "title": "All Things New or All New Things? (Remastered)",
+     "released": "2026-09-11",
+     "file": "podcasts/e6zrcchx6.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-resurrection-as-a-way-of-life-e5-final-n2ouptl.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/resurrection-as-a-way-of-life/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/resurrection-as-a-way-of-life/"
+  },
+  {
+   "id": "bibleproject-the-language-of-faith",
+   "title": "The Language of Faith",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "6nk4s9z13",
+   "episodes": [
+    {
+     "id": "xh5g0a20s",
+     "title": "Holiness (Remastered)",
+     "released": "2026-09-18",
+     "file": "podcasts/xh5g0a20s.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-language-of-faith-e1-final-transcript-a9f5em3.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-language-of-faith/"
+    },
+    {
+     "id": "mh9catev0",
+     "title": "Glory (Remastered)",
+     "released": "2026-09-25",
+     "file": "podcasts/mh9catev0.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-language-of-faith-e2-final-og59sub.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-language-of-faith/"
+    },
+    {
+     "id": "vnqj8swhu",
+     "title": "Covenant (Remastered)",
+     "released": "2026-10-02",
+     "file": "podcasts/vnqj8swhu.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-language-of-faith-e3-final-transcript-t81h8qr.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-language-of-faith/"
+    },
+    {
+     "id": "vyzz9fs1u",
+     "title": "Atonement (Remastered)",
+     "released": "2026-10-09",
+     "file": "podcasts/vyzz9fs1u.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-language-of-faith-e4-final-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/the-language-of-faith/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/the-language-of-faith/"
+  },
+  {
+   "id": "bibleproject-psalms-study",
+   "title": "Psalms Study",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "kney85fcm",
+   "episodes": [
+    {
+     "id": "58vusdf8z",
+     "title": "Praying Through Our Fears (Remastered)",
+     "released": "2026-10-16",
+     "file": "podcasts/58vusdf8z.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-psalms-the-language-of-prayer-e1-final-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/psalms-study/"
+    },
+    {
+     "id": "vn0cpebs8",
+     "title": "Praying Through Our Pain (Remastered)",
+     "released": "2026-10-23",
+     "file": "podcasts/vn0cpebs8.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-psalms-the-language-of-prayer-e2-final-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/psalms-study/"
+    },
+    {
+     "id": "feqk2c6pr",
+     "title": "A Prayer of Confession (Remastered)",
+     "released": "2026-10-30",
+     "file": "podcasts/feqk2c6pr.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-psalms-the-language-of-prayer-e3-final-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/psalms-study/"
+    },
+    {
+     "id": "mctfhmk0u",
+     "title": "Praying Through Doubt (Remastered)",
+     "released": "2026-11-06",
+     "file": "podcasts/mctfhmk0u.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/emsb-psalms-the-language-of-prayer-e4-final-transcript.pdf",
+     "listen": "https://bibleproject.com/podcasts/series/psalms-study/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/psalms-study/"
+  },
+  {
+   "id": "bibleproject-psalms-3-8",
+   "title": "Psalms 3-8",
+   "year": "2026",
+   "group": "Theology",
+   "collection": "mnuesv372",
+   "episodes": [
+    {
+     "id": "4vbv7zwbq",
+     "title": "Psalm 3: A Deposed King’s Desperate Plea",
+     "released": "2026-11-09",
+     "file": "podcasts/4vbv7zwbq.pdf",
+     "url": "https://d1bsmz3sdihplr.cloudfront.net/media/psalms-3-8-e1-final-transcript-rev-1.pdf",
+     "listen": "https://bibleproject.com/podcasts/psalm-3-a-deposed-king-s-desperate-plea/"
+    }
+   ],
+   "page": "https://bibleproject.com/podcasts/series/psalms-3-8/"
+  }
+ ]
+}

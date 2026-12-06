@@ -1,0 +1,1570 @@
+[
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your amp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wat."
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "correct",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your amp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wat."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait"
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "omission",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your light urning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wat."
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "changed-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your light burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your amp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait"
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "negation-added",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes not soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your amp burning and heart your ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wat."
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "swapped",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and heart your ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hear very ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wat."
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "extra-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart very ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hear ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon son to all who wait."
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "repetition",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hears ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wat."
+        }
+      ]
+    ],
+    "font" : "Bradley Hand",
+    "kind" : "plural",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your hearts ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon toall who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "correct",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comesto all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "forthe morning comes to all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "omission",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon toall who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "changed-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your light burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to al who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not son to all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "negation-added",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes not soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heartyour ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon toall who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "swapped",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and heart your ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hear very ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon toall who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "extra-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart very ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son soon to all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "repetition",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour hearts ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon toall who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Noteworthy-Light",
+    "kind" : "plural",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your hearts ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burring and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "correct",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burring and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comesto all who wait."
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "omission",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your light burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "changed-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your light burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burring and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not son to all who wait."
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "negation-added",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes not soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burring and heart your ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your lamp burning and heart your ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "swapped",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and heart your ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your lamp burning and your heart very ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "extra-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart very ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burring and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son soon to all who wait."
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "repetition",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burring and your hearts ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Kee your lamp burning and your hearts ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes son to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        }
+      ]
+    ],
+    "font" : "Snell Roundhand",
+    "kind" : "plural",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your hearts ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lampburning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "correct",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lampburning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comesto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "omission",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning andyour heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "changed-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your light burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your light burning and your heart ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lampburning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "negation-added",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes not soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes not soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lampburning and heart your ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "swapped",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and heart your ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and heart your ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart very ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "extra-word",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart very ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart very ready, for the morning comes soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning andyour heart ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "repetition",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your heart ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your heart ready, for the morning comes soon soon to all who wait."
+  },
+  {
+    "corrected" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready"
+        },
+        {
+          "confidence" : 1,
+          "text" : "Keep your lampburning and your hearts ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait"
+        },
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soonto all who wait."
+        }
+      ]
+    ],
+    "font" : "Chalkboard",
+    "kind" : "plural",
+    "raw" : [
+      [
+        {
+          "confidence" : 1,
+          "text" : "Keep your lamp burning and your hearts ready,"
+        }
+      ],
+      [
+        {
+          "confidence" : 1,
+          "text" : "for the morning comes soon to all who wait."
+        }
+      ]
+    ],
+    "written" : "Keep your lamp burning and your hearts ready, for the morning comes soon to all who wait."
+  }
+]

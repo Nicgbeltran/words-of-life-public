@@ -1,0 +1,4 @@
+#!/bin/sh
+# Words of Life MCP server on stdio (registered for Claude Code in .mcp.json). See docs/cli.md.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m server.mcp "$@"

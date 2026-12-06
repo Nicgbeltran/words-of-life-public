@@ -1,0 +1,9 @@
+#!/bin/sh
+# Words of Life on the command line: read the study, propose drafts. See docs/cli.md.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# `wol upnext [--json]`: the works on Up next in the Mac app's study (server/mcp.py's up_next read).
+if [ "$1" = "upnext" ]; then
+    shift
+    PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m server.mcp --up-next "$@"
+fi
+PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m server.cli "$@"

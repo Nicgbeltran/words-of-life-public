@@ -1,0 +1,2268 @@
+{
+ "version": 1,
+ "traditions": [
+  {
+   "id": "fathers",
+   "name": "Church fathers"
+  },
+  {
+   "id": "reformation",
+   "name": "Reformation"
+  },
+  {
+   "id": "puritans",
+   "name": "Puritans"
+  },
+  {
+   "id": "c18-19",
+   "name": "18th–19th century"
+  },
+  {
+   "id": "brethren",
+   "name": "Brethren and dispensational"
+  },
+  {
+   "id": "modern",
+   "name": "20th century and today"
+  }
+ ],
+ "authors": {
+  "A. B. Bruce": "c18-19",
+  "A. C. Gaebelein": "brethren",
+  "A. T. Robertson": "modern",
+  "A. W. Pink": "modern",
+  "A. W. Tozer": "modern",
+  "Abraham Kuyper": "c18-19",
+  "Adam Clarke": "c18-19",
+  "Albert Barnes": "c18-19",
+  "Alexander Maclaren": "c18-19",
+  "Alfred E. Knight": "brethren",
+  "Alfred Edersheim": "c18-19",
+  "Andrew A. Bonar": "c18-19",
+  "Andrew Miller": "brethren",
+  "Andrew Murray": "c18-19",
+  "Ante-Nicene and Nicene and Post-Nicene Fathers": "fathers",
+  "Anthony Norris Groves": "brethren",
+  "Archibald G. Brown": "c18-19",
+  "Arthur T. Pierson": "c18-19",
+  "Augustine": "fathers",
+  "Augustus Hopkins Strong": "c18-19",
+  "B. B. Warfield": "c18-19",
+  "B. W. Johnson": "c18-19",
+  "Benjamin Keach": "puritans",
+  "Biblica": "modern",
+  "Bob Utley": "modern",
+  "C. F. Keil and Franz Delitzsch": "c18-19",
+  "C. F. W. Walther": "c18-19",
+  "C. H. Mackintosh": "brethren",
+  "C. H. Spurgeon": "c18-19",
+  "C. I. Scofield": "brethren",
+  "C. S. Lewis": "modern",
+  "Charles Hodge": "c18-19",
+  "Charles John Ellicott (ed.)": "c18-19",
+  "Charles Simeon": "c18-19",
+  "Craig S. Keener; John H. Walton, Victor H. Matthews and Mark W. Chavalas": "modern",
+  "D. L. Moody": "c18-19",
+  "E. H. Broadbent": "brethren",
+  "E. M. Bounds": "c18-19",
+  "E. S. Elliott": "c18-19",
+  "E. W. Bullinger": "brethren",
+  "Edward Dennett": "brethren",
+  "F. B. Hole": "brethren",
+  "F. B. Meyer": "c18-19",
+  "F. W. Grant": "brethren",
+  "Frédéric Godet": "c18-19",
+  "G. Campbell Morgan": "modern",
+  "G. K. Chesterton": "modern",
+  "George Morrish": "brethren",
+  "George Müller": "brethren",
+  "George Smith": "c18-19",
+  "George Whitefield": "c18-19",
+  "Ger de Koning": "brethren",
+  "Gregory Thaumaturgus": "fathers",
+  "Guido de Bres": "reformation",
+  "H. A. Ironside": "brethren",
+  "H. D. M. Spence and Joseph S. Exell (eds.)": "c18-19",
+  "H. L. Rossier": "brethren",
+  "Hamilton Smith": "brethren",
+  "Harriet Groves": "brethren",
+  "Heinrich August Wilhelm Meyer": "c18-19",
+  "Heinrich Bullinger": "reformation",
+  "Henry Alford": "c18-19",
+  "Henry Pickering (ed.)": "brethren",
+  "Henry Scougal": "puritans",
+  "Horatius Bonar": "c18-19",
+  "Ignatius of Antioch": "fathers",
+  "Irenaeus": "fathers",
+  "Isaac Watts": "c18-19",
+  "J. B. Lightfoot": "c18-19",
+  "J. C. Ryle": "c18-19",
+  "J. G. Bellett": "brethren",
+  "J. Gresham Machen": "modern",
+  "J. H. Merle d’Aubigné": "c18-19",
+  "J. Hudson Taylor": "c18-19",
+  "J. J. S. Perowne (ed.)": "c18-19",
+  "J. N. Darby": "brethren",
+  "J. R. R. Tolkien": "modern",
+  "J. W. McGarvey and Philip Y. Pendleton": "c18-19",
+  "James Hope Moulton and George Milligan": "modern",
+  "James W. Alexander": "c18-19",
+  "Jean Koechlin": "brethren",
+  "Jeremiah Burroughs": "puritans",
+  "Jesse Lyman Hurlbut": "c18-19",
+  "Johann Albrecht Bengel": "c18-19",
+  "John Bunyan": "puritans",
+  "John Calvin": "reformation",
+  "John Chrysostom": "fathers",
+  "John Eadie": "c18-19",
+  "John Flavel": "puritans",
+  "John Foxe": "reformation",
+  "John G. Paton": "c18-19",
+  "John Gill": "c18-19",
+  "John Lightfoot": "puritans",
+  "John MacArthur": "modern",
+  "John Newton": "c18-19",
+  "John Newton and William Cowper": "c18-19",
+  "John Owen": "puritans",
+  "John Peter Lange": "c18-19",
+  "John Piper": "modern",
+  "John S. C. Abbott and Jacob Abbott": "c18-19",
+  "John Trapp": "puritans",
+  "John Wesley": "c18-19",
+  "Jonathan Edwards": "c18-19",
+  "Joseph Alleine": "puritans",
+  "Joseph Benson": "c18-19",
+  "Joseph S. Exell (ed.)": "c18-19",
+  "Keller": "modern",
+  "Lane & Tripp": "modern",
+  "Lewis": "modern",
+  "Louis Berkhof": "modern",
+  "Martin Bucer": "reformation",
+  "Martin H. Manser": "modern",
+  "Martin Luther": "reformation",
+  "Marvin R. Vincent": "c18-19",
+  "Matthew Henry": "puritans",
+  "Matthew Poole": "puritans",
+  "Milton Vincent": "modern",
+  "Muller": "brethren",
+  "Octavius Winslow": "c18-19",
+  "Paul David Tripp": "modern",
+  "Paul E. Kretzmann": "modern",
+  "Philip Schaff": "c18-19",
+  "Piper": "modern",
+  "R. A. Torrey": "c18-19",
+  "R. C. Sproul": "modern",
+  "Richard Baxter": "puritans",
+  "Richard Chenevix Trench": "c18-19",
+  "Richard Sibbes": "puritans",
+  "Robert Cleaver Chapman": "brethren",
+  "Robert Jamieson, A. R. Fausset and David Brown": "c18-19",
+  "Robert Murray M‘Cheyne": "c18-19",
+  "Robert Murray M’Cheyne": "c18-19",
+  "Robert Shaw": "c18-19",
+  "SIL International": "modern",
+  "Samuel Ridout": "brethren",
+  "Samuel Rutherford": "puritans",
+  "Spurgeon": "c18-19",
+  "Stephen Charnock": "puritans",
+  "Tertullian": "fathers",
+  "The Geneva translators": "reformation",
+  "The Gospel Coalition": "modern",
+  "The Gospel Coalition (various authors)": "modern",
+  "Third Millennium Ministries": "modern",
+  "Thomas Boston": "puritans",
+  "Thomas Brooks": "puritans",
+  "Thomas Goodwin": "puritans",
+  "Thomas Manton": "puritans",
+  "Thomas Watson": "puritans",
+  "Timothy Keller": "modern",
+  "Timothy Keller & Kathy Keller": "modern",
+  "Timothy S. Lane & Paul David Tripp": "modern",
+  "Tolkien": "modern",
+  "Tony Garland": "modern",
+  "Tyndale House Publishers": "modern",
+  "Ulrich Zwingli": "reformation",
+  "Vern S. Poythress": "modern",
+  "W. Blair Neatby": "brethren",
+  "W. E. Vine": "brethren",
+  "W. H. Bennet": "brethren",
+  "W. P. Livingstone": "modern",
+  "W. Robertson Nicoll (ed.)": "c18-19",
+  "W. T. P. Wolston": "brethren",
+  "Walter Marshall": "puritans",
+  "Westminster Assembly": "puritans",
+  "Wilhelm Gesenius, Emil Kautzsch, A. E. Cowley": "c18-19",
+  "William Ames": "puritans",
+  "William Bridge": "puritans",
+  "William Burkitt": "puritans",
+  "William Garden Blaikie": "c18-19",
+  "William Gurnall": "puritans",
+  "William Guthrie": "puritans",
+  "William Jay": "c18-19",
+  "William Kelly": "brethren",
+  "William Law": "c18-19",
+  "William MacDonald": "brethren",
+  "Zacharias Ursinus": "reformation",
+  "unfoldingWord": "modern"
+ },
+ "works": {
+  "book:a-lifting-up-for-the-downcast": {
+   "tradition": "puritans",
+   "when": "1649"
+  },
+  "book:absolute-surrender": {
+   "tradition": "c18-19",
+   "when": "1895"
+  },
+  "book:alarm-to-the-unconverted": {
+   "tradition": "puritans",
+   "when": "1671"
+  },
+  "book:alexander-family-worship": {
+   "tradition": "c18-19",
+   "when": "1847"
+  },
+  "book:all-of-grace": {
+   "tradition": "c18-19",
+   "when": "1886"
+  },
+  "book:apostasy": {
+   "tradition": "puritans",
+   "when": "1676"
+  },
+  "book:art-of-divine-contentment": {
+   "tradition": "puritans",
+   "when": "1653"
+  },
+  "book:berkhof-summary": {
+   "tradition": "modern",
+   "when": "1938"
+  },
+  "book:berkhof-systematic-theology": {
+   "tradition": "modern",
+   "when": "1938"
+  },
+  "book:biography-of-mcheyne": {
+   "tradition": "c18-19",
+   "when": "1844"
+  },
+  "book:body-of-divinity": {
+   "tradition": "puritans",
+   "when": "1692"
+  },
+  "book:bonar-family-sermons": {
+   "tradition": "c18-19",
+   "when": "1863"
+  },
+  "book:bondage-of-the-will": {
+   "tradition": "reformation",
+   "when": "1525"
+  },
+  "book:book-of-martyrs": {
+   "tradition": "reformation",
+   "when": "1563"
+  },
+  "book:brooks-works-1-2": {
+   "tradition": "puritans",
+   "when": "1652–1662"
+  },
+  "book:bullinger-figures-of-speech": {
+   "tradition": "brethren",
+   "when": "1898"
+  },
+  "book:bunyan-works-1": {
+   "tradition": "puritans",
+   "when": "1650s–1688"
+  },
+  "book:call-to-the-unconverted": {
+   "tradition": "puritans",
+   "when": "1658"
+  },
+  "book:chapman-choice-sayings": {
+   "tradition": "brethren",
+   "when": "1876"
+  },
+  "book:chapman-of-barnstaple": {
+   "tradition": "brethren",
+   "when": "1902"
+  },
+  "book:charity-and-its-fruits": {
+   "tradition": "c18-19",
+   "when": "1738"
+  },
+  "book:chief-men-among-the-brethren": {
+   "tradition": "brethren",
+   "when": "1918"
+  },
+  "book:christian-in-complete-armour": {
+   "tradition": "puritans",
+   "when": "1655–1662"
+  },
+  "book:christian-leaders": {
+   "tradition": "c18-19",
+   "when": "1868"
+  },
+  "book:christian-race": {
+   "tradition": "c18-19",
+   "when": "1900"
+  },
+  "book:christianity-and-liberalism": {
+   "tradition": "modern",
+   "when": "1923"
+  },
+  "book:christians-great-interest": {
+   "tradition": "puritans",
+   "when": "1658"
+  },
+  "book:christologia": {
+   "tradition": "puritans",
+   "when": "1679"
+  },
+  "book:commenting-and-commentaries": {
+   "tradition": "c18-19",
+   "when": "1876"
+  },
+  "book:communicants-companion": {
+   "tradition": "puritans",
+   "when": "1704"
+  },
+  "book:communion-with-god": {
+   "tradition": "puritans",
+   "when": "1657"
+  },
+  "book:counterfeit-miracles": {
+   "tradition": "c18-19",
+   "when": "1918"
+  },
+  "book:crook-in-the-lot": {
+   "tradition": "puritans",
+   "when": "1737"
+  },
+  "book:daily-communion-with-god": {
+   "tradition": "puritans",
+   "when": "1712"
+  },
+  "book:darby-letters": {
+   "tradition": "brethren",
+   "when": "1832–1882"
+  },
+  "book:death-of-death": {
+   "tradition": "puritans",
+   "when": "1647"
+  },
+  "book:deeper-christian-life": {
+   "tradition": "c18-19",
+   "when": "1895"
+  },
+  "book:dennett-christ-as-the-morning-star": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-fundamental-truths-of-salvation": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-gods-way": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-recovered-truths": {
+   "tradition": "brethren",
+   "when": "1875"
+  },
+  "book:dennett-simple-christian-truths": {
+   "tradition": "brethren",
+   "when": "1886"
+  },
+  "book:dennett-the-blessed-hope": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-the-children-of-god": {
+   "tradition": "brethren",
+   "when": "1883"
+  },
+  "book:dennett-the-christian-household": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-the-glories-of-christ-as-the-son-of-man": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-the-name-above-every-name": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-the-three-marys": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-twelve-letters-to-young-believers": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:dennett-typical-teachings-of-exodus": {
+   "tradition": "brethren",
+   "when": "1889"
+  },
+  "book:dennett-unsearchable-riches": {
+   "tradition": "brethren",
+   "when": "died 1914"
+  },
+  "book:divine-cordial": {
+   "tradition": "puritans",
+   "when": "1663"
+  },
+  "book:early-church-fathers": {
+   "tradition": "fathers"
+  },
+  "book:east-london-tabernacle-sermons": {
+   "tradition": "c18-19",
+   "when": "1868–1873"
+  },
+  "book:edwards-sermons": {
+   "tradition": "c18-19",
+   "when": "1730s–1750s"
+  },
+  "book:edwards-works": {
+   "tradition": "c18-19"
+  },
+  "book:elliott-expectation-corner": {
+   "tradition": "c18-19",
+   "when": "n.d."
+  },
+  "book:essay-on-the-trinity": {
+   "tradition": "c18-19",
+   "when": "1903"
+  },
+  "book:essentials-of-prayer": {
+   "tradition": "c18-19",
+   "when": "1925"
+  },
+  "book:existence-and-attributes-of-god": {
+   "tradition": "puritans",
+   "when": "1682"
+  },
+  "book:faith-and-life": {
+   "tradition": "c18-19",
+   "when": "1916"
+  },
+  "book:faiths-checkbook": {
+   "tradition": "c18-19",
+   "when": "1888"
+  },
+  "book:fountain-of-life": {
+   "tradition": "puritans",
+   "when": "1671"
+  },
+  "book:freedom-of-the-will": {
+   "tradition": "c18-19",
+   "when": "1754"
+  },
+  "book:george-muller-of-bristol": {
+   "tradition": "c18-19",
+   "when": "1899"
+  },
+  "book:glory-of-christ": {
+   "tradition": "puritans",
+   "when": "1684"
+  },
+  "book:gods-way-of-peace": {
+   "tradition": "c18-19",
+   "when": "1862"
+  },
+  "book:goodwin-works-3-5": {
+   "tradition": "puritans",
+   "when": "1630s–1680"
+  },
+  "book:gospel-mystery-of-sanctification": {
+   "tradition": "puritans",
+   "when": "1692"
+  },
+  "book:grace-abounding": {
+   "tradition": "puritans",
+   "when": "1666"
+  },
+  "book:grant-christian-holiness": {
+   "tradition": "brethren",
+   "when": "died 1902"
+  },
+  "book:grant-genesis-in-the-light-of-the-new-testament": {
+   "tradition": "brethren",
+   "when": "died 1902"
+  },
+  "book:grant-the-crowned-christ": {
+   "tradition": "brethren",
+   "when": "died 1902"
+  },
+  "book:grant-the-lessons-of-the-ages": {
+   "tradition": "brethren",
+   "when": "died 1902"
+  },
+  "book:grant-the-prophetic-history-of-the-church": {
+   "tradition": "brethren",
+   "when": "died 1902"
+  },
+  "book:groves-christian-devotedness": {
+   "tradition": "brethren",
+   "when": "1825"
+  },
+  "book:groves-memoir": {
+   "tradition": "brethren",
+   "when": "1856"
+  },
+  "book:heavenly-footman": {
+   "tradition": "puritans",
+   "when": "1698"
+  },
+  "book:henry-martyn-saint-and-scholar": {
+   "tradition": "c18-19",
+   "when": "1892"
+  },
+  "book:henry-method-for-prayer": {
+   "tradition": "puritans",
+   "when": "1710–1712"
+  },
+  "book:history-of-the-reformation": {
+   "tradition": "c18-19",
+   "when": "1835–1853"
+  },
+  "book:hodge-systematic-theology": {
+   "tradition": "c18-19",
+   "when": "1871–1873"
+  },
+  "book:hole-foundations-of-the-faith": {
+   "tradition": "brethren",
+   "when": "died 1964"
+  },
+  "book:hole-outlines-of-truth": {
+   "tradition": "brethren",
+   "when": "died 1964"
+  },
+  "book:hole-the-great-salvation": {
+   "tradition": "brethren",
+   "when": "died 1964"
+  },
+  "book:holiness": {
+   "tradition": "c18-19",
+   "when": "1877–1879"
+  },
+  "book:holy-war": {
+   "tradition": "puritans",
+   "when": "1682"
+  },
+  "book:how-to-pray": {
+   "tradition": "c18-19",
+   "when": "1900"
+  },
+  "book:hudson-taylor-retrospect": {
+   "tradition": "c18-19",
+   "when": "1894"
+  },
+  "book:human-nature-in-its-fourfold-state": {
+   "tradition": "puritans",
+   "when": "1720"
+  },
+  "book:hurlbut-bible-atlas": {
+   "tradition": "c18-19",
+   "when": "1884"
+  },
+  "book:indwelling-sin": {
+   "tradition": "puritans",
+   "when": "1667"
+  },
+  "book:institutes": {
+   "tradition": "reformation",
+   "when": "1559"
+  },
+  "book:jay-family-prayers": {
+   "tradition": "c18-19",
+   "when": "1820"
+  },
+  "book:jewish-social-life": {
+   "tradition": "c18-19",
+   "when": "1876"
+  },
+  "book:john-ploughmans-talk": {
+   "tradition": "c18-19",
+   "when": "1869"
+  },
+  "book:keller-generous-justice": {
+   "tradition": "modern",
+   "when": "2010"
+  },
+  "book:keller-hidden-christmas": {
+   "tradition": "modern",
+   "when": "2016"
+  },
+  "book:keller-kings-cross": {
+   "tradition": "modern",
+   "when": "2011"
+  },
+  "book:keller-preaching": {
+   "tradition": "modern",
+   "when": "2015"
+  },
+  "book:keller-prodigal-prophet": {
+   "tradition": "modern",
+   "when": "2018"
+  },
+  "book:keller-reach-the-west": {
+   "tradition": "modern",
+   "when": "2020"
+  },
+  "book:keller-reason-for-god": {
+   "tradition": "modern",
+   "when": "2008"
+  },
+  "book:keller-walking-with-god": {
+   "tradition": "modern",
+   "when": "2013"
+  },
+  "book:knight-a-concise-history-of-the-church": {
+   "tradition": "brethren",
+   "when": "1888"
+  },
+  "book:law-and-gospel": {
+   "tradition": "c18-19",
+   "when": "1884–1885"
+  },
+  "book:lectures-to-my-students": {
+   "tradition": "c18-19",
+   "when": "1875–1894"
+  },
+  "book:letters-of-samuel-rutherford": {
+   "tradition": "puritans",
+   "when": "1627–1661"
+  },
+  "book:life-and-times": {
+   "tradition": "c18-19",
+   "when": "1883"
+  },
+  "book:life-of-god-in-the-soul-of-man": {
+   "tradition": "puritans",
+   "when": "1677"
+  },
+  "book:life-of-william-carey": {
+   "tradition": "c18-19",
+   "when": "1885"
+  },
+  "book:light-from-old-times": {
+   "tradition": "c18-19",
+   "when": "1890"
+  },
+  "book:lords-prayer": {
+   "tradition": "puritans",
+   "when": "1692"
+  },
+  "book:lords-table": {
+   "tradition": "c18-19",
+   "when": "1897"
+  },
+  "book:luthers-works": {
+   "tradition": "reformation",
+   "when": "1517–1546"
+  },
+  "book:macdonald-articles": {
+   "tradition": "brethren",
+   "when": "1960s–2000s"
+  },
+  "book:macdonald-lord-break-me": {
+   "tradition": "brethren",
+   "when": "1960s"
+  },
+  "book:macdonald-one-day-at-a-time": {
+   "tradition": "brethren",
+   "when": "1985"
+  },
+  "book:macdonald-true-discipleship": {
+   "tradition": "brethren",
+   "when": "1962"
+  },
+  "book:macdonald-where-is-your-treasure": {
+   "tradition": "brethren",
+   "when": "1960s"
+  },
+  "book:manton-works": {
+   "tradition": "puritans",
+   "when": "1640s–1677"
+  },
+  "book:marrow-of-sacred-divinity": {
+   "tradition": "puritans",
+   "when": "1627"
+  },
+  "book:mary-slessor-of-calabar": {
+   "tradition": "modern",
+   "when": "1915"
+  },
+  "book:masters-indwelling": {
+   "tradition": "c18-19",
+   "when": "1895"
+  },
+  "book:mcheyne-remains": {
+   "tradition": "c18-19",
+   "when": "1835–1843"
+  },
+  "book:mere-christianity": {
+   "tradition": "modern",
+   "when": "1952"
+  },
+  "book:messiah": {
+   "tradition": "c18-19",
+   "when": "1786"
+  },
+  "book:method-of-grace": {
+   "tradition": "puritans",
+   "when": "1681"
+  },
+  "book:mortification-of-sin": {
+   "tradition": "puritans",
+   "when": "1656"
+  },
+  "book:muller-autobiography-condensed": {
+   "tradition": "brethren",
+   "when": "1837–1895, condensed and modernized"
+  },
+  "book:muller-narrative": {
+   "tradition": "brethren",
+   "when": "1837–1856"
+  },
+  "book:murray-humility": {
+   "tradition": "c18-19",
+   "when": "1895"
+  },
+  "book:murray-ministry-of-intercession": {
+   "tradition": "c18-19",
+   "when": "1897"
+  },
+  "book:mystery-of-providence": {
+   "tradition": "puritans",
+   "when": "1678"
+  },
+  "book:neatby-history-of-the-plymouth-brethren": {
+   "tradition": "brethren",
+   "when": "1901"
+  },
+  "book:necessity-of-prayer": {
+   "tradition": "c18-19",
+   "when": "1929"
+  },
+  "book:new-life": {
+   "tradition": "c18-19",
+   "when": "1891"
+  },
+  "book:of-temptation": {
+   "tradition": "puritans",
+   "when": "1658"
+  },
+  "book:old-paths": {
+   "tradition": "c18-19",
+   "when": "1877"
+  },
+  "book:olney-hymns": {
+   "tradition": "c18-19",
+   "when": "1779"
+  },
+  "book:origin-of-pauls-religion": {
+   "tradition": "modern",
+   "when": "1921"
+  },
+  "book:orthodoxy": {
+   "tradition": "modern",
+   "when": "1908"
+  },
+  "book:paton-autobiography": {
+   "tradition": "c18-19",
+   "when": "1889–1898"
+  },
+  "book:perseverance": {
+   "tradition": "puritans",
+   "when": "1654"
+  },
+  "book:person-and-work-of-the-holy-spirit": {
+   "tradition": "c18-19",
+   "when": "1910"
+  },
+  "book:personal-declension-and-revival": {
+   "tradition": "c18-19",
+   "when": "1841"
+  },
+  "book:personal-life-of-david-livingstone": {
+   "tradition": "c18-19",
+   "when": "1880"
+  },
+  "book:pilgrim-church": {
+   "tradition": "brethren",
+   "when": "1931"
+  },
+  "book:pilgrims-progress": {
+   "tradition": "puritans",
+   "when": "1678–1684"
+  },
+  "book:pink-comfort-for-christians": {
+   "tradition": "modern",
+   "when": "1920s"
+  },
+  "book:pink-divine-inspiration": {
+   "tradition": "modern",
+   "when": "1917"
+  },
+  "book:pink-the-antichrist": {
+   "tradition": "modern",
+   "when": "1923"
+  },
+  "book:pink-the-doctrine-of-justification": {
+   "tradition": "modern",
+   "when": "1930s"
+  },
+  "book:pink-the-godhood-of-god": {
+   "tradition": "modern",
+   "when": "1920s"
+  },
+  "book:pink-the-law-and-the-saint": {
+   "tradition": "modern",
+   "when": "1920s"
+  },
+  "book:pink-the-redeemers-return": {
+   "tradition": "modern",
+   "when": "1918"
+  },
+  "book:pink-tithing": {
+   "tradition": "modern",
+   "when": "1920s"
+  },
+  "book:piper-justification-god": {
+   "tradition": "modern",
+   "when": "1993"
+  },
+  "book:piper-passion-jesus-christ": {
+   "tradition": "modern",
+   "when": "2004"
+  },
+  "book:piper-reading-bible-supernaturally": {
+   "tradition": "modern",
+   "when": "2017"
+  },
+  "book:piper-spectacular-sins": {
+   "tradition": "modern",
+   "when": "2008"
+  },
+  "book:piper-think": {
+   "tradition": "modern",
+   "when": "2010"
+  },
+  "book:piper-when-i-dont-desire-god": {
+   "tradition": "modern",
+   "when": "2004"
+  },
+  "book:plan-of-salvation": {
+   "tradition": "c18-19",
+   "when": "1915"
+  },
+  "book:pneumatologia": {
+   "tradition": "puritans",
+   "when": "1674"
+  },
+  "book:power-through-prayer": {
+   "tradition": "c18-19",
+   "when": "1907"
+  },
+  "book:poythress-science-and-hermeneutics": {
+   "tradition": "modern",
+   "when": "1988"
+  },
+  "book:poythress-shadow-of-christ": {
+   "tradition": "modern",
+   "when": "1991"
+  },
+  "book:poythress-understanding-dispensationalists": {
+   "tradition": "modern",
+   "when": "1987"
+  },
+  "book:practical-religion": {
+   "tradition": "c18-19",
+   "when": "1878"
+  },
+  "book:prayer-and-praying-men": {
+   "tradition": "c18-19",
+   "when": "1921"
+  },
+  "book:psalm-130": {
+   "tradition": "puritans",
+   "when": "1668"
+  },
+  "book:psalms-and-hymns": {
+   "tradition": "c18-19",
+   "when": "1707–1719"
+  },
+  "book:purpose-in-prayer": {
+   "tradition": "c18-19",
+   "when": "1920"
+  },
+  "book:pursuit-of-god": {
+   "tradition": "modern",
+   "when": "1948"
+  },
+  "book:rare-jewel-of-christian-contentment": {
+   "tradition": "puritans",
+   "when": "1648"
+  },
+  "book:reality-of-prayer": {
+   "tradition": "c18-19",
+   "when": "1924"
+  },
+  "book:reformed-pastor": {
+   "tradition": "puritans",
+   "when": "1656"
+  },
+  "book:religious-affections": {
+   "tradition": "c18-19",
+   "when": "1746"
+  },
+  "book:revelation-and-inspiration": {
+   "tradition": "c18-19",
+   "when": "1927"
+  },
+  "book:ridout-from-genesis-to-revelation": {
+   "tradition": "brethren",
+   "when": "died 1930"
+  },
+  "book:ridout-how-to-study-the-bible": {
+   "tradition": "brethren",
+   "when": "died 1930"
+  },
+  "book:ridout-lectures-on-the-tabernacle": {
+   "tradition": "brethren",
+   "when": "died 1930"
+  },
+  "book:ridout-the-church-and-its-order": {
+   "tradition": "brethren",
+   "when": "died 1930"
+  },
+  "book:ridout-the-person-and-work-of-the-holy-spirit": {
+   "tradition": "brethren",
+   "when": "died 1930"
+  },
+  "book:robertson-harmony": {
+   "tradition": "modern",
+   "when": "1922"
+  },
+  "book:rossier-jobs-three-questions": {
+   "tradition": "brethren",
+   "when": "died 1928"
+  },
+  "book:rossier-john-the-baptist": {
+   "tradition": "brethren",
+   "when": "1887"
+  },
+  "book:rossier-simon-peter": {
+   "tradition": "brethren",
+   "when": "1890"
+  },
+  "book:rossier-the-red-heifer-and-a-meeting-of-the-assembly": {
+   "tradition": "brethren",
+   "when": "died 1928"
+  },
+  "book:saint-indeed": {
+   "tradition": "puritans",
+   "when": "1668"
+  },
+  "book:saints-everlasting-rest": {
+   "tradition": "puritans",
+   "when": "1650"
+  },
+  "book:schaff-history": {
+   "tradition": "c18-19",
+   "when": "1858–1910"
+  },
+  "book:school-of-obedience": {
+   "tradition": "c18-19",
+   "when": "1898"
+  },
+  "book:school-of-prayer": {
+   "tradition": "c18-19",
+   "when": "1885"
+  },
+  "book:serious-call": {
+   "tradition": "c18-19",
+   "when": "1729"
+  },
+  "book:seven-churches": {
+   "tradition": "c18-19",
+   "when": "1861"
+  },
+  "book:shaw-reformed-faith": {
+   "tradition": "c18-19",
+   "when": "1845"
+  },
+  "book:short-papers-on-church-history": {
+   "tradition": "brethren",
+   "when": "1873–1878"
+  },
+  "book:soul-winner": {
+   "tradition": "c18-19",
+   "when": "1895"
+  },
+  "book:sovereignty-of-god": {
+   "tradition": "modern",
+   "when": "1918"
+  },
+  "book:spiritually-minded": {
+   "tradition": "puritans",
+   "when": "1681"
+  },
+  "book:sproul-everyones-a-theologian": {
+   "tradition": "modern",
+   "when": "2014"
+  },
+  "book:stem-andrew-miller-writings": {
+   "tradition": "brethren",
+   "when": "died 1883"
+  },
+  "book:stem-chm-answers-to-correspondents": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-articles": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-miscellaneous-writings-book-1": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-miscellaneous-writings-book-2": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-miscellaneous-writings-book-3": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-miscellaneous-writings-book-4": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-miscellaneous-writings-book-5": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-miscellaneous-writings-book-6": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-miscellaneous-writings-book-7": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-occasional-papers": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-chm-short-papers": {
+   "tradition": "brethren",
+   "when": "died 1896"
+  },
+  "book:stem-jgb-booklets-and-articles": {
+   "tradition": "brethren",
+   "when": "died 1864"
+  },
+  "book:stem-jgb-other-books": {
+   "tradition": "brethren",
+   "when": "died 1864"
+  },
+  "book:stem-jgb-short-meditations": {
+   "tradition": "brethren",
+   "when": "died 1864"
+  },
+  "book:stem-jgb-the-evangelists": {
+   "tradition": "brethren",
+   "when": "died 1864"
+  },
+  "book:stem-jgb-the-minor-prophets": {
+   "tradition": "brethren",
+   "when": "died 1864"
+  },
+  "book:stem-jgb-the-patriarchs": {
+   "tradition": "brethren",
+   "when": "died 1864"
+  },
+  "book:stem-jnd-apologetic": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-critical": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-doctrinal": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-ecclesiastical": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-evangelic": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-expository": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-miscellaneous": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-notes-and-comments": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-notes-and-jottings": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-other": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-practical": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-jnd-prophetic": {
+   "tradition": "brethren",
+   "when": "died 1882"
+  },
+  "book:stem-w-t-p-wolston-another-comforter": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-articles": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-behold-the-bridegroom": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-handfuls-of-purpose": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-night-scenes-of-scripture": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-seekers-for-light": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-simon-peter-his-life-and-letters": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-the-church-what-is-it": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-the-forty-days-of-scripture": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-w-t-p-wolston-young-men-of-scripture": {
+   "tradition": "brethren",
+   "when": "died 1917"
+  },
+  "book:stem-wkelly-acts-catholic-epistles-and-revelation": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-answers-to-questions-from-the-bible-treasury": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-articles-from-the-bible-treasury": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-biographical": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-earlier-historical-books": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-epistles-of-paul": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-god-s-inspiration-of-the-scriptures": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-gospel-words": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-gospels": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-hymns-and-poems": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-major-new-testament-works": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-major-old-testament-works": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-minor-prophets": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-miscellaneous-writings": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-pentateuch": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-the-christian-annotator": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-the-new-testament-doctrine-of-the-holy-spirit": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:stem-wkelly-the-second-coming-and-kingdom-of-the-lord-and-saviour-jesus-christ": {
+   "tradition": "brethren",
+   "when": "died 1906"
+  },
+  "book:ten-commandments": {
+   "tradition": "puritans",
+   "when": "1692"
+  },
+  "book:tgc-concise-theology": {
+   "tradition": "modern",
+   "when": "2017–2026"
+  },
+  "book:the-bruised-reed": {
+   "tradition": "puritans",
+   "when": "1630"
+  },
+  "book:the-temple": {
+   "tradition": "c18-19",
+   "when": "1874"
+  },
+  "book:the-true-vine": {
+   "tradition": "c18-19",
+   "when": "1897"
+  },
+  "book:thirdmill-building-biblical-theology": {
+   "tradition": "modern",
+   "when": "2009"
+  },
+  "book:thirdmill-building-systematic-theology": {
+   "tradition": "modern",
+   "when": "2007–2009"
+  },
+  "book:thirdmill-building-your-theology": {
+   "tradition": "modern",
+   "when": "2004–2012"
+  },
+  "book:thirdmill-church-history-sebts": {
+   "tradition": "modern",
+   "when": "2014"
+  },
+  "book:thirdmill-father-abraham": {
+   "tradition": "modern",
+   "when": "2007"
+  },
+  "book:thirdmill-he-gave-us-prophets": {
+   "tradition": "modern",
+   "when": "2018"
+  },
+  "book:thirdmill-he-gave-us-scripture-foundations-of-interpretation": {
+   "tradition": "modern",
+   "when": "2012–2013"
+  },
+  "book:thirdmill-kingdom-and-covenant-in-the-new-testament": {
+   "tradition": "modern",
+   "when": "2014"
+  },
+  "book:thirdmill-kingdom-covenants-and-canon-of-the-old-testament": {
+   "tradition": "modern"
+  },
+  "book:thirdmill-making-biblical-decisions": {
+   "tradition": "modern"
+  },
+  "book:thirdmill-pauls-prison-epistles": {
+   "tradition": "modern",
+   "when": "2006"
+  },
+  "book:thirdmill-the-apostles-creed": {
+   "tradition": "modern",
+   "when": "2010"
+  },
+  "book:thirdmill-the-biblical-doctrine-of-the-trinity": {
+   "tradition": "modern",
+   "when": "2017"
+  },
+  "book:thirdmill-the-book-of-acts": {
+   "tradition": "modern",
+   "when": "2009"
+  },
+  "book:thirdmill-the-book-of-hebrews": {
+   "tradition": "modern",
+   "when": "2014"
+  },
+  "book:thirdmill-the-book-of-joshua": {
+   "tradition": "modern",
+   "when": "2012–2017"
+  },
+  "book:thirdmill-the-book-of-revelation": {
+   "tradition": "modern",
+   "when": "2012"
+  },
+  "book:thirdmill-the-book-of-samuel": {
+   "tradition": "modern",
+   "when": "2019"
+  },
+  "book:thirdmill-the-epistle-of-james": {
+   "tradition": "modern",
+   "when": "2015–2018"
+  },
+  "book:thirdmill-the-gospels": {
+   "tradition": "modern",
+   "when": "2011"
+  },
+  "book:thirdmill-the-heart-of-pauls-theology": {
+   "tradition": "modern",
+   "when": "2005–2012"
+  },
+  "book:thirdmill-the-pentateuch": {
+   "tradition": "modern",
+   "when": "2012–2014"
+  },
+  "book:thirdmill-the-primeval-history": {
+   "tradition": "modern",
+   "when": "2012"
+  },
+  "book:thirdmill-the-prophetic-wisdom-of-hosea": {
+   "tradition": "modern",
+   "when": "2017–2018"
+  },
+  "book:thirdmill-we-believe-in-god": {
+   "tradition": "modern",
+   "when": "2015"
+  },
+  "book:thirdmill-we-believe-in-jesus": {
+   "tradition": "modern",
+   "when": "2012"
+  },
+  "book:thirdmill-we-believe-in-the-holy-spirit": {
+   "tradition": "modern",
+   "when": "2012–2016"
+  },
+  "book:thirdmill-what-is-man": {
+   "tradition": "modern",
+   "when": "2012–2016"
+  },
+  "book:thirdmill-your-kingdom-come-the-doctrine-of-eschatology": {
+   "tradition": "modern",
+   "when": "2016"
+  },
+  "book:till-he-come": {
+   "tradition": "c18-19",
+   "when": "1896"
+  },
+  "book:training-of-the-twelve": {
+   "tradition": "c18-19",
+   "when": "1871"
+  },
+  "book:treatise-on-grace": {
+   "tradition": "c18-19",
+   "when": "1865"
+  },
+  "book:trial-and-triumph-of-faith": {
+   "tradition": "puritans",
+   "when": "1645"
+  },
+  "book:tripp-awe": {
+   "tradition": "modern",
+   "when": "2015"
+  },
+  "book:tripp-come-let-us-adore": {
+   "tradition": "modern",
+   "when": "2017"
+  },
+  "book:tripp-redeeming-money": {
+   "tradition": "modern",
+   "when": "2018"
+  },
+  "book:two-covenants": {
+   "tradition": "c18-19",
+   "when": "1898"
+  },
+  "book:union-and-communion": {
+   "tradition": "c18-19",
+   "when": "1893"
+  },
+  "book:upper-room": {
+   "tradition": "c18-19",
+   "when": "1888"
+  },
+  "book:virgin-birth-of-christ": {
+   "tradition": "modern",
+   "when": "1930"
+  },
+  "book:waiting-on-god": {
+   "tradition": "c18-19",
+   "when": "1896"
+  },
+  "book:watson-beatitudes": {
+   "tradition": "puritans",
+   "when": "1660"
+  },
+  "book:watts-guide-to-prayer": {
+   "tradition": "c18-19",
+   "when": "1715"
+  },
+  "book:way-into-the-holiest": {
+   "tradition": "c18-19",
+   "when": "1893"
+  },
+  "book:weapon-of-prayer": {
+   "tradition": "c18-19",
+   "when": "1931"
+  },
+  "book:wesley-journal": {
+   "tradition": "c18-19",
+   "when": "1735–1790"
+  },
+  "book:wesley-sermons": {
+   "tradition": "c18-19",
+   "when": "1746–1760"
+  },
+  "book:what-is-faith": {
+   "tradition": "modern",
+   "when": "1925"
+  },
+  "book:whitefield-sermons": {
+   "tradition": "c18-19",
+   "when": "1737–1770"
+  },
+  "book:whitefield-works": {
+   "tradition": "c18-19",
+   "when": "1734–1770"
+  },
+  "book:why-four-gospels": {
+   "tradition": "modern",
+   "when": "1921"
+  },
+  "book:wondrous-love": {
+   "tradition": "c18-19",
+   "when": "1876"
+  },
+  "book:work-of-the-holy-spirit": {
+   "tradition": "c18-19",
+   "when": "1888"
+  },
+  "book:working-for-god": {
+   "tradition": "c18-19",
+   "when": "1901"
+  },
+  "commentary:abbott": {
+   "tradition": "c18-19"
+  },
+  "commentary:adam-clarke": {
+   "tradition": "c18-19",
+   "when": "1810–1826"
+  },
+  "commentary:alexander-acts": {
+   "tradition": "c18-19",
+   "when": "1857"
+  },
+  "commentary:alford": {
+   "tradition": "c18-19"
+  },
+  "commentary:augustine": {
+   "tradition": "fathers"
+  },
+  "commentary:barnes": {
+   "tradition": "c18-19"
+  },
+  "commentary:bengel": {
+   "tradition": "c18-19",
+   "when": "1742"
+  },
+  "commentary:benson": {
+   "tradition": "c18-19"
+  },
+  "commentary:biblica": {
+   "tradition": "modern",
+   "when": "2023"
+  },
+  "commentary:biblical-illustrator": {
+   "tradition": "c18-19"
+  },
+  "commentary:bonar-leviticus": {
+   "tradition": "c18-19",
+   "when": "1846"
+  },
+  "commentary:bonar-psalms": {
+   "tradition": "c18-19",
+   "when": "1859"
+  },
+  "commentary:bridges-ecclesiastes": {
+   "tradition": "c18-19",
+   "when": "1860"
+  },
+  "commentary:bridges-proverbs": {
+   "tradition": "c18-19",
+   "when": "1846"
+  },
+  "commentary:bridges-psalm-119": {
+   "tradition": "c18-19",
+   "when": "1827"
+  },
+  "commentary:burkitt": {
+   "tradition": "puritans"
+  },
+  "commentary:cambridge": {
+   "tradition": "c18-19"
+  },
+  "commentary:cambridge-greek": {
+   "tradition": "c18-19"
+  },
+  "commentary:catena-aurea": {
+   "tradition": "fathers"
+  },
+  "commentary:chrysostom": {
+   "tradition": "fathers",
+   "when": "c. 390"
+  },
+  "commentary:darby": {
+   "tradition": "brethren",
+   "when": "1857–1867"
+  },
+  "commentary:dennett": {
+   "tradition": "brethren",
+   "when": "1883–1919"
+  },
+  "commentary:eadie": {
+   "tradition": "c18-19"
+  },
+  "commentary:ellicott": {
+   "tradition": "c18-19"
+  },
+  "commentary:expositors-bible": {
+   "tradition": "c18-19"
+  },
+  "commentary:expositors-greek": {
+   "tradition": "c18-19"
+  },
+  "commentary:fairbairn-ezekiel": {
+   "tradition": "c18-19",
+   "when": "1851"
+  },
+  "commentary:fourfold-gospel": {
+   "tradition": "c18-19"
+  },
+  "commentary:gaebelein": {
+   "tradition": "brethren"
+  },
+  "commentary:garland": {
+   "tradition": "modern",
+   "when": "2004–2026"
+  },
+  "commentary:geneva-notes": {
+   "tradition": "reformation",
+   "when": "1599"
+  },
+  "commentary:godet": {
+   "tradition": "c18-19"
+  },
+  "commentary:hamilton-smith": {
+   "tradition": "brethren"
+  },
+  "commentary:hodge": {
+   "tradition": "c18-19",
+   "when": "1835–1857"
+  },
+  "commentary:hodge-2-corinthians": {
+   "tradition": "c18-19",
+   "when": "1859"
+  },
+  "commentary:hole": {
+   "tradition": "brethren"
+  },
+  "commentary:ironside": {
+   "tradition": "brethren"
+  },
+  "commentary:ivp": {
+   "tradition": "modern"
+  },
+  "commentary:jamieson-fausset-brown": {
+   "tradition": "c18-19",
+   "when": "1871"
+  },
+  "commentary:john-calvin": {
+   "tradition": "reformation",
+   "when": "1540–1564"
+  },
+  "commentary:john-gill": {
+   "tradition": "c18-19",
+   "when": "1746–1763"
+  },
+  "commentary:keil-delitzsch": {
+   "tradition": "c18-19"
+  },
+  "commentary:kelly": {
+   "tradition": "brethren"
+  },
+  "commentary:kingcomments": {
+   "tradition": "brethren"
+  },
+  "commentary:kretzmann": {
+   "tradition": "modern"
+  },
+  "commentary:lange": {
+   "tradition": "c18-19"
+  },
+  "commentary:lasb": {
+   "tradition": "modern",
+   "when": "2019"
+  },
+  "commentary:leighton-1-peter": {
+   "tradition": "puritans",
+   "when": "1693"
+  },
+  "commentary:lightfoot-paul": {
+   "tradition": "c18-19",
+   "when": "1865–1875"
+  },
+  "commentary:lightfoot-talmud": {
+   "tradition": "puritans"
+  },
+  "commentary:luther": {
+   "tradition": "reformation",
+   "when": "1517–1546"
+  },
+  "commentary:macarthur": {
+   "tradition": "modern",
+   "when": "2010"
+  },
+  "commentary:macdonald-ot-digest": {
+   "tradition": "brethren",
+   "when": "1981"
+  },
+  "commentary:mackintosh": {
+   "tradition": "brethren"
+  },
+  "commentary:maclaren": {
+   "tradition": "c18-19"
+  },
+  "commentary:matthew-henry": {
+   "tradition": "puritans"
+  },
+  "commentary:meyer": {
+   "tradition": "c18-19"
+  },
+  "commentary:morgan": {
+   "tradition": "modern"
+  },
+  "commentary:numerical-bible": {
+   "tradition": "brethren"
+  },
+  "commentary:owen-hebrews": {
+   "tradition": "puritans",
+   "when": "1668–1684"
+  },
+  "commentary:peoples-nt": {
+   "tradition": "c18-19"
+  },
+  "commentary:pink": {
+   "tradition": "modern"
+  },
+  "commentary:plumer-psalms": {
+   "tradition": "c18-19",
+   "when": "1867"
+  },
+  "commentary:poole": {
+   "tradition": "puritans",
+   "when": "1683–1685"
+  },
+  "commentary:pulpit": {
+   "tradition": "c18-19"
+  },
+  "commentary:quest": {
+   "tradition": "modern",
+   "when": "2011"
+  },
+  "commentary:rhb": {
+   "tradition": "modern",
+   "when": "2014"
+  },
+  "commentary:robertson": {
+   "tradition": "modern",
+   "when": "1930–1933"
+  },
+  "commentary:rossier": {
+   "tradition": "brethren",
+   "when": "1880s–1920s"
+  },
+  "commentary:ryle": {
+   "tradition": "c18-19"
+  },
+  "commentary:ryle-notes": {
+   "tradition": "c18-19"
+  },
+  "commentary:scofield": {
+   "tradition": "brethren",
+   "when": "1917"
+  },
+  "commentary:sil-translators-notes": {
+   "tradition": "modern",
+   "when": "2024"
+  },
+  "commentary:simeon": {
+   "tradition": "c18-19"
+  },
+  "commentary:tgc": {
+   "tradition": "modern",
+   "when": "2019–2023"
+  },
+  "commentary:translation-notes": {
+   "tradition": "modern"
+  },
+  "commentary:translation-questions": {
+   "tradition": "modern"
+  },
+  "commentary:trapp": {
+   "tradition": "puritans"
+  },
+  "commentary:treasury-of-david": {
+   "tradition": "c18-19",
+   "when": "1869–1885"
+  },
+  "commentary:tyndale": {
+   "tradition": "modern"
+  },
+  "commentary:utley": {
+   "tradition": "modern"
+  },
+  "commentary:utley-revelation-1996": {
+   "tradition": "modern",
+   "when": "1996"
+  },
+  "commentary:vincent": {
+   "tradition": "c18-19"
+  },
+  "commentary:wesley": {
+   "tradition": "c18-19"
+  },
+  "creed:1695_baptist_catechism": {
+   "tradition": "puritans",
+   "when": "1695"
+  },
+  "creed:abstract_of_principles": {
+   "tradition": "c18-19",
+   "when": "1858"
+  },
+  "creed:apostles_creed": {
+   "tradition": "fathers",
+   "when": "710"
+  },
+  "creed:athanasian_creed": {
+   "tradition": "fathers",
+   "when": "800"
+  },
+  "creed:belgic_confession_of_faith": {
+   "tradition": "reformation",
+   "when": "1561"
+  },
+  "creed:canons_of_dort": {
+   "tradition": "reformation",
+   "when": "1619"
+  },
+  "creed:catechism_for_young_children": {
+   "tradition": "c18-19",
+   "when": "1840"
+  },
+  "creed:chalcedonian_definition": {
+   "tradition": "fathers",
+   "when": "451"
+  },
+  "creed:consensus_tigurinus": {
+   "tradition": "reformation",
+   "when": "1549"
+  },
+  "creed:council_of_orange": {
+   "tradition": "fathers",
+   "when": "529"
+  },
+  "creed:exposition_of_the_assemblies_catechism": {
+   "tradition": "puritans",
+   "when": "1688"
+  },
+  "creed:first_confession_of_basel": {
+   "tradition": "reformation",
+   "when": "1534"
+  },
+  "creed:first_helvetic_confession": {
+   "tradition": "reformation",
+   "when": "1536"
+  },
+  "creed:french_confession_of_faith": {
+   "tradition": "reformation",
+   "when": "1559"
+  },
+  "creed:gregorys_declaration_of_faith": {
+   "tradition": "fathers",
+   "when": "265"
+  },
+  "creed:heidelberg_catechism": {
+   "tradition": "reformation",
+   "when": "1563"
+  },
+  "creed:ignatius_creed": {
+   "tradition": "fathers",
+   "when": "110"
+  },
+  "creed:irenaeus_rule_of_faith": {
+   "tradition": "fathers",
+   "when": "180"
+  },
+  "creed:keachs_catechism": {
+   "tradition": "puritans"
+  },
+  "creed:london_baptist_1689": {
+   "tradition": "puritans",
+   "when": "1677"
+  },
+  "creed:matthew_henrys_scripture_catechism": {
+   "tradition": "puritans",
+   "when": "1703"
+  },
+  "creed:nicene_creed": {
+   "tradition": "fathers",
+   "when": "381"
+  },
+  "creed:puritan_catechism": {
+   "tradition": "c18-19",
+   "when": "1855"
+  },
+  "creed:scots_confession": {
+   "tradition": "reformation",
+   "when": "1560"
+  },
+  "creed:second_helvetic_confession": {
+   "tradition": "reformation",
+   "when": "1562"
+  },
+  "creed:shorter_catechism_explained": {
+   "tradition": "c18-19",
+   "when": "1765"
+  },
+  "creed:ten_theses_of_berne": {
+   "tradition": "reformation",
+   "when": "1528"
+  },
+  "creed:tertullians_rule_of_faith": {
+   "tradition": "fathers",
+   "when": "c. 200"
+  },
+  "creed:tetrapolitan_confession": {
+   "tradition": "reformation",
+   "when": "1530"
+  },
+  "creed:westminster_confession_of_faith": {
+   "tradition": "puritans",
+   "when": "1647"
+  },
+  "creed:westminster_larger_catechism": {
+   "tradition": "puritans",
+   "when": "1647"
+  },
+  "creed:westminster_shorter_catechism": {
+   "tradition": "puritans",
+   "when": "1647"
+  },
+  "creed:zwinglis_67_articles": {
+   "tradition": "reformation",
+   "when": "1523"
+  },
+  "creed:zwinglis_fidei_ratio": {
+   "tradition": "reformation",
+   "when": "1530"
+  },
+  "facsimile:gesenius-kautzsch-cowley": {
+   "tradition": "c18-19",
+   "when": "1910"
+  },
+  "facsimile:moulton-milligan": {
+   "tradition": "modern",
+   "when": "1914–1929"
+  },
+  "facsimile:strong-theology-1": {
+   "tradition": "c18-19",
+   "when": "1907"
+  },
+  "facsimile:strong-theology-2": {
+   "tradition": "c18-19",
+   "when": "1907"
+  },
+  "facsimile:strong-theology-3": {
+   "tradition": "c18-19",
+   "when": "1909"
+  },
+  "facsimile:trench-synonyms": {
+   "tradition": "c18-19",
+   "when": "1857"
+  },
+  "sermons:spurgeon": {
+   "tradition": "c18-19",
+   "when": "1855–1917"
+  },
+  "source:ASV": {
+   "tradition": "modern",
+   "when": "1901"
+  },
+  "source:BSB": {
+   "tradition": "modern"
+  },
+  "source:Darby": {
+   "tradition": "brethren"
+  },
+  "source:ESV": {
+   "tradition": "modern",
+   "when": "2007"
+  },
+  "source:Geneva": {
+   "tradition": "reformation",
+   "when": "1599"
+  },
+  "source:JPS": {
+   "tradition": "modern",
+   "when": "1917"
+  },
+  "source:LSV": {
+   "tradition": "modern"
+  },
+  "source:LT": {
+   "tradition": "modern"
+  },
+  "source:LXX": {
+   "tradition": "c18-19",
+   "when": "1844"
+  },
+  "source:NIV": {
+   "tradition": "modern",
+   "when": "2011"
+  },
+  "source:OEB": {
+   "tradition": "modern",
+   "when": "2025"
+  },
+  "source:Rotherham": {
+   "tradition": "c18-19",
+   "when": "1902"
+  },
+  "source:SBLGNT": {
+   "tradition": "modern",
+   "when": "2010"
+  },
+  "source:SR": {
+   "tradition": "modern",
+   "when": "2022"
+  },
+  "source:ST": {
+   "tradition": "modern"
+  },
+  "source:Vulgate": {
+   "tradition": "fathers"
+  },
+  "source:WEB": {
+   "tradition": "modern"
+  },
+  "source:YLT": {
+   "tradition": "c18-19",
+   "when": "1862"
+  },
+  "source:abs-maps": {
+   "tradition": "c18-19",
+   "when": "1888"
+  },
+  "source:ats": {
+   "tradition": "c18-19",
+   "when": "1859"
+  },
+  "source:bdb": {
+   "tradition": "modern",
+   "when": "1906"
+  },
+  "source:blake-job": {
+   "tradition": "c18-19",
+   "when": "1826"
+  },
+  "source:daily-light": {
+   "tradition": "c18-19"
+  },
+  "source:dodson": {
+   "tradition": "modern"
+  },
+  "source:dore": {
+   "tradition": "c18-19",
+   "when": "1866"
+  },
+  "source:easton": {
+   "tradition": "c18-19",
+   "when": "1897"
+  },
+  "source:faiths-checkbook": {
+   "tradition": "c18-19",
+   "when": "1888"
+  },
+  "source:fathers": {
+   "tradition": "fathers"
+  },
+  "source:garland-topics": {
+   "tradition": "modern"
+  },
+  "source:hitchcock": {
+   "tradition": "c18-19",
+   "when": "1869"
+  },
+  "source:isbe": {
+   "tradition": "modern",
+   "when": "1915"
+  },
+  "source:ivp-articles": {
+   "tradition": "modern"
+  },
+  "source:ivp-glossary": {
+   "tradition": "modern"
+  },
+  "source:ivp-maps": {
+   "tradition": "modern"
+  },
+  "source:koechlin": {
+   "tradition": "brethren"
+  },
+  "source:lasb-articles": {
+   "tradition": "modern"
+  },
+  "source:lasb-charts": {
+   "tradition": "modern"
+  },
+  "source:lasb-maps": {
+   "tradition": "modern"
+  },
+  "source:lasb-profiles": {
+   "tradition": "modern"
+  },
+  "source:little-flock-1881": {
+   "tradition": "brethren",
+   "when": "1881"
+  },
+  "source:lsj": {
+   "tradition": "modern"
+  },
+  "source:macarthur-articles": {
+   "tradition": "modern"
+  },
+  "source:macarthur-charts": {
+   "tradition": "modern"
+  },
+  "source:macarthur-doctrines": {
+   "tradition": "modern"
+  },
+  "source:macarthur-maps": {
+   "tradition": "modern"
+  },
+  "source:manser": {
+   "tradition": "modern",
+   "when": "1999"
+  },
+  "source:mcheyne": {
+   "tradition": "c18-19",
+   "when": "1842"
+  },
+  "source:middle-liddell": {
+   "tradition": "c18-19",
+   "when": "1889"
+  },
+  "source:morrish": {
+   "tradition": "brethren",
+   "when": "1889"
+  },
+  "source:nave": {
+   "tradition": "c18-19",
+   "when": "1896"
+  },
+  "source:openbible": {
+   "tradition": "modern"
+  },
+  "source:parallels": {
+   "tradition": "modern"
+  },
+  "source:quest-articles": {
+   "tradition": "modern"
+  },
+  "source:quest-maps": {
+   "tradition": "modern"
+  },
+  "source:rhb-articles": {
+   "tradition": "modern"
+  },
+  "source:rhb-helps": {
+   "tradition": "modern"
+  },
+  "source:robertson-harmony": {
+   "tradition": "modern",
+   "when": "1922"
+  },
+  "source:scottish-paraphrases": {
+   "tradition": "c18-19",
+   "when": "1781"
+  },
+  "source:scottish-psalter": {
+   "tradition": "puritans",
+   "when": "1650"
+  },
+  "source:smith": {
+   "tradition": "c18-19",
+   "when": "1863"
+  },
+  "source:smith-atlas": {
+   "tradition": "modern",
+   "when": "1915"
+  },
+  "source:spurgeon": {
+   "tradition": "c18-19"
+  },
+  "source:thompson": {
+   "tradition": "modern",
+   "when": "1908"
+  },
+  "source:torrey": {
+   "tradition": "c18-19"
+  },
+  "source:translation-academy": {
+   "tradition": "modern"
+  },
+  "source:translation-words": {
+   "tradition": "modern"
+  },
+  "source:tyndale-dictionary": {
+   "tradition": "modern"
+  },
+  "source:tyndale-profiles": {
+   "tradition": "modern"
+  },
+  "source:tyndale-themes": {
+   "tradition": "modern"
+  },
+  "source:uag": {
+   "tradition": "modern"
+  },
+  "source:ubs-G": {
+   "tradition": "modern"
+  },
+  "source:ubs-H": {
+   "tradition": "modern"
+  },
+  "source:ubs-fauna": {
+   "tradition": "modern"
+  },
+  "source:ubs-flora": {
+   "tradition": "modern"
+  },
+  "source:ubs-images": {
+   "tradition": "modern"
+  },
+  "source:ubs-realia": {
+   "tradition": "modern"
+  },
+  "source:ubs-routes": {
+   "tradition": "modern"
+  },
+  "source:ugg": {
+   "tradition": "modern"
+  },
+  "source:uhg": {
+   "tradition": "modern"
+  },
+  "source:utley-topics": {
+   "tradition": "modern"
+  },
+  "source:vine": {
+   "tradition": "brethren"
+  },
+  "vault:A Gospel Primer (Vincent)": {
+   "tradition": "modern"
+  },
+  "vault:Answers to Prayer (Muller)": {
+   "tradition": "brethren"
+  },
+  "vault:Christ Loved the Church (MacDonald)": {
+   "tradition": "brethren"
+  },
+  "vault:Desiring God": {
+   "tradition": "modern",
+   "when": "2016–2026"
+  },
+  "vault:Desiring God (Piper)": {
+   "tradition": "modern"
+  },
+  "vault:Every Good Endeavour (Keller)": {
+   "tradition": "modern"
+  },
+  "vault:God's Wisdom for Navigating Life (Keller)": {
+   "tradition": "modern"
+  },
+  "vault:Gospel in Life": {
+   "tradition": "modern",
+   "when": "2015–2026"
+  },
+  "vault:Example Bible Chapel": {
+   "tradition": "modern",
+   "when": "2008–2026"
+  },
+  "vault:How People Change (Lane & Tripp)": {
+   "tradition": "modern"
+  },
+  "vault:Leaf by Niggle (Tolkien)": {
+   "tradition": "modern"
+  },
+  "vault:Mere Christianity (Lewis)": {
+   "tradition": "modern"
+  },
+  "vault:Prayer (Keller)": {
+   "tradition": "modern"
+  },
+  "vault:The Four Loves (Lewis)": {
+   "tradition": "modern"
+  },
+  "vault:The Meaning of Marriage (Keller)": {
+   "tradition": "modern"
+  },
+  "vault:The Songs of Jesus (Keller)": {
+   "tradition": "modern"
+  },
+  "vault:True Discipleship (MacDonald)": {
+   "tradition": "brethren"
+  }
+ }
+}

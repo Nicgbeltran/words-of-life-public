@@ -1,0 +1,466 @@
+{
+ "books": [
+  [
+   "Genesis",
+   50
+  ],
+  [
+   "Exodus",
+   40
+  ],
+  [
+   "Leviticus",
+   27
+  ],
+  [
+   "Numbers",
+   36
+  ],
+  [
+   "Deuteronomy",
+   34
+  ],
+  [
+   "Joshua",
+   24
+  ],
+  [
+   "Judges",
+   21
+  ],
+  [
+   "Ruth",
+   4
+  ],
+  [
+   "1 Samuel",
+   31
+  ],
+  [
+   "2 Samuel",
+   24
+  ],
+  [
+   "1 Kings",
+   22
+  ],
+  [
+   "2 Kings",
+   25
+  ],
+  [
+   "1 Chronicles",
+   29
+  ],
+  [
+   "2 Chronicles",
+   36
+  ],
+  [
+   "Ezra",
+   10
+  ],
+  [
+   "Nehemiah",
+   13
+  ],
+  [
+   "Esther",
+   10
+  ],
+  [
+   "Job",
+   42
+  ],
+  [
+   "Psalms",
+   150
+  ],
+  [
+   "Proverbs",
+   31
+  ],
+  [
+   "Ecclesiastes",
+   12
+  ],
+  [
+   "Song of Solomon",
+   8
+  ],
+  [
+   "Isaiah",
+   66
+  ],
+  [
+   "Jeremiah",
+   52
+  ],
+  [
+   "Lamentations",
+   5
+  ],
+  [
+   "Ezekiel",
+   48
+  ],
+  [
+   "Daniel",
+   12
+  ],
+  [
+   "Hosea",
+   14
+  ],
+  [
+   "Joel",
+   3
+  ],
+  [
+   "Amos",
+   9
+  ],
+  [
+   "Obadiah",
+   1
+  ],
+  [
+   "Jonah",
+   4
+  ],
+  [
+   "Micah",
+   7
+  ],
+  [
+   "Nahum",
+   3
+  ],
+  [
+   "Habakkuk",
+   3
+  ],
+  [
+   "Zephaniah",
+   3
+  ],
+  [
+   "Haggai",
+   2
+  ],
+  [
+   "Zechariah",
+   14
+  ],
+  [
+   "Malachi",
+   4
+  ],
+  [
+   "Matthew",
+   28
+  ],
+  [
+   "Mark",
+   16
+  ],
+  [
+   "Luke",
+   24
+  ],
+  [
+   "John",
+   21
+  ],
+  [
+   "Acts",
+   28
+  ],
+  [
+   "Romans",
+   16
+  ],
+  [
+   "1 Corinthians",
+   16
+  ],
+  [
+   "2 Corinthians",
+   13
+  ],
+  [
+   "Galatians",
+   6
+  ],
+  [
+   "Ephesians",
+   6
+  ],
+  [
+   "Philippians",
+   4
+  ],
+  [
+   "Colossians",
+   4
+  ],
+  [
+   "1 Thessalonians",
+   5
+  ],
+  [
+   "2 Thessalonians",
+   3
+  ],
+  [
+   "1 Timothy",
+   6
+  ],
+  [
+   "2 Timothy",
+   4
+  ],
+  [
+   "Titus",
+   3
+  ],
+  [
+   "Philemon",
+   1
+  ],
+  [
+   "Hebrews",
+   13
+  ],
+  [
+   "James",
+   5
+  ],
+  [
+   "1 Peter",
+   5
+  ],
+  [
+   "2 Peter",
+   3
+  ],
+  [
+   "1 John",
+   5
+  ],
+  [
+   "2 John",
+   1
+  ],
+  [
+   "3 John",
+   1
+  ],
+  [
+   "Jude",
+   1
+  ],
+  [
+   "Revelation",
+   22
+  ]
+ ],
+ "cases": [
+  [
+   "Rom 8:1–4",
+   "Romans 8:1–4"
+  ],
+  [
+   "Rom 8:1-4",
+   "Romans 8:1–4"
+  ],
+  [
+   "Rom 8:1—4",
+   "Romans 8:1–4"
+  ],
+  [
+   "rom. 8:1 - 4",
+   "Romans 8:1–4"
+  ],
+  [
+   "Romans 8:1 to 4",
+   "Romans 8:1–4"
+  ],
+  [
+   "ROM8:1-4",
+   "Romans 8:1–4"
+  ],
+  [
+   "Rom 8.1-4",
+   "Romans 8:1–4"
+  ],
+  [
+   "Romans 8:1 through 4",
+   "Romans 8:1–4"
+  ],
+  [
+   "John 3:16",
+   "John 3:16"
+  ],
+  [
+   "Jn 3",
+   "John 3"
+  ],
+  [
+   "1 John 2",
+   "1 John 2"
+  ],
+  [
+   "1jn 2:3",
+   "1 John 2:3"
+  ],
+  [
+   "I John 2:3",
+   "1 John 2:3"
+  ],
+  [
+   "First John 4:8",
+   "1 John 4:8"
+  ],
+  [
+   "2 Cor 5:17",
+   "2 Corinthians 5:17"
+  ],
+  [
+   "Ps 23",
+   "Psalms 23"
+  ],
+  [
+   "Psalm 119:105",
+   "Psalms 119:105"
+  ],
+  [
+   "Song 2:4",
+   "Song of Solomon 2:4"
+  ],
+  [
+   "Song of Solomon 2",
+   "Song of Solomon 2"
+  ],
+  [
+   "Phil 4:13",
+   "Philippians 4:13"
+  ],
+  [
+   "Phlm 6",
+   "Philemon 1:6"
+  ],
+  [
+   "Judg 6",
+   "Judges 6"
+  ],
+  [
+   "Is 53:5",
+   "Isaiah 53:5"
+  ],
+  [
+   "Roma 12",
+   "Romans 12"
+  ],
+  [
+   "Rom 8:28 – 8:30",
+   "Romans 8:28–30"
+  ],
+  [
+   "Jude 3",
+   "Jude 1:3"
+  ],
+  [
+   "Jude 3-5",
+   "Jude 1:3–5"
+  ],
+  [
+   "Jude 1",
+   "Jude 1"
+  ],
+  [
+   "3 John 4",
+   "3 John 1:4"
+  ],
+  [
+   "Obad 1:15",
+   "Obadiah 1:15"
+  ],
+  [
+   "Rom 8:38–9:2",
+   "Romans 8:38–9:2"
+  ],
+  [
+   "Rom 8-9",
+   "Romans 8–9"
+  ],
+  [
+   "Romans",
+   "Romans 1"
+  ],
+  [
+   "Song of Solomon",
+   "Song of Solomon 1"
+  ],
+  [
+   "song",
+   null
+  ],
+  [
+   "is",
+   null
+  ],
+  [
+   "am",
+   null
+  ],
+  [
+   "grace",
+   null
+  ],
+  [
+   "jo",
+   null
+  ],
+  [
+   "love one another",
+   null
+  ],
+  [
+   "mat",
+   null
+  ],
+  [
+   "act",
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   "Rom 17",
+   {
+    "error": "Romans has 16 chapters."
+   }
+  ],
+  [
+   "Rom 8:4-1",
+   {
+    "error": "The range ends before it starts."
+   }
+  ],
+  [
+   "Jude 2:1",
+   {
+    "error": "Jude has 1 chapter."
+   }
+  ],
+  [
+   "Rom 8:0",
+   {
+    "error": "Verse numbers start at 1."
+   }
+  ]
+ ]
+}

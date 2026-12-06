@@ -1,0 +1,1153 @@
+{
+ "about": "Hints for the Library's cover images (server/cover_images.py, lane library-covers). Metadata only, never a picture. Per work id: isbn (one or a list), title and author (what to search with instead of the work's own), url (a picture to take as it is), archive (an archive.org identifier: its title page), same (show another work's cover image: one for a set or series) or none (keep the drawn label on purpose, with why). Nothing from his vault is searched by its own title: a vault work or a source of his vault's sermons gets a cover image only through a hint here.",
+ "works": {
+  "book:piper-passion-jesus-christ": {
+   "olcover": 6549854,
+   "why": "the PDF's first page is its title page; Open Library's cover of the 2004 Crossway edition (ISBN 1581346085)"
+  },
+  "source:macarthur-articles": {
+   "same": "commentary:macarthur"
+  },
+  "source:macarthur-charts": {
+   "same": "commentary:macarthur"
+  },
+  "source:macarthur-maps": {
+   "same": "commentary:macarthur"
+  },
+  "source:macarthur-doctrines": {
+   "same": "commentary:macarthur"
+  },
+  "source:lasb-profiles": {
+   "same": "commentary:lasb"
+  },
+  "source:lasb-charts": {
+   "same": "commentary:lasb"
+  },
+  "source:lasb-articles": {
+   "same": "commentary:lasb"
+  },
+  "source:lasb-maps": {
+   "same": "commentary:lasb"
+  },
+  "source:ivp-articles": {
+   "same": "commentary:ivp"
+  },
+  "source:ivp-glossary": {
+   "same": "commentary:ivp"
+  },
+  "source:ivp-maps": {
+   "same": "commentary:ivp"
+  },
+  "source:quest-articles": {
+   "same": "commentary:quest"
+  },
+  "source:quest-maps": {
+   "same": "commentary:quest"
+  },
+  "source:rhb-articles": {
+   "same": "commentary:rhb"
+  },
+  "source:rhb-helps": {
+   "same": "commentary:rhb"
+  },
+  "source:tyndale-profiles": {
+   "same": "commentary:tyndale"
+  },
+  "source:tyndale-themes": {
+   "same": "commentary:tyndale"
+  },
+  "source:keller-romans-appendices": {
+   "same": "commentary:keller-romans"
+  },
+  "source:utley-topics": {
+   "same": "commentary:utley"
+  },
+  "commentary:utley-revelation-1996": {
+   "same": "commentary:utley"
+  },
+  "source:garland-topics": {
+   "same": "commentary:garland"
+  },
+  "commentary:ryle-notes": {
+   "same": "commentary:ryle"
+  },
+  "commentary:abbott": {
+   "title": "The Illustrated New Testament",
+   "author": "Abbott"
+  },
+  "commentary:alford": {
+   "title": "The Greek Testament",
+   "author": "Henry Alford"
+  },
+  "commentary:augustine": {
+   "title": "Expositions on the Book of Psalms",
+   "author": "Augustine"
+  },
+  "commentary:barnes": {
+   "title": "Barnes' Notes on the New Testament",
+   "author": "Albert Barnes"
+  },
+  "commentary:beale-carson": {
+   "same": "book:beale-carson-nt-use-of-ot"
+  },
+  "commentary:benson": {
+   "title": "Commentary of the Old and New Testaments",
+   "author": "Joseph Benson"
+  },
+  "commentary:bonar-leviticus": {
+   "title": "A Commentary on the Book of Leviticus",
+   "author": "Andrew Bonar"
+  },
+  "commentary:bridges-ecclesiastes": {
+   "title": "An Exposition of the Book of Ecclesiastes",
+   "author": "Charles Bridges"
+  },
+  "commentary:bridges-psalm-119": {
+   "title": "Psalm 119",
+   "author": "Charles Bridges"
+  },
+  "commentary:burkitt": {
+   "title": "Expository Notes with Practical Observations on the New Testament",
+   "author": "William Burkitt"
+  },
+  "commentary:cambridge-greek": {
+   "title": "Cambridge Greek Testament for Schools and Colleges",
+   "author": ""
+  },
+  "commentary:darby": {
+   "title": "Synopsis of the Books of the Bible",
+   "author": "J. N. Darby"
+  },
+  "commentary:dennett": {
+   "title": "Typical Teachings of Exodus",
+   "author": "Edward Dennett"
+  },
+  "commentary:eadie": {
+   "title": "A Commentary on the Greek Text of the Epistle of Paul to the Ephesians",
+   "author": "John Eadie"
+  },
+  "commentary:ellicott": {
+   "title": "Ellicott's Commentary on the Whole Bible",
+   "author": "Charles John Ellicott"
+  },
+  "commentary:fairbairn-ezekiel": {
+   "title": "An Exposition of Ezekiel",
+   "author": "Patrick Fairbairn"
+  },
+  "commentary:fourfold-gospel": {
+   "title": "The Fourfold Gospel",
+   "author": "J. W. McGarvey"
+  },
+  "commentary:gaebelein": {
+   "title": "The Annotated Bible",
+   "author": "A. C. Gaebelein"
+  },
+  "commentary:garland": {
+   "title": "A Testimony of Jesus Christ",
+   "author": "Tony Garland"
+  },
+  "commentary:geneva-notes": {
+   "same": "source:Geneva"
+  },
+  "commentary:godet": {
+   "title": "Commentary on the Gospel of Luke",
+   "author": "Frédéric Godet"
+  },
+  "commentary:hodge": {
+   "title": "Commentary on the Epistle to the Romans",
+   "author": "Charles Hodge"
+  },
+  "commentary:hodge-2-corinthians": {
+   "olcover": 1835270
+  },
+  "commentary:ironside": {
+   "title": "Lectures on the Book of Revelation",
+   "author": "H. A. Ironside"
+  },
+  "commentary:john-gill": {
+   "olcover": 12085179,
+   "why": "Gill’s Exposition, an 18th-century volume (Gale’s scan)"
+  },
+  "commentary:kretzmann": {
+   "title": "Popular Commentary of the Bible",
+   "author": "Paul E. Kretzmann"
+  },
+  "commentary:lange": {
+   "title": "A Commentary on the Holy Scriptures",
+   "author": "John Peter Lange"
+  },
+  "commentary:leighton-1-peter": {
+   "title": "Commentary on First Peter",
+   "author": "Robert Leighton"
+  },
+  "commentary:lightfoot-paul": {
+   "title": "Saint Paul's Epistle to the Galatians",
+   "author": "J. B. Lightfoot"
+  },
+  "commentary:lightfoot-talmud": {
+   "title": "A Commentary on the New Testament from the Talmud and Hebraica",
+   "author": "John Lightfoot"
+  },
+  "commentary:luther": {
+   "title": "Commentary on the Epistle to the Galatians",
+   "author": "Martin Luther"
+  },
+  "commentary:macarthur": {
+   "title": "The MacArthur Study Bible",
+   "author": "John MacArthur"
+  },
+  "commentary:macdonald-ot-digest": {
+   "title": "Believer's Bible Commentary",
+   "author": "William MacDonald"
+  },
+  "commentary:mackintosh": {
+   "title": "Notes on the Pentateuch",
+   "author": "C. H. Mackintosh"
+  },
+  "commentary:maclaren": {
+   "title": "Expositions of Holy Scripture",
+   "author": "Alexander Maclaren"
+  },
+  "commentary:meyer": {
+   "title": "Critical and Exegetical Commentary on the New Testament",
+   "author": "Heinrich August Wilhelm Meyer"
+  },
+  "commentary:morgan": {
+   "title": "An Exposition of the Whole Bible",
+   "author": "G. Campbell Morgan"
+  },
+  "commentary:numerical-bible": {
+   "title": "The Numerical Bible",
+   "author": "F. W. Grant"
+  },
+  "commentary:owen-hebrews": {
+   "title": "An Exposition of the Epistle to the Hebrews",
+   "author": "John Owen"
+  },
+  "commentary:peoples-nt": {
+   "title": "The People's New Testament",
+   "author": "B. W. Johnson"
+  },
+  "commentary:pink": {
+   "title": "An Exposition of Hebrews",
+   "author": "A. W. Pink"
+  },
+  "commentary:plumer-psalms": {
+   "title": "Studies in the Book of Psalms",
+   "author": "William S. Plumer"
+  },
+  "commentary:poole": {
+   "title": "A Commentary on the Holy Bible",
+   "author": "Matthew Poole"
+  },
+  "commentary:quest": {
+   "title": "Quest Study Bible",
+   "author": ""
+  },
+  "commentary:rhb": {
+   "title": "Reformation Heritage KJV Study Bible",
+   "author": "Joel R. Beeke"
+  },
+  "commentary:robertson": {
+   "title": "Word Pictures in the New Testament",
+   "author": "A. T. Robertson"
+  },
+  "commentary:ryle": {
+   "title": "Expository Thoughts on the Gospels",
+   "author": "J. C. Ryle"
+  },
+  "commentary:scofield": {
+   "title": "The Scofield Reference Bible",
+   "author": "C. I. Scofield"
+  },
+  "commentary:simeon": {
+   "title": "Horae Homileticae",
+   "author": "Charles Simeon"
+  },
+  "commentary:trapp": {
+   "title": "A Commentary on the Old and New Testaments",
+   "author": "John Trapp"
+  },
+  "commentary:tyndale": {
+   "title": "NLT Study Bible",
+   "author": ""
+  },
+  "commentary:utley": {
+   "title": "You Can Understand the Bible",
+   "author": "Bob Utley"
+  },
+  "commentary:wesley": {
+   "title": "Explanatory Notes upon the New Testament",
+   "author": "John Wesley"
+  },
+  "commentary:keller-romans": {
+   "pdf": "Personal/keller-romans-1-7.pdf",
+   "title": "Romans 1-7 For You",
+   "author": "Timothy Keller"
+  },
+  "source:DRA": {
+   "title": "Douay-Rheims Bible",
+   "author": ""
+  },
+  "source:LXX": {
+   "title": "The Septuagint with Apocrypha",
+   "author": "Lancelot Brenton"
+  },
+  "source:LXXG": {
+   "same": "source:LXX"
+  },
+  "source:LXXU": {
+   "same": "source:LXX"
+  },
+  "source:Onkelos": {
+   "title": "The Targums of Onkelos and Jonathan Ben Uzziel on the Pentateuch",
+   "author": "J. W. Etheridge"
+  },
+  "source:Rotherham": {
+   "title": "The Emphasized Bible",
+   "author": "Joseph Bryant Rotherham"
+  },
+  "source:Vulgate": {
+   "title": "Biblia Sacra Vulgata",
+   "author": ""
+  },
+  "source:bsb-tables": {
+   "same": "source:BSB"
+  },
+  "source:ats": {
+   "title": "A Dictionary of the Holy Bible",
+   "author": "American Tract Society"
+  },
+  "source:dore": {
+   "title": "The Doré Bible Illustrations",
+   "author": "Gustave Doré"
+  },
+  "source:manser": {
+   "title": "Dictionary of Bible Themes",
+   "author": "Martin H. Manser"
+  },
+  "source:morrish": {
+   "title": "A New and Concise Bible Dictionary",
+   "author": "George Morrish"
+  },
+  "source:thompson": {
+   "title": "The Thompson Chain-Reference Bible",
+   "author": "Frank Charles Thompson"
+  },
+  "source:torrey": {
+   "title": "The New Topical Text Book",
+   "author": "R. A. Torrey"
+  },
+  "source:ubs-fauna": {
+   "title": "Fauna and Flora of the Bible",
+   "author": ""
+  },
+  "source:ubs-flora": {
+   "same": "source:ubs-fauna"
+  },
+  "book:early-church-fathers": {
+   "title": "The Ante-Nicene Fathers",
+   "author": ""
+  },
+  "book:perseverance": {
+   "title": "The Doctrine of the Saints' Perseverance Explained and Confirmed",
+   "author": "John Owen"
+  },
+  "book:psalm-130": {
+   "title": "Psalm 130",
+   "author": "John Owen"
+  },
+  "source:translation-words": {
+   "url": "https://i0.wp.com/unfoldingword.org/wp-content/uploads/2024/05/cropped-favicon.png?fit=512%2C512&ssl=1",
+   "why": "unfoldingWord's open texts have no printed edition: its mark"
+  },
+  "source:LT": {
+   "same": "source:translation-words"
+  },
+  "source:ST": {
+   "same": "source:translation-words"
+  },
+  "commentary:translation-notes": {
+   "same": "source:translation-words"
+  },
+  "commentary:translation-questions": {
+   "same": "source:translation-words"
+  },
+  "source:translation-academy": {
+   "same": "source:translation-words"
+  },
+  "source:uhg": {
+   "same": "source:translation-words"
+  },
+  "source:uag": {
+   "same": "source:translation-words"
+  },
+  "source:ugg": {
+   "same": "source:translation-words"
+  },
+  "source:ubs-realia": {
+   "commons": "File:United Bible Societies Logo.svg",
+   "why": "UBS's open datasets have no printed edition: its logo"
+  },
+  "source:ubs-H": {
+   "same": "source:ubs-realia"
+  },
+  "source:ubs-images": {
+   "same": "source:ubs-realia"
+  },
+  "source:ubs-routes": {
+   "same": "source:ubs-realia"
+  },
+  "source:parallels": {
+   "same": "source:ubs-realia"
+  },
+  "commentary:sil-translators-notes": {
+   "commons": "File:SIL International logo (2014).svg",
+   "why": "an open dataset: its publisher’s logo"
+  },
+  "commentary:tgc": {
+   "url": "https://media.thegospelcoalition.org/wp-content/uploads/2021/10/20121733/TGCBC-Generic.jpg",
+   "why": "the commentary's own image on its site"
+  },
+  "commentary:kingcomments": {
+   "url": "https://www.kingcomments.com/media/favicons/favicon-192x192.png",
+   "why": "an online commentary: its mark"
+  },
+  "commentary:lasb": {
+   "olcover": 1166794,
+   "why": "the search found the Girls' edition; the NIV Life Application Study Bible"
+  },
+  "facsimile:moulton-milligan": {
+   "pdf": "Facsimiles/moulton-milligan.pdf",
+   "page": 3,
+   "why": "the scan's own title page"
+  },
+  "facsimile:trench-synonyms": {
+   "pdf": "Facsimiles/trench-synonyms-1857.pdf",
+   "page": 9,
+   "why": "the scan's own title page"
+  },
+  "facsimile:gesenius-kautzsch-cowley": {
+   "pdf": "Facsimiles/gesenius-kautzsch-cowley.pdf",
+   "page": 5,
+   "why": "the scan's own title page"
+  },
+  "facsimile:charles-pseudepigrapha": {
+   "pdf": "Facsimiles/charles-pseudepigrapha-2.pdf",
+   "page": 5,
+   "why": "the scan's own title page"
+  },
+  "facsimile:strong-theology-1": {
+   "image": "Facsimiles/strong-theology-1/0003=iii.png",
+   "why": "the scan's own title page"
+  },
+  "facsimile:strong-theology-2": {
+   "image": "Facsimiles/strong-theology-2/0003=iii.png",
+   "why": "the scan's own title page"
+  },
+  "facsimile:strong-theology-3": {
+   "image": "Facsimiles/strong-theology-3/0003=iii.png",
+   "why": "the scan's own title page"
+  },
+  "book:thirdmill-building-biblical-theology": {
+   "url": "https://thirdmill.org/img/2020/thirdmill_logo.svg",
+   "why": "Third Millennium's lesson manuscripts have no printed covers: its logo"
+  },
+  "book:thirdmill-building-systematic-theology": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-building-your-theology": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-church-history-sebts": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-father-abraham": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-he-gave-us-prophets": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-he-gave-us-scripture-foundations-of-interpretation": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-kingdom-and-covenant-in-the-new-testament": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-kingdom-covenants-and-canon-of-the-old-testament": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-making-biblical-decisions": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-pauls-prison-epistles": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-apostles-creed": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-biblical-doctrine-of-the-trinity": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-book-of-acts": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-book-of-hebrews": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-book-of-joshua": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-book-of-revelation": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-book-of-samuel": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-epistle-of-james": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-gospels": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-heart-of-pauls-theology": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-pentateuch": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-primeval-history": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-the-prophetic-wisdom-of-hosea": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-we-believe-in-god": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-we-believe-in-jesus": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-we-believe-in-the-holy-spirit": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-what-is-man": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:thirdmill-your-kingdom-come-the-doctrine-of-eschatology": {
+   "same": "book:thirdmill-building-biblical-theology"
+  },
+  "book:glory-of-christ": {
+   "olcover": 4774039,
+   "why": "the search found a Gaelic edition"
+  },
+  "book:gods-way-of-peace": {
+   "olcover": 11051285,
+   "why": "the search found the Gaelic edition"
+  },
+  "source:KJV": {
+   "olcover": 12194164,
+   "why": "the search found the Apocrypha alone"
+  },
+  "source:NIV": {
+   "olcover": 1879787,
+   "why": "the search found an audio edition"
+  },
+  "source:BSB": {
+   "none": "its only images are a logo four times as wide as tall and a blank spine"
+  },
+  "commentary:adam-clarke": {
+   "olcover": 13303505,
+   "why": "the search found a software box"
+  },
+  "commentary:alexander-acts": {
+   "olcover": 13908270,
+   "why": "the scan opened on a bookplate"
+  },
+  "commentary:bonar-psalms": {
+   "title": "Christ and His Church in the Book of Psalms",
+   "author": "Andrew A. Bonar"
+  },
+  "commentary:keil-delitzsch": {
+   "title": "Commentary on the Old Testament",
+   "author": "C. F. Keil"
+  },
+  "source:JPS": {
+   "title": "The Holy Scriptures According to the Masoretic Text",
+   "author": ""
+  },
+  "source:bdb": {
+   "title": "A Hebrew and English Lexicon of the Old Testament",
+   "author": "Francis Brown"
+  },
+  "source:middle-liddell": {
+   "title": "An Intermediate Greek-English Lexicon",
+   "author": "H. G. Liddell"
+  },
+  "source:natural-earth": {
+   "none": "an open map dataset with no printed edition, and its mark too wide for a cover"
+  },
+  "vault:A Gospel Primer (Vincent)": {
+   "title": "A Gospel Primer for Christians",
+   "author": "Milton Vincent",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:Answers to Prayer (Muller)": {
+   "title": "Answers to Prayer",
+   "author": "George Müller",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:Christ Loved the Church (MacDonald)": {
+   "title": "Christ Loved the Church",
+   "author": "William MacDonald",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:Desiring God (Piper)": {
+   "title": "Desiring God",
+   "author": "John Piper",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:Every Good Endeavour (Keller)": {
+   "title": "Every Good Endeavor",
+   "author": "Timothy Keller",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:God's Wisdom for Navigating Life (Keller)": {
+   "title": "God's Wisdom for Navigating Life",
+   "author": "Timothy Keller",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:How People Change (Lane & Tripp)": {
+   "title": "How People Change",
+   "author": "Paul David Tripp",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:Leaf by Niggle (Tolkien)": {
+   "olcover": 7001499,
+   "why": "Leaf by Niggle is printed in Tree and Leaf"
+  },
+  "vault:Prayer (Keller)": {
+   "title": "Prayer: Experiencing Awe and Intimacy with God",
+   "author": "Timothy Keller",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:The Four Loves (Lewis)": {
+   "title": "The Four Loves",
+   "author": "C. S. Lewis",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:The Meaning of Marriage (Keller)": {
+   "title": "The Meaning of Marriage",
+   "author": "Timothy Keller",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "vault:The Songs of Jesus (Keller)": {
+   "title": "The Songs of Jesus",
+   "author": "Timothy Keller",
+   "why": "his vault’s copy: searched only by its published title"
+  },
+  "from:Desiring God": {
+   "same": "vault:Desiring God (Piper)",
+   "why": "Piper's Desiring God sermons: his book of that name"
+  },
+  "from:Gospel in Life": {
+   "title": "Gospel in Life",
+   "author": "Timothy Keller",
+   "why": "Keller's Gospel in Life sermons: his study of that name"
+  },
+  "from:Example Bible Chapel": {
+   "none": "his own church: nothing about it is searched online; an image hint can take a picture he gives"
+  },
+  "from:Nils Glenn": {
+   "none": "a preacher he knows: nothing about him is searched online; an image hint can take a picture he gives"
+  },
+  "from:SermonIndex": {
+   "url": "https://sermonindex.net/images/og-image.png",
+   "why": "SermonIndex's own image"
+  },
+  "source:spurgeon": {
+   "title": "Morning and Evening",
+   "author": "C. H. Spurgeon"
+  },
+  "source:mcheyne": {
+   "title": "Daily Bread",
+   "author": "Robert Murray M'Cheyne"
+  },
+  "source:koechlin": {
+   "title": "Day by Day",
+   "author": "Jean Koechlin"
+  },
+  "source:little-flock-1881": {
+   "title": "Hymns for the Little Flock",
+   "author": ""
+  },
+  "book:edwards-sermons": {
+   "title": "Selected Sermons of Jonathan Edwards",
+   "author": "Jonathan Edwards"
+  },
+  "book:brooks-works-1-2": {
+   "title": "The Works of Thomas Brooks",
+   "author": "Thomas Brooks"
+  },
+  "book:goodwin-works-3-5": {
+   "title": "The Works of Thomas Goodwin",
+   "author": "Thomas Goodwin"
+  },
+  "book:groves-memoir": {
+   "title": "Memoir of the Late Anthony Norris Groves",
+   "author": "Harriet Groves"
+  },
+  "book:daily-communion-with-god": {
+   "title": "Directions for Daily Communion with God",
+   "author": "Matthew Henry"
+  },
+  "book:tgc-concise-theology": {
+   "commons": "File:TGC Actual Logo.png",
+   "why": "TGC's online essays: its logo"
+  },
+  "book:macdonald-lord-break-me": {
+   "title": "Lord, Break Me",
+   "author": "William MacDonald"
+  },
+  "book:macdonald-where-is-your-treasure": {
+   "title": "Where Is Your Treasure",
+   "author": "William MacDonald"
+  },
+  "book:macdonald-articles": {
+   "same": "commentary:macdonald-ot-digest"
+  },
+  "book:pink-the-doctrine-of-justification": {
+   "title": "The Doctrine of Justification",
+   "author": "Arthur W. Pink"
+  },
+  "book:pink-the-law-and-the-saint": {
+   "title": "The Law and the Saint",
+   "author": "Arthur W. Pink"
+  },
+  "commentary:hole": {
+   "same": "book:hole-outlines-of-truth"
+  },
+  "commentary:kelly": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "commentary:treasury-of-david": {
+   "olcover": 706825,
+   "why": "the search found a plain black binding"
+  },
+  "source:ESV": {
+   "olcover": 842284,
+   "why": "the search found a plain leather binding"
+  },
+  "book:wondrous-love": {
+   "olcover": 1278329,
+   "why": "archive.org gave its own placeholder"
+  },
+  "book:lords-prayer": {
+   "none": "no edition of Watson's book with a cover was found; a search by his surname found another Watson's"
+  },
+  "book:stem-wkelly-hymns-and-poems": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-jgb-the-minor-prophets": {
+   "none": "the only scan opens on a blank page"
+  },
+  "book:stem-jgb-the-evangelists": {
+   "none": "the only scan opens on a blank page"
+  },
+  "book:stem-jnd-doctrinal": {
+   "commons": "File:JohnNelsonDarby.jpg",
+   "why": "Darby's collected writings have no printed cover: his portrait"
+  },
+  "book:stem-jnd-apologetic": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-critical": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-ecclesiastical": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-evangelic": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-expository": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-practical": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-prophetic": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-miscellaneous": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-notes-and-comments": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-notes-and-jottings": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-jnd-other": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:darby-letters": {
+   "same": "book:stem-jnd-doctrinal"
+  },
+  "book:stem-wkelly-gospel-words": {
+   "commons": "File:William Kelly (Bible scholar).jpg",
+   "why": "Kelly's collected papers have no printed cover: his portrait"
+  },
+  "book:stem-wkelly-answers-to-questions-from-the-bible-treasury": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-articles-from-the-bible-treasury": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-biographical": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-earlier-historical-books": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-major-new-testament-works": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-major-old-testament-works": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-minor-prophets": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-the-christian-annotator": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-wkelly-miscellaneous-writings": {
+   "same": "book:stem-wkelly-gospel-words"
+  },
+  "book:stem-chm-short-papers": {
+   "commons": "File:Charles Henry Mackintosh.png",
+   "why": "Mackintosh's collected papers have no printed cover: his portrait"
+  },
+  "book:stem-chm-articles": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-answers-to-correspondents": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-miscellaneous-writings-book-1": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-miscellaneous-writings-book-2": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-miscellaneous-writings-book-3": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-miscellaneous-writings-book-4": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-miscellaneous-writings-book-5": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-miscellaneous-writings-book-6": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "book:stem-chm-miscellaneous-writings-book-7": {
+   "same": "book:stem-chm-short-papers"
+  },
+  "creed:canons_of_dort": {
+   "commons": "File:Synode van Dordrecht.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:first_helvetic_confession": {
+   "commons": "File:Heinrich Bullinger.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:second_helvetic_confession": {
+   "commons": "File:Heinrich Bullinger.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:nicene_creed": {
+   "commons": "File:Nicaea icon.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:ignatius_creed": {
+   "commons": "File:Ignatius of Antioch, Ignatius Theophoros.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:irenaeus_rule_of_faith": {
+   "commons": "File:Saint Irenaeus.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:tertullians_rule_of_faith": {
+   "commons": "File:Tertullian.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:gregorys_declaration_of_faith": {
+   "commons": "File:Gregory Thaumaturgus.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:zwinglis_67_articles": {
+   "commons": "File:Huldrych Zwingli (Meyer).jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:tetrapolitan_confession": {
+   "commons": "File:Martin Bucer by German School.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:first_confession_of_basel": {
+   "commons": "File:Johannes Oecolampadius by Asper.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:ten_theses_of_berne": {
+   "commons": "File:Berchtold Haller (1492-1536).jpeg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:council_of_orange": {
+   "commons": "File:Arles,St Césaire27,choeur7,St Césaire (cropped).jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:abstract_of_principles": {
+   "commons": "File:Basil Manly Jr.png",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:consensus_tigurinus": {
+   "commons": "File:Portrait of John Calvin (1509–1564), by anonymous - Museum Catharijneconvent.jpg",
+   "why": "a confession with no printed cover: its council or its writer, from Wikimedia Commons"
+  },
+  "creed:zwinglis_fidei_ratio": {
+   "same": "creed:zwinglis_67_articles"
+  },
+  "book:adler-how-to-read-a-book": {
+   "olcover": 13239536
+  },
+  "book:bibleproject-advent": {
+   "url": "https://ik.imagekit.io/bpweb1/web/media/explore-v2/Word%20Studies/adventvisualpodcast/tr:q-65,w-1200/episode-1-16-9.jpg",
+   "why": "BibleProject's own artwork for the Advent visual podcast (its first episode's image, from the episode's page)"
+  },
+  "book:bibleproject-the-law": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_law_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-gospel-of-the-kingdom": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_gospelofthekingdom_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-heaven-and-earth": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_heavenandearth_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-holiness": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_holiness_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-image-of-god": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_imageofgod_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-wisdom": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast-thumbs-spanish/Wisdom%20-%20Sabidur%C3%ADa/tr:q-65,w-800/Wisdom%20Rich.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-luke-acts": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_lukeacts_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-how-to-read-the-bible": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_howtoreadthebible_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-holy-spirit": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_holyspirit_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-word-study-discussions": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_wordstudydiscussions_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-torah-q-and-r": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_torahqr_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-day-of-the-lord": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast-thumbs-spanish/Day%20of%20the%20Lord%20-%20D%C3%ADa%20del%20Se%C3%B1or/tr:q-65,w-800/DOTL%20Rich.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-making-of-the-bible": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_making.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-ecclesiastes-study": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_Ecc.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-justice": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_justice_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-other-episodes-and-interviews": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_otherepisodesandinterviews_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-exile": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_exile_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-god-and-spiritual-beings": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_god_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-son-of-man": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_sonofman_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-generosity": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_generosity_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-seventh-day-rest-sabbath": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_sabbath_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-tree-of-life": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_treeoflife_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-parables": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast-thumbs-spanish/Parables%20-%20Par%C3%A1bolas/tr:q-65,w-800/Parables%20Rich.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-apocalyptic-literature": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_apocalypticliterature_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-new-testament-letters": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_newtestamentletters_sereies.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-character-of-god": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_characterofgod_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-family-of-god": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_familyofgod_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-city": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_thecity_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-sermon-on-the-mount": {
+   "url": "https://ik.imagekit.io/bpweb1/media/podcast_thumbs_updated2024/tr:q-65,w-800/podcast_sermononthemount_series.png",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-mountain": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/Mountain-Podcast_1.1.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-exodus-way": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/Exodus-Way-Podcast_1.1.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-how-the-bible-was-formed": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/How%20The%20Bible%20Was%20Formed-App.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-redemption": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/Redemption-App.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-wilderness": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/TheWilderness-Podcast_1.1.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-other-emsb-episodes": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_Other.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-amazing-jonah": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_jonah.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-letter-of-jude": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/Jude-Podcast_1.1.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-torah-crash-course": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_torah.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-psalms-1-and-2": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/psalm-1-2_1.1.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-10-commandments": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/10c-podcast-11-k4nxqo9.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-theology-of-work": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_work.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-new-testament-themes": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_NT.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-practicing-faith": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_Prac.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-heaven-and-hell": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_H.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-spirit-of-god": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/spirit-podcast_1x1-d3lj83v.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-why-church-matters": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_church.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-resurrection-as-a-way-of-life": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_Res.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-the-language-of-faith": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_language.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-psalms-study": {
+   "url": "https://ik.imagekit.io/bpweb1/media/Explore%20Images/Podcast%20Thumbs/tr:q-65,w-800/ESMB_series_psalms.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:bibleproject-psalms-3-8": {
+   "url": "https://ik.imagekit.io/bpweb1/media/tr:q-65,w-800/psalm-3-8-1.1.jpg",
+   "why": "BibleProject's artwork for the series (its first episode's image in the Open Access library)"
+  },
+  "book:piper-good-news-of-great-joy": {
+   "pdf": "Personal/piper-good-news-of-great-joy.pdf",
+   "page": 1,
+   "dark": true,
+   "why": "his copy’s first page, its printed cover: plain dark green cloth with fine gold lettering, which reads as blank (spread 3.9)"
+  },
+  "source:piper-good-news": {
+   "same": "book:piper-good-news-of-great-joy",
+   "why": "the same book’s readings on Today"
+  },
+  "book:piper-dawning-of-indestructible-joy": {
+   "pdf": "Personal/piper-dawning-of-indestructible-joy.pdf",
+   "page": 1,
+   "why": "his copy’s first page, its printed cover"
+  },
+  "source:piper-dawning": {
+   "same": "book:piper-dawning-of-indestructible-joy",
+   "why": "the same book’s readings on Today"
+  },
+  "source:tripp-adore": {
+   "same": "book:tripp-come-let-us-adore",
+   "why": "the same book’s readings on Today"
+  }
+ }
+}

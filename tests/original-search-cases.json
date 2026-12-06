@@ -1,0 +1,1729 @@
+{
+ "_about": "Made-up queries for the Greek and Hebrew search, and what server/original_search.py and native/WordsOfLife/Model/OriginalSearch.swift must both make of them: \"parsed\" (canonical form), \"error\" (the message, word for word) and \"looks\" (whether a search field offers the Greek and Hebrew search).",
+ "cases": [
+  {
+   "query": "G25",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "g0025",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "H2617",
+   "parsed": {
+    "words": [
+     {
+      "strong": "H2617"
+     }
+    ],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "H2617a",
+   "parsed": {
+    "words": [
+     {
+      "strong": "H2617A"
+     }
+    ],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 or H2617",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     },
+     {
+      "strong": "H2617"
+     }
+    ],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {},
+    "hebrew": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "ἀγαπάω",
+   "parsed": {
+    "words": [
+     {
+      "language": "G",
+      "lemma": "αγαπαω"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "חֶ֫סֶד",
+   "parsed": {
+    "words": [
+     {
+      "language": "H",
+      "lemma": "חסד"
+     }
+    ],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "λόγος",
+   "parsed": {
+    "words": [
+     {
+      "language": "G",
+      "lemma": "λογοσ"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "agapao",
+   "parsed": {
+    "words": [
+     {
+      "translit": "agapao"
+     }
+    ],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {},
+    "hebrew": {}
+   },
+   "looks": false
+  },
+  {
+   "query": "che.sed",
+   "parsed": {
+    "words": [
+     {
+      "translit": "chesed"
+     }
+    ],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {},
+    "hebrew": {}
+   },
+   "looks": false
+  },
+  {
+   "query": "lemma:agapao",
+   "parsed": {
+    "words": [
+     {
+      "translit": "agapao"
+     }
+    ],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {},
+    "hebrew": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "lemma:ἀγάπη",
+   "parsed": {
+    "words": [
+     {
+      "language": "G",
+      "lemma": "αγαπη"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {}
+   },
+   "looks": true
+  },
+  {
+   "query": "amos",
+   "parsed": {
+    "words": [
+     {
+      "book": "Amos",
+      "translit": "amos"
+     }
+    ],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {},
+    "hebrew": {}
+   },
+   "looks": false
+  },
+  {
+   "query": "agapao or phileo",
+   "parsed": {
+    "words": [
+     {
+      "translit": "agapao"
+     },
+     {
+      "translit": "phileo"
+     }
+    ],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {},
+    "hebrew": {}
+   },
+   "looks": false
+  },
+  {
+   "query": "V-AAM",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ],
+     "pos": [
+      "V"
+     ],
+     "tense": [
+      "A"
+     ],
+     "voice": [
+      "A"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "V-2AAI-3S",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "I"
+     ],
+     "number": [
+      "S"
+     ],
+     "person": [
+      "3"
+     ],
+     "pos": [
+      "V"
+     ],
+     "second": [
+      "Y"
+     ],
+     "tense": [
+      "A"
+     ],
+     "voice": [
+      "A"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "N-GSF",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "case": [
+      "G"
+     ],
+     "gender": [
+      "F"
+     ],
+     "number": [
+      "S"
+     ],
+     "pos": [
+      "N"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "PRT-N",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "pos": [
+      "PRT"
+     ],
+     "suffix": [
+      "N"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "N-PRI",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "pos": [
+      "N"
+     ],
+     "suffix": [
+      "PRI"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "P-1NS",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "case": [
+      "N"
+     ],
+     "number": [
+      "S"
+     ],
+     "person": [
+      "1"
+     ],
+     "pos": [
+      "P"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "morph:N-GSF",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "case": [
+      "G"
+     ],
+     "gender": [
+      "F"
+     ],
+     "number": [
+      "S"
+     ],
+     "pos": [
+      "N"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "HVqp",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "dialect": [
+      "H"
+     ],
+     "form": [
+      "p"
+     ],
+     "kind": [
+      "V"
+     ],
+     "stem": [
+      "H:q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "Vqp3ms",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "p"
+     ],
+     "gender": [
+      "m"
+     ],
+     "kind": [
+      "V"
+     ],
+     "number": [
+      "s"
+     ],
+     "person": [
+      "3"
+     ],
+     "stem": [
+      "A:q",
+      "H:q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "HNcmsc",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "dialect": [
+      "H"
+     ],
+     "gender": [
+      "m"
+     ],
+     "kind": [
+      "Nc"
+     ],
+     "number": [
+      "s"
+     ],
+     "state": [
+      "c"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "AVqp",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "dialect": [
+      "A"
+     ],
+     "form": [
+      "p"
+     ],
+     "kind": [
+      "V"
+     ],
+     "stem": [
+      "A:q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "HR/Ncmsc",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "dialect": [
+      "H"
+     ],
+     "prefix": [
+      "R/Ncmsc"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "morph:3ms",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {
+     "gender": [
+      "M"
+     ],
+     "number": [
+      "S"
+     ],
+     "person": [
+      "3"
+     ]
+    },
+    "hebrew": {
+     "gender": [
+      "m"
+     ],
+     "number": [
+      "s"
+     ],
+     "person": [
+      "3"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "aorist imperative",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ],
+     "tense": [
+      "A"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "perfect passive participle",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "P",
+      "R"
+     ],
+     "tense": [
+      "R"
+     ],
+     "voice": [
+      "E",
+      "N",
+      "O",
+      "P"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "second aorist",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "second": [
+      "Y"
+     ],
+     "tense": [
+      "A"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "aor act impv 2p",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ],
+     "number": [
+      "P"
+     ],
+     "person": [
+      "2"
+     ],
+     "tense": [
+      "A"
+     ],
+     "voice": [
+      "A",
+      "Q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "qal perfect",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "p",
+      "q"
+     ],
+     "stem": [
+      "H:q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "qal perfect 3ms",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "p",
+      "q"
+     ],
+     "gender": [
+      "m"
+     ],
+     "number": [
+      "s"
+     ],
+     "person": [
+      "3"
+     ],
+     "stem": [
+      "H:q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "nifal imperfect",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "i",
+      "u",
+      "w"
+     ],
+     "stem": [
+      "H:N"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "qal passive participle",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "s"
+     ],
+     "stem": [
+      "H:q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "qal passive",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "stem": [
+      "H:Q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "infinitive construct",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "c"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "wayyiqtol 3ms",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "w"
+     ],
+     "gender": [
+      "m"
+     ],
+     "number": [
+      "s"
+     ],
+     "person": [
+      "3"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "peal perfect",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "p",
+      "q"
+     ],
+     "stem": [
+      "A:q"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "imperative",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ]
+    },
+    "hebrew": {
+     "form": [
+      "v"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "participle",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {
+     "mood": [
+      "P",
+      "R"
+     ]
+    },
+    "hebrew": {
+     "form": [
+      "r",
+      "s"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "masculine plural",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {
+     "gender": [
+      "M"
+     ],
+     "number": [
+      "P"
+     ]
+    },
+    "hebrew": {
+     "gender": [
+      "m"
+     ],
+     "number": [
+      "p"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "proper noun",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {
+     "pos": [
+      "N"
+     ],
+     "suffix": [
+      "L",
+      "LG",
+      "P",
+      "PG",
+      "PRI",
+      "T"
+     ]
+    },
+    "hebrew": {
+     "kind": [
+      "Np"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "noun genitive feminine singular",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "case": [
+      "G"
+     ],
+     "gender": [
+      "F"
+     ],
+     "number": [
+      "S"
+     ],
+     "pos": [
+      "N"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "middle",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "voice": [
+      "D",
+      "E",
+      "M",
+      "N"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "deponent",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "voice": [
+      "D",
+      "N",
+      "O"
+     ]
+    }
+   },
+   "looks": true
+  },
+  {
+   "query": "imperatives of G25 in the Gospels",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ]
+    },
+    "books": [
+     "Matthew",
+     "Mark",
+     "Luke",
+     "John"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "every aorist imperative of agapao in John",
+   "parsed": {
+    "words": [
+     {
+      "translit": "agapao"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ],
+     "tense": [
+      "A"
+     ]
+    },
+    "books": [
+     "John"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 aorist imperative in John",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ],
+     "tense": [
+      "A"
+     ]
+    },
+    "books": [
+     "John"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "aorist imperative in NT",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ],
+     "tense": [
+      "A"
+     ]
+    },
+    "books": [
+     "Matthew",
+     "Mark",
+     "Luke",
+     "John",
+     "Acts",
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians",
+     "Ephesians",
+     "Philippians",
+     "Colossians",
+     "1 Thessalonians",
+     "2 Thessalonians",
+     "1 Timothy",
+     "2 Timothy",
+     "Titus",
+     "Philemon",
+     "Hebrews",
+     "James",
+     "1 Peter",
+     "2 Peter",
+     "1 John",
+     "2 John",
+     "3 John",
+     "Jude",
+     "Revelation"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in Rom-Gal",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in Romans–Galatians",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in Rom - Gal",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in Romans to Galatians",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in John, Romans",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "John",
+     "Romans"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in John and 1 John",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "John",
+     "1 John"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in Paul",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians",
+     "Ephesians",
+     "Philippians",
+     "Colossians",
+     "1 Thessalonians",
+     "2 Thessalonians",
+     "1 Timothy",
+     "2 Timothy",
+     "Titus",
+     "Philemon"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in Paul's letters",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians",
+     "Ephesians",
+     "Philippians",
+     "Colossians",
+     "1 Thessalonians",
+     "2 Thessalonians",
+     "1 Timothy",
+     "2 Timothy",
+     "Titus",
+     "Philemon"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "H2617 in Psalms",
+   "parsed": {
+    "words": [
+     {
+      "strong": "H2617"
+     }
+    ],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {},
+    "books": [
+     "Psalms"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "H2617 in OT",
+   "parsed": {
+    "words": [
+     {
+      "strong": "H2617"
+     }
+    ],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {},
+    "books": [
+     "Genesis",
+     "Exodus",
+     "Leviticus",
+     "Numbers",
+     "Deuteronomy",
+     "Joshua",
+     "Judges",
+     "Ruth",
+     "1 Samuel",
+     "2 Samuel",
+     "1 Kings",
+     "2 Kings",
+     "1 Chronicles",
+     "2 Chronicles",
+     "Ezra",
+     "Nehemiah",
+     "Esther",
+     "Job",
+     "Psalms",
+     "Proverbs",
+     "Ecclesiastes",
+     "Song of Solomon",
+     "Isaiah",
+     "Jeremiah",
+     "Lamentations",
+     "Ezekiel",
+     "Daniel",
+     "Hosea",
+     "Joel",
+     "Amos",
+     "Obadiah",
+     "Jonah",
+     "Micah",
+     "Nahum",
+     "Habakkuk",
+     "Zephaniah",
+     "Haggai",
+     "Zechariah",
+     "Malachi"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "qal perfect 3ms in Genesis",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "form": [
+      "p",
+      "q"
+     ],
+     "gender": [
+      "m"
+     ],
+     "number": [
+      "s"
+     ],
+     "person": [
+      "3"
+     ],
+     "stem": [
+      "H:q"
+     ]
+    },
+    "books": [
+     "Genesis"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "HVqp in Gen-Deu",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {
+     "dialect": [
+      "H"
+     ],
+     "form": [
+      "p"
+     ],
+     "kind": [
+      "V"
+     ],
+     "stem": [
+      "H:q"
+     ]
+    },
+    "books": [
+     "Genesis",
+     "Exodus",
+     "Leviticus",
+     "Numbers",
+     "Deuteronomy"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "H2617 in Torah",
+   "parsed": {
+    "words": [
+     {
+      "strong": "H2617"
+     }
+    ],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {},
+    "books": [
+     "Genesis",
+     "Exodus",
+     "Leviticus",
+     "Numbers",
+     "Deuteronomy"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "chesed in the Minor Prophets",
+   "parsed": {
+    "words": [
+     {
+      "translit": "chesed"
+     }
+    ],
+    "languages": [
+     "H"
+    ],
+    "hebrew": {},
+    "books": [
+     "Hosea",
+     "Joel",
+     "Amos",
+     "Obadiah",
+     "Jonah",
+     "Micah",
+     "Nahum",
+     "Habakkuk",
+     "Zephaniah",
+     "Haggai",
+     "Zechariah",
+     "Malachi"
+    ]
+   },
+   "looks": false
+  },
+  {
+   "query": "aorist imperative NT",
+   "parsed": {
+    "words": [],
+    "languages": [
+     "G"
+    ],
+    "greek": {
+     "mood": [
+      "M"
+     ],
+     "tense": [
+      "A"
+     ]
+    },
+    "books": [
+     "Matthew",
+     "Mark",
+     "Luke",
+     "John",
+     "Acts",
+     "Romans",
+     "1 Corinthians",
+     "2 Corinthians",
+     "Galatians",
+     "Ephesians",
+     "Philippians",
+     "Colossians",
+     "1 Thessalonians",
+     "2 Thessalonians",
+     "1 Timothy",
+     "2 Timothy",
+     "Titus",
+     "Philemon",
+     "Hebrews",
+     "James",
+     "1 Peter",
+     "2 Peter",
+     "1 John",
+     "2 John",
+     "3 John",
+     "Jude",
+     "Revelation"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 scope:John",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "John"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 book:1 John",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "1 John"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "G25 in Song",
+   "error": "“G25” is Greek, and there’s no Greek in “Song”."
+  },
+  {
+   "query": "G25 in Synoptics",
+   "parsed": {
+    "words": [
+     {
+      "strong": "G0025"
+     }
+    ],
+    "languages": [
+     "G"
+    ],
+    "greek": {},
+    "books": [
+     "Matthew",
+     "Mark",
+     "Luke"
+    ]
+   },
+   "looks": true
+  },
+  {
+   "query": "",
+   "error": "Type a Strong’s number (G25), a word (ἀγαπάω, agapao) or a parsing (aorist imperative)."
+  },
+  {
+   "query": "in John",
+   "error": "Type a Strong’s number (G25), a word (ἀγαπάω, agapao) or a parsing (aorist imperative)."
+  },
+  {
+   "query": "G25 in",
+   "error": "“in” needs a book or group after it, such as “in John” or “in NT”."
+  },
+  {
+   "query": "aoristt imperative",
+   "error": "I don’t know the parsing word “aoristt”. Did you mean “aorist”?"
+  },
+  {
+   "query": "G25 aoristt",
+   "error": "I don’t know the parsing word “aoristt”. Did you mean “aorist”?"
+  },
+  {
+   "query": "imperitive",
+   "error": "I don’t know the parsing word “imperitive”. Did you mean “imperative”?"
+  },
+  {
+   "query": "hiphal",
+   "error": "I don’t know the parsing word “hiphal”. Did you mean “hiphil”?"
+  },
+  {
+   "query": "naphal",
+   "parsed": {
+    "words": [
+     {
+      "translit": "naphal"
+     }
+    ],
+    "languages": [
+     "G",
+     "H"
+    ],
+    "greek": {},
+    "hebrew": {}
+   },
+   "looks": false
+  },
+  {
+   "query": "V-AAX",
+   "error": "I don’t know the parsing code “V-AAX”."
+  },
+  {
+   "query": "HVqx",
+   "error": "I don’t know the parsing code “HVqx”."
+  },
+  {
+   "query": "aorist qal",
+   "error": "“aorist” is Greek and “qal” is Hebrew: no word is both."
+  },
+  {
+   "query": "present aorist",
+   "error": "A word can’t be both “present” and “aorist”."
+  },
+  {
+   "query": "imperfect perfect",
+   "error": "A word can’t be both “imperfect” and “perfect”."
+  },
+  {
+   "query": "G25 qal",
+   "error": "“G25” is Greek and “qal” is Hebrew: no word is both."
+  },
+  {
+   "query": "חֶסֶד aorist",
+   "error": "“aorist” is Greek and “חֶסֶד” is Hebrew: no word is both."
+  },
+  {
+   "query": "qal in John",
+   "error": "“qal” is Hebrew, and there’s no Hebrew in “John”."
+  },
+  {
+   "query": "H2617 in Romans",
+   "error": "“H2617” is Hebrew, and there’s no Hebrew in “Romans”."
+  },
+  {
+   "query": "G25 in Song of Solomon",
+   "error": "“G25” is Greek, and there’s no Greek in “Song of Solomon”."
+  },
+  {
+   "query": "G25 in Jhon",
+   "error": "I don’t know the book or group “Jhon”."
+  },
+  {
+   "query": "G25 in Gal-Rom",
+   "error": "The range “Gal-Rom” runs backwards: Galatians comes after Romans."
+  },
+  {
+   "query": "agapao phileo",
+   "error": "Search one word at a time, or put “or” between them: “agapao or phileo”."
+  },
+  {
+   "query": "G25 G26",
+   "error": "Search one word at a time, or put “or” between them: “G25 or G26”."
+  },
+  {
+   "query": "G25 Romans",
+   "error": "To search in a book, put “in” before it: “in Romans”."
+  },
+  {
+   "query": "G25 or",
+   "error": "Put “or” between two words, such as “G25 or G5368”."
+  },
+  {
+   "query": "or G25",
+   "error": "Put “or” between two words, such as “G25 or G5368”."
+  },
+  {
+   "query": "G25 or or H2617",
+   "error": "Put “or” between two words, such as “G25 or G5368”."
+  },
+  {
+   "query": "lemma:",
+   "error": "“lemma:” needs something after it, such as “lemma:agapao”."
+  },
+  {
+   "query": "morph:",
+   "error": "“morph:” needs something after it, such as “morph:V-AAM”."
+  },
+  {
+   "query": "morph:aoristt",
+   "error": "I don’t know the parsing code “aoristt”."
+  },
+  {
+   "query": "G25 3rd 1st",
+   "error": "A word can’t be both “3rd” and “1st”."
+  },
+  {
+   "query": "G25 &",
+   "error": "I don’t know the parsing word “&”."
+  },
+  {
+   "query": "perfect love",
+   "looks": false
+  },
+  {
+   "query": "first love",
+   "looks": false
+  },
+  {
+   "query": "love",
+   "looks": false
+  },
+  {
+   "query": "grace and peace",
+   "looks": false
+  },
+  {
+   "query": "Romans 8:28",
+   "looks": false
+  },
+  {
+   "query": "agapao aorist imperative",
+   "looks": true
+  },
+  {
+   "query": "agapao aorist",
+   "looks": false
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+# 229. Doctrine pages, Bible order and headings in topic studies (2026-11-28)
+
+Status: In force. Area: Library and reference data. Amends 23 (topic studies): a summary, headings and Bible order.
+Lane w1-doctrine (docs/lanes/w1-doctrine.md). Wave 1 of the newcomer audit (docs/newcomer-audit-2026-11.md), built as eleven lanes at once and merged on branch claude/w1-wave (.local/w1/CROSS-LANE.md settled the overlaps).
+Tests: DoctrineTests, TopicStudyOutlineTests, ClaudeOpsTests (ClaudeOpsTests+TopicStudies.swift), StudyExportTests; `test_guide.py`, `test_native_export.py`, `test_native_source.py` (`test_the_doctrine_page_reads_on_a_worker`, `test_no_heading_is_ever_deleted`).
+
+Answers the newcomer audit's § 5.6 and § 5.7.
+
+- Each subject of the subjects map has a Doctrine page, a look-up tab. It sets the library's confessions' articles on it side by side, matched only by their own headings, catechism questions and words (full-text index, three at most per confession) and a short reviewed list (`Doctrine.alsoMatches`); when none match it says so, counting the confessions in the library. It shows the proof texts they cite in NASB95, ranked by how many confessions cite them (the subject's own verses when none match), to tick into a topic study with the Topic Guide's words; the systematic works in the library on it, Strong's by its typed contents; and his notes on those verses (NASB95 only), his topic studies on it and its vault documents. Ways in: the Topic Guide's In the library › Doctrine page, Study › Doctrine… and Study tools › Doctrine…, the front door's Study a topic or doctrine, and `builtin:doctrine` (`StudyRoleHooks`).
+- A topic study gains a summary at the top, written last ("Write a summary" until it holds words), and headings to group its items. Headings are records of their own (`TopicStudyHeading`), so two devices' headings both survive a merge; an item under two after a merge shows under the one changed last. Removing a heading keeps it and its grouping to restore.
+- Each passage shows the verse before and after (the neighbouring chapter's at an edge), in NASB95.
+- A topic study can be read in Bible order, with bands where each covenant begins (Creation to the flood, Noah, Abraham, Moses at Sinai, David, the new covenant). It is a view: his order stays the data, headings, ↑ ↓ and Put under are hidden there, and books stand where the canon puts them, not by date.
+- Claude changes the summary, headings and grouping through `studySummary`, `studyHeading` and `studyGroup`, never deleting for good; `wol studies [--order bible]` and MCP `topic_studies` (`order`) read them. The archive carries both inside each `topic_studies` row (`summary`, `headings`), so archive 8 and the web restore are unchanged.

@@ -1,0 +1,2105 @@
+{
+ "about": "Lane word-parts: whether a Greek word's parts still carry what it means, for the NT words used ten times or more that have parts (and the two words of 1 Peter 1:22 that began the lane). \"fit\": the use still carries what the parts say. \"aid\": the parts only help remember the word. Drafted from Abbott-Smith (STEPBible TBESG, CC BY 4.0), Dodson (public domain) and the Middle Liddell (CC BY-SA 4.0) as the app shows each word's parts, then read through; a doubtful word has no line. Rebuild with server.wordstudy after changing it.",
+ "words": [
+  {
+   "strong": "G0027",
+   "verdict": "fit",
+   "reason": "Loved: beloved by God, or by fellow believers as a term of address.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0037",
+   "verdict": "fit",
+   "reason": "To make sacred: set apart for God, and made pure in character to match.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0038",
+   "verdict": "fit",
+   "reason": "From to set apart for God: consecration and sanctification, a holy life.",
+   "source": "Abbott-Smith, Dodson"
+  },
+  {
+   "strong": "G0059",
+   "verdict": "aid",
+   "reason": "From the town's gathering place, the market: to buy, and in the NT to purchase.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0079",
+   "verdict": "fit",
+   "reason": "The feminine of brother: a sister, and in the NT a fellow believer.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0080",
+   "verdict": "fit",
+   "reason": "Born of the same womb: a brother, and in the NT also a fellow believer.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0091",
+   "verdict": "fit",
+   "reason": "To be unjust: in the NT to do wrong, or to wrong and injure someone.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0093",
+   "verdict": "fit",
+   "reason": "Being unjust: injustice and wrongdoing, the opposite of righteousness.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0094",
+   "verdict": "aid",
+   "reason": "Not + custom, as the root of right: in the NT unjust or wicked, the opposite of righteous.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0167",
+   "verdict": "fit",
+   "reason": "From 'not cleansed': uncleanness, physical or moral.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0169",
+   "verdict": "fit",
+   "reason": "Not cleansed: unclean, whether by the ceremonial law or morally, as of unclean spirits.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0173",
+   "verdict": "fit",
+   "reason": "From 'a point': a prickly plant, thorns.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0189",
+   "verdict": "fit",
+   "reason": "From hearing: the sense of hearing, the ear, and a message heard.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0225",
+   "verdict": "fit",
+   "reason": "The noun of 'true': truth, reality as opposed to a lie or an appearance.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0228",
+   "verdict": "fit",
+   "reason": "From 'true': true in the sense of real, genuine.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0230",
+   "verdict": "fit",
+   "reason": "From 'true': truly, really, surely.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0240",
+   "verdict": "fit",
+   "reason": "From 'other', doubled: one another, each to the other.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0245",
+   "verdict": "fit",
+   "reason": "From 'other': belonging to another, not one's own; or foreign.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0266",
+   "verdict": "aid",
+   "reason": "Once a missing of the mark; in the NT always a moral failing, sin.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0268",
+   "verdict": "aid",
+   "reason": "From the verb to miss the mark; in the NT one who sins, a sinner, sinful.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0290",
+   "verdict": "fit",
+   "reason": "A place of vines: a vineyard.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0308",
+   "verdict": "fit",
+   "reason": "Up or again + see: to look up, or to see again after blindness.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0314",
+   "verdict": "aid",
+   "reason": "Literally to know again, recognize; in the NT always to read, often aloud.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0350",
+   "verdict": "fit",
+   "reason": "Sifting through again: to examine, question, or try a case.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0353",
+   "verdict": "fit",
+   "reason": "Taking up: to take up, raise, take along.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0373",
+   "verdict": "fit",
+   "reason": "To make to cease: to give rest and refresh, or to take rest.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0377",
+   "verdict": "aid",
+   "reason": "Literally to fall back; in the NT to lie back at a meal or sit down on the ground.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0391",
+   "verdict": "aid",
+   "reason": "Once a turning about; in the NT one's way of life, how one behaves.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0395",
+   "verdict": "fit",
+   "reason": "A rising, as of the sun: so the sunrise and the east.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0399",
+   "verdict": "fit",
+   "reason": "To carry up: to lead up, and to bring an offering up to the altar.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0402",
+   "verdict": "fit",
+   "reason": "To give way back: to go away, withdraw, often from danger.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0436",
+   "verdict": "fit",
+   "reason": "Standing against: to withstand, resist, oppose.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0458",
+   "verdict": "fit",
+   "reason": "The state of the lawless: lawlessness, wrongdoing, and lawless acts.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0459",
+   "verdict": "aid",
+   "reason": "Not + custom (the root word also means law): without law, lawless, wicked.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0505",
+   "verdict": "fit",
+   "reason": "Not play-acting: used of love, faith and wisdom without pretence.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0544",
+   "verdict": "fit",
+   "reason": "Not won over, disobedient: to refuse to obey, be disobedient.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0571",
+   "verdict": "aid",
+   "reason": "Reads as 'unfaithful', but in the NT it mostly means without faith: unbelieving, an unbeliever.",
+   "source": "Abbott-Smith, Dodson"
+  },
+  {
+   "strong": "G0591",
+   "verdict": "fit",
+   "reason": "Giving back: to return, repay, and render what is due.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0599",
+   "verdict": "fit",
+   "reason": "Simply to die; the added 'away' only makes it final, of natural, violent or spiritual death.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0601",
+   "verdict": "fit",
+   "reason": "Taking the cover away: to uncover, reveal, in the NT chiefly God's revealing.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0602",
+   "verdict": "fit",
+   "reason": "An uncovering: in the NT a revealing, chiefly of God's truth or of Christ.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0615",
+   "verdict": "fit",
+   "reason": "The prefix only strengthens 'to kill': simply to put to death, also used figuratively.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0618",
+   "verdict": "fit",
+   "reason": "To take from: to receive what is one's due, or to get back.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0626",
+   "verdict": "aid",
+   "reason": "Literally a word from oneself; in the NT to speak in one's own defence.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0629",
+   "verdict": "fit",
+   "reason": "Release on payment of a ransom: redemption, deliverance.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0630G",
+   "verdict": "fit",
+   "reason": "Loosing away: to set free, let go, send away, and of a wife, to divorce.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0630H",
+   "verdict": "fit",
+   "reason": "To loose away: to release or send off, and so of a man sending away his wife.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0649",
+   "verdict": "aid",
+   "reason": "Away + set in place: the joined word means to send someone off on a task.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0694",
+   "verdict": "fit",
+   "reason": "From the word for silver: silver, silver coins, money.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0744",
+   "verdict": "fit",
+   "reason": "From 'beginning': from the start, original, ancient.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0769G",
+   "verdict": "fit",
+   "reason": "Lack of strength: weakness, frailty or sickness.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0770G",
+   "verdict": "fit",
+   "reason": "Without strength: to be weak or feeble, of body, faith or conscience.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0770H",
+   "verdict": "fit",
+   "reason": "Without strength: to be weak or feeble, and of the body to be sick.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0772G",
+   "verdict": "fit",
+   "reason": "Without strength: weak, feeble, and sick.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0783",
+   "verdict": "fit",
+   "reason": "From greeting: a greeting, spoken or written.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0816",
+   "verdict": "fit",
+   "reason": "From 'strained, intent': to look intently, gaze.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0859",
+   "verdict": "fit",
+   "reason": "A sending away, a release; in the NT the release from sins, forgiveness.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0878",
+   "verdict": "aid",
+   "reason": "The midriff was taken as the seat of thought; without it means senseless, foolish.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0907",
+   "verdict": "fit",
+   "reason": "From 'to dip': to immerse, to wash, and to baptize.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0932",
+   "verdict": "fit",
+   "reason": "Being king: royal rule, and the realm or people a king rules.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0968",
+   "verdict": "aid",
+   "reason": "First a step, then a platform reached by steps; in the NT a judge's seat.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G0987",
+   "verdict": "fit",
+   "reason": "From the word for slanderous: to speak evil of God or of others.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0988",
+   "verdict": "fit",
+   "reason": "From 'evil-speaking': slander, and especially speech against God.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G0994",
+   "verdict": "fit",
+   "reason": "From a cry: to cry out, call aloud.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1012",
+   "verdict": "fit",
+   "reason": "From 'to will, wish': a counsel or purpose, often God's.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1121",
+   "verdict": "aid",
+   "reason": "From a verb first meaning to scratch; a written letter, a document, or learning.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1122",
+   "verdict": "aid",
+   "reason": "Its roots once meant a drawing and to scratch; in the NT a clerk or a teacher of the Law.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1124",
+   "verdict": "aid",
+   "reason": "From a verb first meaning to scratch; in the NT a writing, mostly the Scriptures.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1162",
+   "verdict": "fit",
+   "reason": "Asking out of need: in the NT always a plea or prayer made to God.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1199",
+   "verdict": "fit",
+   "reason": "From tying: a band or bond, and so chains.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1228",
+   "verdict": "aid",
+   "reason": "From a verb first meaning to throw across; the word means slanderer, and so the Devil.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1242",
+   "verdict": "aid",
+   "reason": "From to dispose or arrange: in Greek a will; in the NT mostly God's covenant.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1248",
+   "verdict": "fit",
+   "reason": "The work of a servant: service and ministry.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1252",
+   "verdict": "fit",
+   "reason": "Sorting apart: to tell between or judge, and of oneself to be divided, to doubt.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1256",
+   "verdict": "aid",
+   "reason": "Once to pick out; in the NT to talk things through: discuss, argue, reason.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1260",
+   "verdict": "fit",
+   "reason": "Reckoning things through: to weigh, reason or talk a matter over.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1261",
+   "verdict": "aid",
+   "reason": "Once a balancing of accounts; in the NT the thoughts and doubts turned over inside.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1263",
+   "verdict": "fit",
+   "reason": "A stronger form of to protest solemnly: to testify or charge earnestly.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1266",
+   "verdict": "fit",
+   "reason": "Dividing through: to distribute among, or to divide and split.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1299",
+   "verdict": "fit",
+   "reason": "Arrange, assign: to give orders, appoint, arrange, ordain.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1308",
+   "verdict": "aid",
+   "reason": "Literally to carry through; in the NT more often to differ, to matter, or to be worth more.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1319",
+   "verdict": "fit",
+   "reason": "From 'to teach': teaching, instruction, a body of doctrine.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1320",
+   "verdict": "fit",
+   "reason": "One who teaches: a teacher, often used as a title for Jesus.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1322",
+   "verdict": "fit",
+   "reason": "From 'to teach': teaching, what is taught.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1342",
+   "verdict": "fit",
+   "reason": "First one who keeps custom and right; in the NT righteous, living as God wills.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1372",
+   "verdict": "fit",
+   "reason": "From 'thirst': to thirst, and figuratively to long for.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1375",
+   "verdict": "fit",
+   "reason": "From driving off and pursuing: persecution.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1381",
+   "verdict": "fit",
+   "reason": "From tested and approved: to test, and as the result of testing, to approve.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1391",
+   "verdict": "aid",
+   "reason": "Once an opinion or repute; in the NT always good repute, so praise, honour and glory.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1392",
+   "verdict": "aid",
+   "reason": "Once to hold an opinion; in the NT to praise someone or clothe them with glory.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1398",
+   "verdict": "fit",
+   "reason": "From the word for one in bondage: to be a slave, be subject to, serve.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1411",
+   "verdict": "fit",
+   "reason": "From being able: power, might, and the ability to do something.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1415",
+   "verdict": "fit",
+   "reason": "From 'to be able': strong, able, and of things, possible.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1431",
+   "verdict": "fit",
+   "reason": "From 'to give': a gift, and 'freely' as a gift.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1435",
+   "verdict": "fit",
+   "reason": "From 'to give': a gift, an offering.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1485",
+   "verdict": "fit",
+   "reason": "From being accustomed: a habit or custom.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1497",
+   "verdict": "fit",
+   "reason": "From appearance: an image, in the NT an idol or false god.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1521",
+   "verdict": "fit",
+   "reason": "Leading into: to bring in.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1525",
+   "verdict": "fit",
+   "reason": "Come into: to go in, to enter a house, a town, or a state such as temptation.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1543",
+   "verdict": "aid",
+   "reason": "A hundred + rule (the verb's sense here, not 'begin'): a centurion.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1544",
+   "verdict": "fit",
+   "reason": "To throw out: to drive or send out, as of demons, or people expelled.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1565",
+   "verdict": "fit",
+   "reason": "From 'there': the one over there, so that person or thing, set against 'this'.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1577",
+   "verdict": "aid",
+   "reason": "Out + call, but it means an assembly or church, not 'the called-out ones'.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1581",
+   "verdict": "aid",
+   "reason": "Out + strike: to cut off or cut down, as a tree or limb; once to cut off an opening.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1586",
+   "verdict": "fit",
+   "reason": "To pick out: to choose, used of the choice of disciples and of God's choice.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1588",
+   "verdict": "fit",
+   "reason": "Picked out: choice, chosen, elect.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1601",
+   "verdict": "fit",
+   "reason": "To fall out of or off; also to fall from one's place, to fail.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1605",
+   "verdict": "fit",
+   "reason": "Struck out of one's wits: amazed, astounded.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1607",
+   "verdict": "aid",
+   "reason": "Out + carry: the active meant to send out; in the NT always to go or come out.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1614",
+   "verdict": "fit",
+   "reason": "To stretch out: mostly of stretching out the hand.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1619",
+   "verdict": "fit",
+   "reason": "Love or prayer at full stretch: from the word for stretching out, it means earnestly.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1632",
+   "verdict": "fit",
+   "reason": "Pour out: of liquids and blood, and of the Spirit and love poured out.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1638",
+   "verdict": "fit",
+   "reason": "From the olive tree: an olive grove, and the Mount of Olives.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1654",
+   "verdict": "fit",
+   "reason": "Mercy shown in deed: in the NT gifts to the poor, alms.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1785",
+   "verdict": "fit",
+   "reason": "From the verb to command: a charge or order, above all God's commandments.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1806",
+   "verdict": "fit",
+   "reason": "To lead out.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1832",
+   "verdict": "aid",
+   "reason": "Out + be gives no clue: used impersonally as 'it is lawful' or 'it is permitted'.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1839",
+   "verdict": "fit",
+   "reason": "To put out of place, so out of one's wits: to amaze or be amazed.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1843",
+   "verdict": "fit",
+   "reason": "To agree out loud: to promise, and mostly to confess sins or give praise.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1849",
+   "verdict": "fit",
+   "reason": "From 'it is allowed': the right or power to act, then authority over others.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1860",
+   "verdict": "fit",
+   "reason": "An announcement of what one will do: a promise, in the NT chiefly God's promises.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1911",
+   "verdict": "fit",
+   "reason": "To throw on: to lay hands on someone, to seize, or to put on.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1921",
+   "verdict": "fit",
+   "reason": "Knowing aimed at something: to recognize, perceive, and come to know.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1922",
+   "verdict": "fit",
+   "reason": "From to perceive or recognize: knowledge and discernment, as of God or the truth.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1934",
+   "verdict": "fit",
+   "reason": "Seeking after: to look for, ask for, wish for.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1941",
+   "verdict": "fit",
+   "reason": "To call on: to name someone, or to call upon God or appeal to Caesar.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1949",
+   "verdict": "fit",
+   "reason": "To take hold on: to lay hold of, to seize.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1961",
+   "verdict": "fit",
+   "reason": "Staying on: to remain, tarry, and to keep on in something.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1968",
+   "verdict": "fit",
+   "reason": "To fall upon, of people, of fear, or of the Holy Spirit.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G1980",
+   "verdict": "fit",
+   "reason": "To look upon with care: to visit, look after, and of God to come to help.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G1994",
+   "verdict": "fit",
+   "reason": "On + turn: to turn around, return, or turn back to God.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2004",
+   "verdict": "fit",
+   "reason": "To lay a task on someone: to give orders, command.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2005",
+   "verdict": "fit",
+   "reason": "Bring to completion: to complete, accomplish, carry out.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2007",
+   "verdict": "fit",
+   "reason": "To place on: to lay something upon, as hands laid on someone.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2008",
+   "verdict": "aid",
+   "reason": "On + set a price: once to value or award; in the NT to rebuke, censure or warn.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2032",
+   "verdict": "fit",
+   "reason": "From 'heaven': in or of heaven, heavenly.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2038",
+   "verdict": "fit",
+   "reason": "From the word for work: to work, labour, or bring something about.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2040",
+   "verdict": "fit",
+   "reason": "From 'to work': a worker, first a field labourer, then any workman or doer.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2081",
+   "verdict": "fit",
+   "reason": "From the word for inside: from within, or simply within.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2090",
+   "verdict": "fit",
+   "reason": "From 'ready': to make ready, to prepare.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2106",
+   "verdict": "fit",
+   "reason": "Thinking well of: to be pleased with, or to think it good to do.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2150",
+   "verdict": "fit",
+   "reason": "Worshipping well: piety, godliness.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2169",
+   "verdict": "fit",
+   "reason": "From 'thankful', literally 'well' and 'favour': thankfulness and the giving of thanks.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2190",
+   "verdict": "fit",
+   "reason": "From 'hatred': hated or hating, so an enemy.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2226",
+   "verdict": "fit",
+   "reason": "From 'alive': a living creature, an animal.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2232",
+   "verdict": "fit",
+   "reason": "From the verb to lead: a leader, and in the NT a provincial governor.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2307",
+   "verdict": "fit",
+   "reason": "From 'to will': what someone wills or wants, above all God's will.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2310",
+   "verdict": "fit",
+   "reason": "From the verb to lay: a foundation stone, a foundation.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2325",
+   "verdict": "aid",
+   "reason": "From 'summer', the season of field work; the word itself means to reap.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2326",
+   "verdict": "fit",
+   "reason": "From 'to reap': the harvest, its time and its crop.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2334",
+   "verdict": "fit",
+   "reason": "To act as a spectator: to look at, gaze on, behold.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2344",
+   "verdict": "fit",
+   "reason": "From 'to lay': a store laid up, a treasure, or the place it is kept.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2347",
+   "verdict": "fit",
+   "reason": "Pressing: pressure, used in the NT of affliction and distress.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2378",
+   "verdict": "fit",
+   "reason": "From the verb to offer sacrifice: the offering itself, also used figuratively.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2379",
+   "verdict": "fit",
+   "reason": "The place for sacrificing: an altar.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2409",
+   "verdict": "aid",
+   "reason": "Built on a word first meaning mighty or divine, later sacred; in the NT simply a priest.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2478",
+   "verdict": "fit",
+   "reason": "From the verb to be strong: strong, mighty, of people, God or things.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2480",
+   "verdict": "fit",
+   "reason": "From strength: to be strong, have power, prevail, be able.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2549",
+   "verdict": "fit",
+   "reason": "From 'bad': badness, wickedness, and trouble.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2560",
+   "verdict": "fit",
+   "reason": "From 'bad': badly, ill, often of being sick.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2573",
+   "verdict": "fit",
+   "reason": "From 'fine, fair': finely, rightly, well.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2597",
+   "verdict": "fit",
+   "reason": "Stepping down: to go or come down, descend.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2602",
+   "verdict": "aid",
+   "reason": "A laying down; in the NT the foundation of the world, not a casting down.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2618",
+   "verdict": "fit",
+   "reason": "Down plus kindle: to burn up completely.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2632",
+   "verdict": "aid",
+   "reason": "Down plus sift; in the NT to pass sentence against someone, to condemn.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2638",
+   "verdict": "fit",
+   "reason": "To take down: to seize, overtake, or grasp with the mind.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2641",
+   "verdict": "fit",
+   "reason": "Built on 'to leave': to leave behind, and also to forsake or abandon.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2647",
+   "verdict": "fit",
+   "reason": "To loosen down: to tear down or annul; also to unyoke for the night, to lodge.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2657",
+   "verdict": "fit",
+   "reason": "Built on 'to understand': to take careful note of, notice, consider closely.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2745",
+   "verdict": "fit",
+   "reason": "From 'to boast': a boast, or grounds for glorying.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2746",
+   "verdict": "fit",
+   "reason": "The noun of 'to boast': boasting, glorying.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2798",
+   "verdict": "fit",
+   "reason": "A shoot broken off, as for grafting; then any branch.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2816",
+   "verdict": "fit",
+   "reason": "To be an heir: to inherit, and in the NT to receive or obtain as one's own.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2817",
+   "verdict": "fit",
+   "reason": "What an heir receives: an inheritance, in the NT also the blessings of God's kingdom.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2818",
+   "verdict": "fit",
+   "reason": "One who holds a share given by lot: an heir.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2822",
+   "verdict": "fit",
+   "reason": "From the verb to call: called, in the NT always called by God.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2836",
+   "verdict": "fit",
+   "reason": "The body's hollow: the belly, and also the womb.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2842",
+   "verdict": "fit",
+   "reason": "What partners share in common: fellowship, and a shared gift.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2844",
+   "verdict": "fit",
+   "reason": "From 'common': a partner, sharer, companion.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2853",
+   "verdict": "fit",
+   "reason": "From 'glue': to join fast; in the NT to cling to or join oneself to someone.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2872",
+   "verdict": "aid",
+   "reason": "From a word for a beating: first to grow weary, then in the NT to toil hard.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2873",
+   "verdict": "aid",
+   "reason": "Once a striking or beating; in the NT hard toil and the weariness it brings.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2885",
+   "verdict": "fit",
+   "reason": "From order: to put in order, arrange, adorn.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2902",
+   "verdict": "aid",
+   "reason": "Built on strength or might; in the NT mostly to take hold of, seize or hold fast.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2917",
+   "verdict": "aid",
+   "reason": "From a verb first meaning to separate or select; the noun is a judgment or verdict.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2920",
+   "verdict": "fit",
+   "reason": "A sorting out, so a decision: in the NT judgment, often God's.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2923",
+   "verdict": "fit",
+   "reason": "One who decides: a judge.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2927",
+   "verdict": "fit",
+   "reason": "From hiding: hidden, secret.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G2937",
+   "verdict": "aid",
+   "reason": "From to found or people a place: in the NT God's act of creating, or all he made.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G2974",
+   "verdict": "aid",
+   "reason": "From to strike, as blunted or dulled: in the NT unable to speak or to hear.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3000",
+   "verdict": "aid",
+   "reason": "Once to work for hire; in the NT always serving or worshipping God, with no wage in view.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3049",
+   "verdict": "aid",
+   "reason": "From the word for 'word' or account; it means to count, reckon or credit, not to speak.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3062",
+   "verdict": "fit",
+   "reason": "What is left behind: the rest, the remaining; as an adverb, from now on.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3063",
+   "verdict": "fit",
+   "reason": "What is left: used as 'for the rest', so henceforth, finally, besides.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3076",
+   "verdict": "fit",
+   "reason": "From the noun for grief: to cause grief or pain, or to be grieved.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3113",
+   "verdict": "fit",
+   "reason": "From 'long, distant': from far off.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3140",
+   "verdict": "fit",
+   "reason": "Being a witness: to bear witness, testify.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3141",
+   "verdict": "fit",
+   "reason": "From bearing witness: witness, testimony, evidence.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3307",
+   "verdict": "fit",
+   "reason": "From a part or share: to divide, distribute.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3309",
+   "verdict": "fit",
+   "reason": "From 'care, anxiety': to be anxious, or to care for.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3327",
+   "verdict": "fit",
+   "reason": "To step across: to move from one place to another, or to depart.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3340",
+   "verdict": "fit",
+   "reason": "A change of mind: in the NT turning from sin, with a changed life to match.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3341",
+   "verdict": "fit",
+   "reason": "From to repent: a change of mind, in the NT chiefly turning from sin.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3354",
+   "verdict": "fit",
+   "reason": "From the noun for a measure: to measure, or to give out by measure.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3371",
+   "verdict": "aid",
+   "reason": "'Not' plus 'still': it means no longer, no more, not 'not yet'.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3421",
+   "verdict": "fit",
+   "reason": "From 'mindful': to remember, call to mind, mention.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3431",
+   "verdict": "fit",
+   "reason": "From 'adulterer': to commit adultery.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3466",
+   "verdict": "fit",
+   "reason": "A secret of the initiated: in the NT God's counsel once hidden, now made known.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3507",
+   "verdict": "fit",
+   "reason": "From a mass of cloud: a single cloud.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3522",
+   "verdict": "fit",
+   "reason": "From going without food: to fast.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3528",
+   "verdict": "fit",
+   "reason": "To win the victory: to conquer, prevail, overcome.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3539",
+   "verdict": "fit",
+   "reason": "From the word for mind: to grasp with the mind, understand, think over.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3543",
+   "verdict": "aid",
+   "reason": "From custom: once to hold by custom; in the NT nearly always to suppose or think.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3551",
+   "verdict": "aid",
+   "reason": "'Deal out' gives what is assigned, then custom, then law; the NT word simply means law.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3579",
+   "verdict": "fit",
+   "reason": "From 'stranger, foreign': to take a stranger in as a guest, or to strike as strange.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3583",
+   "verdict": "fit",
+   "reason": "From 'dry': to dry up, wither.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3614G",
+   "verdict": "fit",
+   "reason": "From the word for house: a house or dwelling, and so a home.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3614H",
+   "verdict": "fit",
+   "reason": "From the word for house: a house, and those living in it.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3617",
+   "verdict": "fit",
+   "reason": "House plus master: the master of a house, a householder.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3618",
+   "verdict": "fit",
+   "reason": "To act as a builder: to build, and in a wider sense to build up.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3619",
+   "verdict": "fit",
+   "reason": "House plus build: the act of building, in the NT mostly building others up.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3623",
+   "verdict": "fit",
+   "reason": "One who manages a house: a steward or manager.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3666",
+   "verdict": "fit",
+   "reason": "From 'like': to make like, or to liken and compare.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3668",
+   "verdict": "fit",
+   "reason": "From 'like': likewise, in the same way.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3687",
+   "verdict": "fit",
+   "reason": "From 'name': to name, call, or mention by name.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3705",
+   "verdict": "fit",
+   "reason": "From 'to see': a sight, a vision.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3725",
+   "verdict": "fit",
+   "reason": "Boundaries: always plural in the NT, the borders and so the region inside them.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3779",
+   "verdict": "fit",
+   "reason": "From 'this': in this way, so, thus.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3798",
+   "verdict": "fit",
+   "reason": "Late in the day: the evening.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3804",
+   "verdict": "fit",
+   "reason": "From 'to suffer': a suffering, and also a passion.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3820",
+   "verdict": "fit",
+   "reason": "From 'of old': old, ancient, worn out.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3841",
+   "verdict": "fit",
+   "reason": "Mighty over all: almighty, said of God.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3854",
+   "verdict": "fit",
+   "reason": "To come to be beside someone: to arrive, come up, or stand by them.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3860",
+   "verdict": "fit",
+   "reason": "Giving over to another: handing on teaching, committing to God, or handing someone over to arrest.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3862",
+   "verdict": "fit",
+   "reason": "A handing on: teaching passed down, tradition.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3874",
+   "verdict": "aid",
+   "reason": "A calling to one's side: once an appeal; in the NT mostly encouragement and comfort.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3880",
+   "verdict": "fit",
+   "reason": "To take beside oneself: to receive what is handed on, or to take someone along.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3885",
+   "verdict": "aid",
+   "reason": "From a verb once meaning to loosen or set free, later to disable: a paralysed person.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3908",
+   "verdict": "fit",
+   "reason": "To place beside: to set food or teaching before people, or to entrust.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G3925",
+   "verdict": "aid",
+   "reason": "Once an insertion; as a soldiers' word, an army in array, a camp or barracks.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3954",
+   "verdict": "fit",
+   "reason": "Saying everything: plain, open speech, and so boldness and confidence.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3986G",
+   "verdict": "fit",
+   "reason": "A putting to the proof: here the trial that draws toward sin, temptation.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G3986H",
+   "verdict": "fit",
+   "reason": "A putting to the proof: a trial or testing, often hardship sent by God.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4016",
+   "verdict": "fit",
+   "reason": "Throwing around: to wrap clothes about someone, clothe.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4043",
+   "verdict": "fit",
+   "reason": "To tread about, to walk; in the NT also how one walks through life, one's conduct.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4052",
+   "verdict": "fit",
+   "reason": "From 'more than enough': to be left over or to abound.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4056",
+   "verdict": "fit",
+   "reason": "From 'more excessive': more abundantly, all the more, exceedingly.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4059",
+   "verdict": "fit",
+   "reason": "To cut around: so to circumcise, also used figuratively.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4061",
+   "verdict": "fit",
+   "reason": "A cutting around: the rite of circumcision, and by extension the circumcised, the Jews.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4071",
+   "verdict": "fit",
+   "reason": "From 'to fly': winged, a bird.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4102G",
+   "verdict": "fit",
+   "reason": "Being persuaded: trust and confidence, in the NT always faith in God, Christ or spiritual things.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4103",
+   "verdict": "aid",
+   "reason": "From the verb to persuade: in the NT one who can be trusted, faithful, or one who believes.",
+   "source": "Abbott-Smith, Dodson"
+  },
+  {
+   "strong": "G4105",
+   "verdict": "fit",
+   "reason": "From going astray: to make wander, lead astray, deceive.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4124",
+   "verdict": "fit",
+   "reason": "The way of a covetous person: greed, grasping for more.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4127",
+   "verdict": "fit",
+   "reason": "From 'to strike': a blow or wound, and then a plague or calamity.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4138",
+   "verdict": "fit",
+   "reason": "What fills or is filled: fullness, completeness, the full measure.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4139",
+   "verdict": "fit",
+   "reason": "From 'near': close by, and as a noun one's neighbour.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4143",
+   "verdict": "fit",
+   "reason": "Something that sails: a boat or a ship.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4145",
+   "verdict": "fit",
+   "reason": "From the word for wealth: rich, wealthy.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4152",
+   "verdict": "fit",
+   "reason": "From 'spirit': spiritual, belonging to or moved by the Spirit.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4165",
+   "verdict": "fit",
+   "reason": "From 'shepherd': to tend a flock, and so to care for and lead people.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4190",
+   "verdict": "aid",
+   "reason": "From 'to toil': first toilsome or wretched, then worthless; in the NT mostly evil, wicked.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4198",
+   "verdict": "aid",
+   "reason": "From a word for a ford or passage; in the NT simply to go or journey, with no crossing in view.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4202",
+   "verdict": "fit",
+   "reason": "From 'to commit fornication': fornication, sexual sin.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4221",
+   "verdict": "fit",
+   "reason": "A thing to drink from: a cup, and by extension what is in it.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4222",
+   "verdict": "aid",
+   "reason": "From drink, once a drinking party; in the NT to give a drink, or to water plants.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4229",
+   "verdict": "fit",
+   "reason": "From doing: a deed, then any thing, matter, or lawsuit.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4254",
+   "verdict": "fit",
+   "reason": "To lead before: to bring forth, or to go ahead of someone.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4263",
+   "verdict": "aid",
+   "reason": "Once anything that walks forward, so cattle; in the NT only a sheep.",
+   "source": "Middle Liddell, Abbott-Smith"
+  },
+  {
+   "strong": "G4327",
+   "verdict": "fit",
+   "reason": "To receive toward oneself: to welcome, or to wait for.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4334",
+   "verdict": "fit",
+   "reason": "Coming toward: to approach or draw near, of people and of coming to God.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4335",
+   "verdict": "fit",
+   "reason": "From the verb to pray: prayer to God, or a place of prayer.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4336",
+   "verdict": "fit",
+   "reason": "To pray toward: always prayer offered to God.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4337",
+   "verdict": "fit",
+   "reason": "To hold toward, with the mind understood: to pay attention, take heed.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4341",
+   "verdict": "fit",
+   "reason": "To call toward oneself: to summon.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4342",
+   "verdict": "fit",
+   "reason": "Holding strong toward something: to persist, keep at it, or stay close to someone.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4352",
+   "verdict": "aid",
+   "reason": "Literally to kiss toward; in the NT to bow down in reverence and worship.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4355",
+   "verdict": "fit",
+   "reason": "Taking toward oneself: to take aside, receive, welcome.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4369",
+   "verdict": "fit",
+   "reason": "Placing toward: to put to, add, give in addition.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4374",
+   "verdict": "fit",
+   "reason": "Carry toward: to bring someone to another, and to offer a gift or sacrifice.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4395",
+   "verdict": "fit",
+   "reason": "Being a prophet: to speak forth God's word, and at times to foretell.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4434",
+   "verdict": "aid",
+   "reason": "Once one who cowers like a beggar; in the NT a beggar, or simply poor.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4440",
+   "verdict": "fit",
+   "reason": "From 'gate': a gateway or gate-tower, or the porch of a house.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4531",
+   "verdict": "fit",
+   "reason": "From tossing, as by waves: to shake, unsettle.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4578",
+   "verdict": "fit",
+   "reason": "A shaking: a storm at sea, and above all an earthquake.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4601",
+   "verdict": "fit",
+   "reason": "From 'silence': to be silent, or keep secret.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4623",
+   "verdict": "fit",
+   "reason": "From 'silence': to be silent, keep still.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4624",
+   "verdict": "fit",
+   "reason": "From 'stumbling block': to make someone stumble, give offence.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4690G",
+   "verdict": "fit",
+   "reason": "From 'to sow': seed, and so offspring, descendants.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4697",
+   "verdict": "fit",
+   "reason": "Moved in the inward parts, where feelings were felt: to feel pity, compassion.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4717",
+   "verdict": "fit",
+   "reason": "From an upright stake: to put to death on a cross, also used figuratively.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4735",
+   "verdict": "fit",
+   "reason": "What encircles: a wreath or crown, given as a prize or honour.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4773",
+   "verdict": "fit",
+   "reason": "With + family: akin, a relative.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4802",
+   "verdict": "fit",
+   "reason": "Seeking together: in the NT, talking a question over or arguing it.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4808",
+   "verdict": "fit",
+   "reason": "From the word for fig: a fig tree.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4815",
+   "verdict": "fit",
+   "reason": "Taking together: to seize a prisoner, conceive a child, or lend a hand.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4851",
+   "verdict": "aid",
+   "reason": "Literally to bring together; in the NT mostly 'it is good for you', profitable.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4863",
+   "verdict": "fit",
+   "reason": "Leading together: to gather things or people into one place.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4864",
+   "verdict": "aid",
+   "reason": "Literally a bringing together; in the NT an assembly, mostly the Jewish synagogue.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4892",
+   "verdict": "fit",
+   "reason": "Sitting together: a council, and the Jews' high court, the Sanhedrin.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4905",
+   "verdict": "fit",
+   "reason": "To come with others: to come together, assemble, or go along with someone.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4912",
+   "verdict": "fit",
+   "reason": "To hold together: to hem in, hold fast, or press hard on someone.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G4921",
+   "verdict": "aid",
+   "reason": "Literally to stand together; in the NT mostly to commend someone, or to show a thing.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G4991",
+   "verdict": "fit",
+   "reason": "What a saviour brings: deliverance and safety, in the NT chiefly spiritual salvation.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5013",
+   "verdict": "fit",
+   "reason": "From 'low': to make low, humble.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5030",
+   "verdict": "fit",
+   "reason": "From 'quick, swift': quickly, soon.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5043",
+   "verdict": "fit",
+   "reason": "That which is born: a child, and more widely one's descendants.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5046",
+   "verdict": "fit",
+   "reason": "Having reached its end: full-grown, mature, complete, perfect.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5048",
+   "verdict": "fit",
+   "reason": "From 'finished, full-grown': to bring to an end, to make complete or mature.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5053",
+   "verdict": "fit",
+   "reason": "Coming to an end: in the NT always of life ending, to die.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5055",
+   "verdict": "fit",
+   "reason": "From 'end': to bring to an end, finish, fulfil, and also to pay what is due.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5057",
+   "verdict": "aid",
+   "reason": "The first part here means a tax, not an end: a man who bought the right to collect taxes.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5091",
+   "verdict": "fit",
+   "reason": "From a price or value: once to set a price, mostly to honour, to hold of high worth.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5093",
+   "verdict": "fit",
+   "reason": "Of high price: precious or costly, and so held in honour.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5144",
+   "verdict": "fit",
+   "reason": "From 'three': thirty.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5151",
+   "verdict": "fit",
+   "reason": "From 'three': three times.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5160",
+   "verdict": "fit",
+   "reason": "What makes one grow: nourishment, food.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5179",
+   "verdict": "aid",
+   "reason": "From 'to strike': first the mark of a blow, then a stamp, and so a pattern or example.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5198",
+   "verdict": "fit",
+   "reason": "From 'sound, whole': to be healthy, and of teaching, sound.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5218",
+   "verdict": "fit",
+   "reason": "Listening that heeds: obedience, to people or to God.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5257",
+   "verdict": "aid",
+   "reason": "Once an under-rower; in the NT any servant or officer, with no thought of rowing.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5266",
+   "verdict": "fit",
+   "reason": "Something tied under the foot: a sandal.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5270",
+   "verdict": "fit",
+   "reason": "Under + below: beneath, underneath.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5273",
+   "verdict": "fit",
+   "reason": "One who plays a part, an actor; in the NT a pretender, a hypocrite.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5278",
+   "verdict": "fit",
+   "reason": "Staying under: to stay behind, and above all to endure patiently.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5290",
+   "verdict": "aid",
+   "reason": "'Under' adds nothing a reader can see here: the word means to turn back, return.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5293",
+   "verdict": "fit",
+   "reason": "Arrange under, first of army ranks: to put in subjection, and to submit oneself.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5302",
+   "verdict": "fit",
+   "reason": "Being later or behind: to fall short, lack, be in need.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5312",
+   "verdict": "fit",
+   "reason": "From 'height': to lift up, raise, exalt.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5318",
+   "verdict": "fit",
+   "reason": "Brought to light: open to sight, plain, manifest.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5368",
+   "verdict": "fit",
+   "reason": "From the word for dear or beloved: to love as a friend, and also to kiss.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5399",
+   "verdict": "aid",
+   "reason": "Its root first meant flight; in the NT the verb is always to be afraid, or to revere.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5407",
+   "verdict": "fit",
+   "reason": "From murderer and murder: to kill, to murder.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5426",
+   "verdict": "aid",
+   "reason": "From the midriff, whose word also meant the mind: in the NT to think, set one's mind.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5429",
+   "verdict": "fit",
+   "reason": "From having understanding: practically wise, sensible, prudent.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5438G",
+   "verdict": "fit",
+   "reason": "From 'to guard': a watch or guard, and so the place people are kept, a prison.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5449",
+   "verdict": "fit",
+   "reason": "What one is by birth or growth: nature, the natural order, and origin.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5452",
+   "verdict": "fit",
+   "reason": "From 'a plant': to plant.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5455",
+   "verdict": "fit",
+   "reason": "From voice: to cry out, crow, or call someone.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5461",
+   "verdict": "fit",
+   "reason": "From 'light': to give light, enlighten, bring to light.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5479",
+   "verdict": "fit",
+   "reason": "From 'to rejoice': joy, delight.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5483",
+   "verdict": "fit",
+   "reason": "From grace: to show favour, give freely, or forgive.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5486",
+   "verdict": "fit",
+   "reason": "From 'to show favour', itself from 'grace': a gift freely given by God's grace.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5505",
+   "verdict": "fit",
+   "reason": "From 'a thousand': the number one thousand.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5506",
+   "verdict": "aid",
+   "reason": "A thousand + rule (the verb's sense here, not 'begin'): commander of a thousand.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5526",
+   "verdict": "fit",
+   "reason": "From a feeding place for cattle: to feed or fill, in the NT mostly people eating their fill.",
+   "source": "Abbott-Smith"
+  },
+  {
+   "strong": "G5544",
+   "verdict": "fit",
+   "reason": "Being good and useful to others: goodness and kindness of heart.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5547",
+   "verdict": "fit",
+   "reason": "From 'to anoint': the Anointed One, the Messiah, the Christ.",
+   "source": "Abbott-Smith, Dodson"
+  },
+  {
+   "strong": "G5552",
+   "verdict": "fit",
+   "reason": "From 'gold': golden, made of or overlaid with gold.",
+   "source": "Abbott-Smith, Middle Liddell"
+  },
+  {
+   "strong": "G5623",
+   "verdict": "fit",
+   "reason": "From help or gain: to help, benefit, profit.",
+   "source": "Abbott-Smith"
+  }
+ ]
+}

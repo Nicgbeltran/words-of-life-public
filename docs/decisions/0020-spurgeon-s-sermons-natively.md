@@ -1,0 +1,5 @@
+# 20. Spurgeon's sermons, natively (added 2026-10-05, the second native gap).
+
+Status: In force. Area: Library and reference data.
+
+`Model/Sermons.swift` ports the reading half of server/sermons.py query for query (`for_passage`, `add_counts`, `commentary`, `chapter_column`, `sermon`, `search` with its FTS5 query and snippet), reading `sermons.sqlite3` where the other reference files are. Bodies are Python's `zlib.compress` of the paragraphs' JSON: the two-byte header and four-byte check are stripped and the raw deflate inflated with Foundation (`NSData.decompressed(using: .zlib)`). His expositions join the commentaries through `AppModel.commentaries` and the column through `AppModel.columnCommentary` (ids starting `spurgeon-`, as vault sources start `vault-`); a note or entry carries a `Sermons.Link` that opens the sermon at its paragraph (`OpenLibrary.Page.sermon`). `SermonsTests` check each query against a made-up database in the same layout. Search by meaning over the sermons stays web-only until their vectors are built.

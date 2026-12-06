@@ -1,0 +1,12 @@
+# 226. The Library's covers differ by kind, and a new study starts here (2026-11-28)
+
+Status: In force. Area: Library and reference data. Amends 194 (reshelving: eleven kinds) and builds on 217 (printed covers): the drawn cover is for the rest.
+Lane w1-library (docs/lanes/w1-library.md). Wave 1 of the newcomer audit (docs/newcomer-audit-2026-11.md), built as eleven lanes at once and merged on branch claude/w1-wave (.local/w1/CROSS-LANE.md settled the overlaps).
+Tests: LibraryCoverTests, CatalogStartHereTests, BindingTests; LibraryStartHereUITests (`testANewStudyStartsHere`).
+
+Answers the newcomer audit's S23, S24 (F17). The Library drew five of its eleven kinds (Study Bibles, Commentaries, Books, Lives and letters, Confessions) in one copper and the Bibles in the binding's pink, so 609 works looked alike, and its Recently opened order, with nothing opened, began with the books outside the 66.
+
+- **Covers by kind:** each kind has its own colours: a line for the spine, the author and the kind label (and the kind's dot in the facets and the list), and a ground. Bibles keep the binding's accent, so they follow Reader options › Binding. Kinds that already had a colour in the app keep it (Mine green, Commentaries copper, Hymns teal). The other kinds are held apart from each other and from every binding accent by a test (CIE76 ≥ 15, light and dark) and kept readable (≥ 4.5:1, ink ≥ 7:1).
+- **The cover:** the author large in the kind's colour, the title clear in ink under it; sizes and the grid unchanged; nothing measured per cover. A work with a printed cover image (decision 217) keeps it; the drawn cover is for the rest (about 80 works, Mine, single sermons) and the image's placeholder is the kind's ground.
+- **Start here:** a new study's Library shows up to five free works to begin with, chosen from what is installed: Tyndale Open Study Notes, Matthew Henry, Spurgeon's Morning and Evening, the Westminster Confession and Nave's, or the next open work of the kind, each under its slot caption. A copyrighted work is never chosen. It shows until five works have been opened, or until No thanks (kept on the device; Show Tips Again brings it back while the study is new). While fewer than five are opened, Recently opened lists them right after what has been opened. A study with notes counts it put away, so the author's own Library is unchanged (on a brand-new device it can show only until his reading places sync). A front-door role that points to a work uses `Catalog.StartHere.picks`.
+- No study data, model or op changes.

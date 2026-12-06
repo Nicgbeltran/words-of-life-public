@@ -1,0 +1,9 @@
+# 83. The app icon (added 2026-10-09).
+
+Status: In force. Area: Look, layout and first use.
+
+The author gave a picture to be the app's logo: a gold mosaic cross with Alpha and Omega in a gold ring on red tesserae. Until now neither app had an icon. `WordsOfLife/Assets.xcassets/AppIcon.appiconset` holds it, and `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` names it for both app targets. `tools/make-app-icon.py` (Pillow) makes the set again from `tools/app-icon-source.webp` or any square picture given to it.
+- **iPhone and iPad** get the picture whole: one opaque 1024 px image, from which Xcode makes the other sizes. iOS cuts its own corners; the ring sits well inside them.
+- **The Mac** gets the picture in the macOS squircle on Apple's 1024 grid (824 px inset 100, continuous corners of radius 185.4), one pixel inside that outline, transparent around it, with no baked shadow. macOS 26 sets an icon that has pixels outside the squircle on a grey tile and shrinks it, and a shadow's pixels would count. The script's check found nothing outside the outline at any of the ten sizes. Sizes of 64 px and below get a light sharpening of their colours (not their edge) so the cross stays crisp.
+- **Not an Icon Composer `.icon`.** One would give the Liquid Glass look on 26, but since Xcode 26.1 it replaces the asset catalog's icon on every macOS. It can't be built or checked off a Mac, and XcodeGen's handling of it is unconfirmed. If the author wants the glass look, it's the 1024 px picture dropped into Icon Composer on the Mac.
+- **Checked 2026-10-12 with 0.66.2** (docs/verification.md): on the Mac the About panel, Finder and ⌘-Tab show it whole, on no grey tile; an iPad simulator's home screen shows it inside iPadOS's corners. Not seen by Claude: the Mac's Dock itself (it hides on this Mac and doesn't come up for a program's pointer) and the author's own iPad home screen. The icon was made in a cloud session without Xcode.

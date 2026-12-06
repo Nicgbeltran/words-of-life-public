@@ -1,0 +1,6 @@
+# TestFlight sends made before testflight.sh tagged them (lane testflight-send, docs/testflight.md).
+# Since then every send is a git tag, testflight-<version>-b<build>, on the commit that was built, and
+# scripts/testflight_notes.py reads the tags; a tag for the same build stands in for its row here.
+# Tab-separated. commit is a full hash, or "unknown" when nobody can say. how: how the commit was found.
+version	build	commit	sent	platforms	how
+0.165.0	229.2611291558	3c0d5fb1c610b588a1a496723130cc171583626c	2026-11-29	ios mac	Inferred on 2026-12-05, not recorded at the time. The build number's time is 2026-11-29 15:58 UTC (docs/testflight.md, step 6). Main's head then was 3c0d5fb1 (landed 11:09 UTC; the next landing came at 16:17 UTC). Which checkout it was built in isn't known, but every commit on main or the public-edition branch from 8d820d41, the "0.165.0 (229)" commit, to the note that both builds were sent (b087d78d, 21:25 UTC) has the same app inputs. Uncommitted changes in that checkout can't be ruled out.

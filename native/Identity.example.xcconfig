@@ -1,0 +1,41 @@
+// Identity.xcconfig with placeholders: the keys a build of your own needs, what each one is and
+// where it comes from (docs/identity.md). Copy it over Identity.xcconfig, fill it in, put the same
+// prefix in WordsOfLife/Model/AppIdentity.swift, then `cd native && xcodegen generate`.
+// `python3 -m unittest tests.test_identity` checks this file has exactly Identity.xcconfig's keys.
+//
+// Keep each value plain: letters, digits, dots and hyphens, or $(WOL_…) of a line above.
+// (`//` starts a comment anywhere on a line.)
+
+// Your Apple Developer team's ten-character id: developer.apple.com/account › Membership details,
+// or Xcode › Settings › Apple Accounts. It signs every target (DEVELOPMENT_TEAM).
+WOL_TEAM_ID = XXXXXXXXXX
+
+// A reverse-DNS prefix you own (a domain of yours, backwards). Every id below is built from it.
+WOL_BUNDLE_PREFIX = com.example
+
+// The app's bundle id, on the Mac, iPad and iPhone; the extensions' and tests' ids start with it.
+// Xcode registers it with your team on the first signed build (-allowProvisioningUpdates).
+WOL_BUNDLE_ID = $(WOL_BUNDLE_PREFIX).WordsOfLife
+
+// The public edition's bundle id (TestFlight): its own app, preferences and container.
+WOL_BUNDLE_ID_PUBLIC = $(WOL_BUNDLE_ID).Public
+
+// The iCloud container the study syncs through (CloudKit) and the library travels in (iCloud
+// Drive). A container is made once and can't be deleted: developer.apple.com/account ›
+// Identifiers › iCloud Containers, or Xcode makes it on the first signed build.
+WOL_ICLOUD_CONTAINER = iCloud.$(WOL_BUNDLE_ID)
+
+// The public edition's iCloud container.
+WOL_ICLOUD_CONTAINER_PUBLIC = iCloud.$(WOL_BUNDLE_ID_PUBLIC)
+
+// The app group the app shares with its widgets and share extensions (Identifiers › App Groups).
+WOL_APP_GROUP = group.$(WOL_BUNDLE_ID).system
+
+// Another app's group: the task tracker (the task tracker), whose roster the iPhone and iPad apps read for
+// Prayer's people (Model/PeopleLink.swift). Name a group of your own team's here: the iOS app's
+// entitlements ask for it, so signing needs it to exist.
+WOL_SLOTS_APP_GROUP = group.com.example.TaskTracker
+
+// The devices tools/release.sh installs on, by identifier (`xcrun devicectl list devices`).
+WOL_DEVICE_IPAD = 00000000-0000-0000-0000-000000000000
+WOL_DEVICE_IPHONE = 00000000-0000000000000000

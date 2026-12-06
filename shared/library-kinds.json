@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "about": "The Library's kinds, names and editions (lane reshelving, docs/lanes/reshelving.md). Written by hand; read by the app (Model/Catalog.swift) and by server/catalog.py. kinds: a work whose source puts it in the wrong kind, by its key. authors: a work's author when its source spells it short or adds a compiler. names: an author as a source writes it short (a vault folder's surname) or misspells it (a sermon feed's preacher) → the one spelling. editions: the copies that are one work, the work's own key first.",
+ "kinds": {
+  "book:edwards-sermons": "sermons",
+  "book:wesley-sermons": "sermons",
+  "book:whitefield-sermons": "sermons",
+  "book:wondrous-love": "sermons",
+  "book:east-london-tabernacle-sermons": "sermons",
+  "book:olney-hymns": "hymns",
+  "book:psalms-and-hymns": "hymns",
+  "book:stem-wkelly-hymns-and-poems": "hymns",
+  "book:macdonald-one-day-at-a-time": "devotionals",
+  "vault:The Songs of Jesus (Keller)": "devotionals",
+  "vault:God's Wisdom for Navigating Life (Keller)": "devotionals",
+  "book:muller-narrative": "lives",
+  "book:muller-autobiography-condensed": "lives",
+  "book:george-muller-of-bristol": "lives",
+  "book:stem-wkelly-biographical": "lives",
+  "vault:Answers to Prayer (Muller)": "lives",
+  "source:fathers": "commentaries",
+  "book:hudson-taylor-retrospect": "lives",
+  "book:life-of-william-carey": "lives",
+  "book:personal-life-of-david-livingstone": "lives",
+  "book:mary-slessor-of-calabar": "lives",
+  "book:henry-martyn-saint-and-scholar": "lives",
+  "book:biography-of-mcheyne": "lives",
+  "book:letters-of-samuel-rutherford": "lives",
+  "book:paton-autobiography": "lives",
+  "book:groves-memoir": "lives",
+  "book:chapman-of-barnstaple": "lives",
+  "book:chief-men-among-the-brethren": "lives",
+  "book:hurlbut-bible-atlas": "reference",
+  "book:bullinger-figures-of-speech": "reference"
+ },
+ "authors": {
+  "vault:The Songs of Jesus (Keller)": "Timothy Keller and Kathy Keller",
+  "vault:God's Wisdom for Navigating Life (Keller)": "Timothy Keller and Kathy Keller",
+  "vault:Answers to Prayer (Muller)": "George Müller",
+  "vault:Gospel in Life": "Timothy Keller"
+ },
+ "names": {
+  "Keller": "Timothy Keller",
+  "Lewis": "C. S. Lewis",
+  "Muller": "George Müller",
+  "Piper": "John Piper",
+  "Tolkien": "J. R. R. Tolkien",
+  "Vincent": "Milton Vincent",
+  "MacDonald": "William MacDonald",
+  "Lane & Tripp": "Timothy S. Lane and Paul David Tripp",
+  "Bryan THomas": "Bryan Thomas",
+  "Sam Wison": "Sam Wilson",
+  "Sanjay Krishanswamy": "Sanjay Krishnaswamy",
+  "Jim Flemming": "Jim Fleming",
+  "Nate DeVaul": "Nathan DeVaul",
+  "Tim Keller": "Timothy Keller"
+ },
+ "editions": [
+  ["source:faiths-checkbook", "book:faiths-checkbook"],
+  ["source:robertson-harmony", "book:robertson-harmony"]
+ ]
+}

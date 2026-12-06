@@ -1,0 +1,10 @@
+# 106. Ink on the Bible stays as drawn: no shapes (2026-10-17, 0.81.1).
+
+Status: In force. Area: Notes, ink and writing.
+
+The author, sending a screenshot of John 14:26 where one ring round three lines had come back as an oval round each line: "Why is it that, let's say, I draw pretty much anything on the Bible, it just auto-shapes things? I hate that. Don't fix that. Remove that." Written on the Page's step 1 (decision 95) recognised a level stroke under words as an underline and a closed stroke round them as a loop, anchored each to its words, and drew it by rule (a ruled line or an oval round each line's part of the words) wherever the words didn't sit on one line beside it (decision 101). All of that is gone:
+- No stroke is recognised. Every go is one mark of free ink on the word nearest its middle (decision 59's rule), kept and drawn exactly as written, moving and scaling with that word when the text reflows (`ScriptureInkLayer.keep`, `strokes(of:at:in:)`). `InkKinds.shape`, `fitsAsDrawn`, `underlines`, `loops` and the underline's and loop's word finding are removed.
+- Underlines and loops kept from 0.77.0 to 0.81.0 keep their records (kind, words, archive rows, the notes column's "1 underline · 1 circle" count) and are drawn from their own strokes too, so his John 14 ring shows as he drew it again. Nothing in the store changes.
+- What he gives up, knowingly: a ring or line drawn on one layout no longer follows its words when another layout breaks them differently (a narrower window, the Mac's column against the iPad's). It moves with the one word it's tied to, at its drawn shape.
+- The highlighter is unchanged: its stroke still finds the words it crossed and makes a real highlight.
+- Checks: `InkKindsTests.testUnderlinesAndLoopsKeptBeforeAreDrawnAsWritten` (fails on 0.81.0, which drew ovals and ruled lines where the words broke), `testTheLayerKeepsEachGoAsWritten` (a line, a small ring, a ring round words over several lines, and a line with a ring in one go: each one free mark), `ScriptureInkTests` and `PencilOnBibleUITests` (both strokes counted as free).

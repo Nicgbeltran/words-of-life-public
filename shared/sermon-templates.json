@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "note": "The built-in sermon page templates (docs/native-plan.md, the sermon templates decision). Configuration, read by the native app (Model/SermonTemplates.swift) and server/sermon_record.py; templates the author makes or edits are synced records in the study (SermonTemplate). A template sets up a sermon's first page: its paper, and headings printed on it (locked text boxes he can unlock, move or erase) with room to write under each; a typed first page starts with the headings as lines. An empty paper means the device's own.",
+  "templates": [
+    {
+      "id": "blank",
+      "name": "Blank",
+      "paper": "",
+      "headings": [],
+      "about": "A page with nothing printed on it, on this device's paper."
+    },
+    {
+      "id": "outline",
+      "name": "Outline",
+      "paper": "lined",
+      "headings": ["Big idea", "1.", "2.", "3.", "Take home"],
+      "about": "The sermon's big idea, three numbered points, and what to take home."
+    },
+    {
+      "id": "points-questions-application",
+      "name": "Points / Questions / Application",
+      "paper": "lined",
+      "headings": ["Points", "Questions", "Application"],
+      "about": "What was preached, what to look into, and how to live it."
+    }
+  ]
+}

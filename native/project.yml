@@ -1,0 +1,736 @@
+name: WordsOfLife
+# The native Words of Life (docs/native-plan.md), built the way the task tracker is.
+#   cd native && xcodegen generate
+#   bash tools/run-mac.sh            (build, install to ~/Applications, open)
+#   xcodebuild test -project WordsOfLife.xcodeproj -scheme WordsOfLifeTests -destination 'platform=macOS,arch=arm64'
+options:
+  # Never used while the project sets PRODUCT_BUNDLE_IDENTIFIER below; kept so a target added
+  # without an id of its own gets <prefix>.<target> rather than the app's.
+  bundleIdPrefix: $(WOL_BUNDLE_PREFIX)
+  # The tests target lists WordsOfLife/Model on its own while the apps take all of WordsOfLife: without
+  # intermediate groups XcodeGen hangs one Model group from two parents, which Xcode 27.2 refuses
+  # ("The reference \"Model\" is a member of more than one group", 2026-10-30).
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "18.0"
+    # macOS 15 since lane read-aloud: Phonon (the voice that reads aloud) needs it, as iOS 18.
+    macOS: "15.0"
+# Whose build this is (docs/identity.md): the team, bundle ids, iCloud containers and app groups
+# are written once, in Identity.xcconfig, and every $(WOL_…) below is one of its lines. Each
+# target inherits them from the project's configurations. Xcode expands them in build settings,
+# in the Info.plist files and in the entitlements it signs with (tools/identity-check.py proves
+# what they resolve to), so the .entitlements files XcodeGen writes hold the $(WOL_…) names.
+configFiles:
+  Debug: Identity.xcconfig
+  Release: Identity.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.173.1"
+    CURRENT_PROJECT_VERSION: "244"
+    PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID)
+    DEVELOPMENT_TEAM: $(WOL_TEAM_ID)
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: "Words of Life"
+    # iCloud sync is on (2026-10-05): each app target has the iCloud entitlements and
+    #   SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CLOUD_SYNC"
+    # (not here at project level, which would replace XcodeGen's DEBUG flag for Debug builds).
+    # Builds need the Apple account signed in to Xcode and -allowProvisioningUpdates.
+    # See docs/native-plan.md, decision 3.
+# llama.cpp's framework (Packages/Llama), so search by meaning runs the Mac's embedding model in the
+# app: iPhone and iPad have no Ollama (Model/LlamaEmbedder.swift).
+packages:
+  Llama:
+    path: Packages/Llama
+  # Phonon, the voice that reads any Bible or book aloud on the device (lane read-aloud,
+  # Model/ReadAloudVoice.swift): `bash tools/fetch-phonon.sh` puts its core and model in place.
+  Phonon:
+    path: Packages/Phonon
+targets:
+  WordsOfLife:
+    type: application
+    platform: iOS
+    dependencies:
+      # The widgets and the share extension, embedded since signing makes their profiles from the
+      # shell (Xcode signed in, 2026-10-28; lane system-extensions, D14).
+      - target: PrayerWidgets
+      - target: PrayerShareIOS
+      - package: Llama
+        product: llama
+      - package: Phonon
+        product: PhononTTS
+    sources:
+      - path: WordsOfLife
+        excludes: ["Mac/**"]
+      # Phonon 31m's Core ML model and voices, copied out once by PhononModels.install (lane read-aloud).
+      - path: Packages/Phonon/PhononModels
+        type: folder
+        buildPhase: resources
+      - path: ../shared/highlight-styles.json
+        buildPhase: resources
+      - path: ../shared/book-aliases.json
+        buildPhase: resources
+      - path: ../shared/book-groups.json
+        buildPhase: resources
+      # When and who for the Library's works (Model/Catalog.swift; server/catalog.py writes it).
+      - path: ../shared/library-traditions.json
+        buildPhase: resources
+      # The Library's kinds, full author names and editions (Model/Catalog.swift, server/catalog.py; lane reshelving).
+      - path: ../shared/library-kinds.json
+        buildPhase: resources
+      # The built-in sermon page templates (Model/SermonTemplates.swift; server/sermon_record.py reads them too).
+      - path: ../shared/sermon-templates.json
+        buildPhase: resources
+    scheme: {}
+    # iCloud sync (SwiftData + CloudKit) and the pushes that tell it to fetch.
+    entitlements:
+      path: WordsOfLife/iOS/WordsOfLife.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [$(WOL_ICLOUD_CONTAINER)]
+        # CloudDocuments: the library's reference files reach iPhone and iPad through the same
+        # container's iCloud Drive folder (Model/ReferenceSync.swift).
+        com.apple.developer.icloud-services: [CloudKit, CloudDocuments]
+        com.apple.developer.ubiquity-container-identifiers: [$(WOL_ICLOUD_CONTAINER)]
+        aps-environment: development
+        # the task tracker's App Group: iPhone and iPad read its roster and write the prayer counts
+        # there (Model/PeopleLink.swift, docs/prayer/people-link.md). The Mac needs no group.
+        # Shell builds sign once the author's Xcode build has put it in the profile (2026-10-18).
+        # The second group is the widgets' and the share extension's (SystemExtensions/).
+        com.apple.security.application-groups: [$(WOL_SLOTS_APP_GROUP), $(WOL_APP_GROUP)]
+    info:
+      path: WordsOfLife/iOS/Info.plist
+      properties:
+        # Finder's file sharing shows Documents, so NASB95 chapter files can be copied to
+        # Documents/Import without iCloud.
+        UIFileSharingEnabled: true
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [wordsoflife]
+        LSSupportsOpeningDocumentsInPlace: true
+        # The share sheet's Save Image (a handwriting picture, the lasso's Take Screenshot) asks
+        # Photos for leave to add it; without this sentence iOS stops the app instead of asking.
+        NSPhotoLibraryAddUsageDescription: "Words of Life saves the pictures of your handwriting you choose to keep in Photos."
+        NSMicrophoneUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        NSSpeechRecognitionUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        # Add Photo › Take Photo on a handwritten page (PagePhotos.swift); without it iOS stops the app.
+        NSCameraUsageDescription: "Take a photo to put on the page you're writing, such as a slide during a sermon."
+        # Parchment and the mark while the app starts, not black (lane fast-launch, 2026-11-03).
+        UILaunchScreen:
+          UIColorName: LaunchParchment
+          UIImageName: LaunchMark
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # CloudKit's silent pushes, so another device's changes arrive while the app is open; and
+        # the World English Bible read aloud plays on with the screen off (App/AudioPlayer.swift).
+        UIBackgroundModes:
+          - remote-notification
+          - audio
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CLOUD_SYNC"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        # WordsOfLife/Assets.xcassets, made by tools/make-app-icon.py (decision 83).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        # Phonon's core is arm64 only (lane read-aloud): a Release simulator build would try x86_64.
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+      configs:
+        Release:
+          # Match the physical iPad's 1 MB main stack: the simulator's larger default hid
+          # the drawing toolbar's launch overflow. DrawingLaunchUITests runs this build.
+          "OTHER_LDFLAGS[sdk=iphonesimulator*]": "$(inherited) -Wl,-stack_size,0x100000"
+
+  WordsOfLifeMac:
+    type: application
+    platform: macOS
+    # Ollama first, as before; the same model in the app when Ollama isn't running.
+    dependencies:
+      # The share extension, embedded since signing makes its profile from the shell (lane
+      # system-extensions, D14); the app group below is the one it shares.
+      - target: PrayerShareMac
+      # The Today widget on the Mac's desktop and in Notification Center (decision 176).
+      - target: TodayWidgetMac
+      - package: Llama
+        product: llama
+      - package: Phonon
+        product: PhononTTS
+    sources:
+      - path: ../server/prayer_import.py
+        buildPhase: resources
+      - path: WordsOfLife
+        excludes: ["iOS/**"]
+      # Phonon 31m's Core ML model and voices, copied out once by PhononModels.install (lane read-aloud).
+      - path: Packages/Phonon/PhononModels
+        type: folder
+        buildPhase: resources
+      - path: ../shared/highlight-styles.json
+        buildPhase: resources
+      - path: ../shared/book-aliases.json
+        buildPhase: resources
+      - path: ../shared/book-groups.json
+        buildPhase: resources
+      # When and who for the Library's works (Model/Catalog.swift; server/catalog.py writes it).
+      - path: ../shared/library-traditions.json
+        buildPhase: resources
+      # The Library's kinds, full author names and editions (Model/Catalog.swift, server/catalog.py; lane reshelving).
+      - path: ../shared/library-kinds.json
+        buildPhase: resources
+      # The built-in sermon page templates (Model/SermonTemplates.swift; server/sermon_record.py reads them too).
+      - path: ../shared/sermon-templates.json
+        buildPhase: resources
+    scheme: {}
+    info:
+      path: build/WordsOfLifeMac-Info.plist
+      properties:
+        NSMicrophoneUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        NSSpeechRecognitionUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [wordsoflife]
+        # Services › Words of Life: … in any app, for a selected reference (Model/BibleServices.swift,
+        # registered at launch as the app's services provider). NSRequiredContext (empty) has them
+        # on without a trip to System Settings › Keyboard › Shortcuts › Services.
+        NSServices:
+          - NSMenuItem: {default: "Words of Life: Copy Bible Verses"}
+            NSMessage: copyBibleVerses
+            NSPortName: Words of Life
+            NSSendTypes: [public.utf8-plain-text, NSStringPboardType]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "Words of Life: Replace with Passage"}
+            NSMessage: replaceWithPassage
+            NSPortName: Words of Life
+            NSSendTypes: [public.utf8-plain-text, NSStringPboardType]
+            NSReturnTypes: [public.utf8-plain-text, NSStringPboardType]
+            NSRequiredContext: {}
+          - NSMenuItem: {default: "Words of Life: Open Passage"}
+            NSMessage: openPassage
+            NSPortName: Words of Life
+            NSSendTypes: [public.utf8-plain-text, NSStringPboardType]
+            NSRequiredContext: {}
+    # Not sandboxed, like the task tracker: its folders stay in ~/Library/Application Support, and it
+    # reads the Obsidian vault and the web app's export where they are.
+    entitlements:
+      path: WordsOfLife/Mac/WordsOfLifeMac.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [$(WOL_ICLOUD_CONTAINER)]
+        com.apple.developer.icloud-services: [CloudKit, CloudDocuments]
+        com.apple.developer.ubiquity-container-identifiers: [$(WOL_ICLOUD_CONTAINER)]
+        com.apple.developer.icloud-container-environment: Development
+        com.apple.developer.aps-environment: development
+        com.apple.security.application-groups: [$(WOL_APP_GROUP)]
+        com.apple.security.device.audio-input: true
+    settings:
+      base:
+        PRODUCT_NAME: "Words of Life"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CLOUD_SYNC"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.reference
+        # Phonon's core is arm64 only (lane read-aloud): Apple silicon Macs.
+        EXCLUDED_ARCHS: x86_64
+
+  # The public edition (lane public-edition, docs/lanes/public-edition.md): the same app for other
+  # people, through TestFlight (native/tools/testflight.sh). Its own bundle ID, iCloud container and
+  # preferences, so it never shares a store, settings or sync with the author's build above; the BSB as
+  # the study Bible (PUBLIC_EDITION, Model/PublicEdition.swift) and only freely licensed reference
+  # files, bundled from build/public-library (scripts/public_library.py fills it; optional, so
+  # `xcodegen generate` works without it). No widgets, share extensions, the task tracker group,
+  # llama.cpp, vault or Claude. The entitlements say development like the others: an App Store
+  # export signs them for Production.
+  WordsOfLifePublic:
+    type: application
+    platform: iOS
+    sources:
+      - path: WordsOfLife
+        # the author's build's Info.plist sits in iOS/; the public one is generated into build/.
+        excludes: ["Mac/**", "iOS/Info.plist"]
+      - path: ../shared/highlight-styles.json
+        buildPhase: resources
+      - path: ../shared/book-aliases.json
+        buildPhase: resources
+      - path: ../shared/book-groups.json
+        buildPhase: resources
+      - path: ../shared/library-traditions.json
+        buildPhase: resources
+      - path: ../shared/library-kinds.json
+        buildPhase: resources
+      - path: ../shared/sermon-templates.json
+        buildPhase: resources
+      - path: build/public-library
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: build/public-bible
+        type: folder
+        buildPhase: resources
+        optional: true
+    scheme: {}
+    entitlements:
+      path: WordsOfLife/iOS/WordsOfLifePublic.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [$(WOL_ICLOUD_CONTAINER_PUBLIC)]
+        com.apple.developer.icloud-services: [CloudKit]
+        aps-environment: development
+    info:
+      path: build/WordsOfLifePublic-Info.plist
+      properties:
+        # No file sharing: Documents holds only the library it brings back itself (Documents/Reference).
+        ITSAppUsesNonExemptEncryption: false
+        # Where a newer free library is listed (lane library-packs, Model/LibraryPacks.swift). Empty: off.
+        WOLLibraryManifestURL: "$(LIBRARY_PACKS_MANIFEST_URL)"
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [wordsoflife-public]
+        NSPhotoLibraryAddUsageDescription: "Words of Life saves the pictures of your handwriting you choose to keep in Photos."
+        NSMicrophoneUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        NSSpeechRecognitionUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        NSCameraUsageDescription: "Take a photo to put on the page you're writing, such as a slide during a sermon."
+        UILaunchScreen:
+          UIColorName: LaunchParchment
+          UIImageName: LaunchMark
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIBackgroundModes:
+          - remote-notification
+          - audio
+    settings:
+      base:
+        PRODUCT_NAME: WordsOfLifePublic
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID_PUBLIC)
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CLOUD_SYNC PUBLIC_EDITION"
+        # The address of the library's manifest.json (docs/testflight.md › "Sending content without a
+        # build"). Empty, as here, the app never asks for one and shows no Check for a Newer Library.
+        LIBRARY_PACKS_MANIFEST_URL: ""
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.reference
+      configs:
+        Release:
+          "OTHER_LDFLAGS[sdk=iphonesimulator*]": "$(inherited) -Wl,-stack_size,0x100000"
+
+  # The public edition on the Mac: sandboxed, as TestFlight and the Mac App Store require. Its
+  # folders live in its own container; it reads only what's bundled and what a person picks.
+  WordsOfLifePublicMac:
+    type: application
+    platform: macOS
+    # It doesn't link Phonon (lane read-aloud), so it keeps macOS 14 for people on older Macs.
+    deploymentTarget: "14.0"
+    sources:
+      - path: WordsOfLife
+        excludes: ["iOS/**"]
+      - path: ../shared/highlight-styles.json
+        buildPhase: resources
+      - path: ../shared/book-aliases.json
+        buildPhase: resources
+      - path: ../shared/book-groups.json
+        buildPhase: resources
+      - path: ../shared/library-traditions.json
+        buildPhase: resources
+      - path: ../shared/library-kinds.json
+        buildPhase: resources
+      - path: ../shared/sermon-templates.json
+        buildPhase: resources
+      - path: build/public-library
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: build/public-bible
+        type: folder
+        buildPhase: resources
+        optional: true
+    scheme: {}
+    info:
+      path: build/WordsOfLifePublicMac-Info.plist
+      properties:
+        ITSAppUsesNonExemptEncryption: false
+        # Where a newer free library is listed (lane library-packs). Empty: off.
+        WOLLibraryManifestURL: "$(LIBRARY_PACKS_MANIFEST_URL)"
+        NSMicrophoneUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        NSSpeechRecognitionUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [wordsoflife-public]
+    entitlements:
+      path: WordsOfLife/Mac/WordsOfLifePublicMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.device.audio-input: true
+        com.apple.security.print: true
+        com.apple.developer.icloud-container-identifiers: [$(WOL_ICLOUD_CONTAINER_PUBLIC)]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.aps-environment: development
+    settings:
+      base:
+        PRODUCT_NAME: "Words of Life"
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID_PUBLIC)
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CLOUD_SYNC PUBLIC_EDITION"
+        # As the iPad and iPhone app above: empty is off.
+        LIBRARY_PACKS_MANIFEST_URL: ""
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.reference
+
+  # Touch and keyboard checks in the iPad simulator (XCUITest): the gestures and shortcuts a logic
+  # test can't reach. They run the app on a scratch store given by TEST_RUNNER_WOL_QA_STORE,
+  # never the real study (docs/verification.md, 2026-10-06):
+  #   TEST_RUNNER_WOL_QA_STORE=<dir> xcodebuild test -project WordsOfLife.xcodeproj \
+  #     -scheme WordsOfLifeUITests -destination 'platform=iOS Simulator,id=<udid>'
+  # CommentaryLayoutUITests, CopyPasteUITests, PassagePeekUITests and StudyAidsUITests need the reference library in
+  # the simulator copy's Documents/Reference: after the first install, `cp -c` the reference
+  # databases named in ReferenceSync.files (nasb95-notes, people, crossrefs, wordstudy, variants,
+  # facsimiles, atlas, linguistics, sermons, vault, meaning, books, library .sqlite3) from
+  # ~/Library/Application Support/Words of Life into
+  # "$(xcrun simctl get_app_container <udid> <the app's bundle id> data)/Documents/Reference".
+  # By name, never *.sqlite3: that folder also holds study.sqlite3 (the web app's study, the author's
+  # notes) and its before-*.sqlite3 backups (docs/verification.md has the command).
+  # Run each class (-only-testing:WordsOfLifeUITests/<Class>) on its own fresh copy of the QA
+  # store: classes leave notes and columns behind that trip the next one.
+  WordsOfLifeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+      # The app's bundle id, for reading the installed app (Model/AppIdentity.swift, docs/identity.md).
+      - path: WordsOfLife/Model/AppIdentity.swift
+    dependencies:
+      - target: WordsOfLife
+    scheme:
+      testTargets: [WordsOfLifeUITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_PREFIX).WordsOfLifeUITests
+        TEST_TARGET_NAME: WordsOfLife
+        CODE_SIGN_STYLE: Automatic
+
+  # Logic tests with no app host, built from the files they cover.
+  WordsOfLifeTests:
+    type: bundle.unit-test
+    platform: macOS
+    dependencies:
+      - package: Llama
+        product: llama
+      - package: Phonon
+        product: PhononTTS
+    sources:
+      # PrayerDealerTests.swift and Model/PrayerDealer.swift are included by these directories.
+      - path: Tests
+        excludes: [Fixtures]
+      - path: Tests/Fixtures/MemoryHandwriting
+        buildPhase: resources
+      # References.scan's Swift-only cases (Model/ReferenceScan.swift; tests/reference-cases.json stays shared).
+      - path: Tests/Fixtures/reference-scan-cases.json
+        buildPhase: resources
+      # A made-up scan with a text layer as server/facsimiles.py writes it (lane Data honest).
+      - path: Tests/Fixtures/facsimile-text-layer.pdf
+        buildPhase: resources
+      - path: ../tests/fixtures/pencilkit-dashed-erased-twice.pkdrawing
+        buildPhase: resources
+      - path: SystemExtensions/SharedPrayerIntake.swift
+      - path: SystemExtensions/SharedNoteIntake.swift
+      - path: WordsOfLife/Model
+      # The typeface that comes with the app (Model/ReadingFonts.swift registers these; lane Olive).
+      - path: WordsOfLife/Fonts
+        buildPhase: resources
+      # The app model and the chapter layout too, so editing, recovery and drawing ranges are
+      # tested through the same code the windows use.
+      - path: WordsOfLife/App/HandwritingSearch.swift
+      - path: WordsOfLife/Views/HandwritingDecoration.swift
+      - path: WordsOfLife/Views/HandwritingRefs.swift
+      - path: WordsOfLife/App/AppModel.swift
+      # Add a Book…'s reading, check and index (lane own-books).
+      - path: WordsOfLife/App/OwnBooksModel.swift
+      # The reads kept until the study changes, and the cards' pictures (lane speed-audit-3).
+      - path: WordsOfLife/App/KeptReads.swift
+      - path: WordsOfLife/Views/PreviewPictures.swift
+      # Stream playback compiles here too; its tested lifecycle stays in Model/SermonRecording.swift.
+      - path: WordsOfLife/App/AudioPlayer.swift
+      # The sermon screens' half of the app model (the sermon you're in, the shelf, its search).
+      - path: WordsOfLife/App/SermonModel.swift
+      # Writing a sermon down (the Sermon button, the passage field and strip): lane C2.
+      - path: WordsOfLife/App/SermonCaptureModel.swift
+      # The journal's half of the app model (which day it is, opening a day, its lists): lane journal.
+      - path: WordsOfLife/App/JournalModel.swift
+      - path: WordsOfLife/App/DrawingController.swift
+      # Quotations into a note (or onto its handwritten page) and handwriting read beside the text.
+      - path: WordsOfLife/App/StudyAids.swift
+      # Opening a word study from a verse, and the selected words' Greek or Hebrew.
+      - path: WordsOfLife/App/WordStudyModel.swift
+      # Compare translations from the selection (W1-32).
+      - path: WordsOfLife/App/CompareEntrance.swift
+      # Search's Your notes (lane search).
+      - path: WordsOfLife/App/SearchNotes.swift
+      # The note written into, and its bracket in the chapter's text (docs/written-on-the-page.md, step 2).
+      - path: WordsOfLife/App/WritingInto.swift
+      # A switch the open note blocks, asked with choices (lane ni-editor).
+      - path: WordsOfLife/App/EditorReplace.swift
+      - path: WordsOfLife/Views/NoteBracketLayer.swift
+      - path: WordsOfLife/Views/ChapterText.swift
+      # w1-bookpage: Whole Book's text, built from ChapterLayout (WholeBookTextTests).
+      - path: WordsOfLife/Views/WholeBookText.swift
+      # English order's rows under the words and the words lit together (Model/Interlinear.swift).
+      - path: WordsOfLife/Views/ReverseInterlinear.swift
+      # The note's words as they're typed, and verses pasted into them (ScriptureCopy.swift).
+      - path: WordsOfLife/Views/LiveNoteEditor.swift
+      # Books in the reader (Reading.swift): open books, their places, and their pages laid out.
+      - path: WordsOfLife/App/BookSession.swift
+      # The Pen on a book's page: its ink, highlights and eraser (lane Pen on books).
+      - path: WordsOfLife/App/BookPen.swift
+      # The Library tab and the reader's tabs as one list (decision 115).
+      - path: WordsOfLife/App/LibraryTab.swift
+      # Each sermon in a tab of its own (lane sermon-items).
+      - path: WordsOfLife/App/SermonItemTabs.swift
+      # The window's tiles on the app model (decision 117; Model/Tiles.swift comes with Model/).
+      - path: WordsOfLife/App/TilesModel.swift
+      # Every feature a tab: the pages that were sheets, on the app model (lane Every tab).
+      - path: WordsOfLife/App/TabPagesModel.swift
+      # One tab per place: the sidebar's places pass to the next unless kept (lane w1-navigation).
+      - path: WordsOfLife/App/PlaceTabs.swift
+      - path: WordsOfLife/App/ColumnTabs.swift
+      # A cross reference in the tile beside the Bible (lane Cross-reference tabs).
+      - path: WordsOfLife/App/PassageTabs.swift
+      - path: WordsOfLife/Views/SheetParts.swift
+      - path: WordsOfLife/Views/LibraryStack.swift
+      - path: WordsOfLife/Views/SermonRecordingLinkSheet.swift
+      - path: WordsOfLife/Views/BookText.swift
+      # The Mac drawing box's strokes and pasted words, with its lasso.
+      - path: WordsOfLife/Mac/StrokeTools.swift
+      - path: WordsOfLife/Mac/MouseCanvas.swift
+      # Its pen gestures and laser pointer (Model/PenGestures.swift reads the strokes).
+      - path: WordsOfLife/Mac/MousePenGestures.swift
+      - path: WordsOfLife/Views/PenGestureViews.swift
+      - path: WordsOfLife/Views/DrawingPicture.swift
+      # References as links (NoteBody's words, the chapter's book pages, the note editor).
+      - path: WordsOfLife/Views/PassageLinks.swift
+      - path: WordsOfLife/Views/LiveNoteLinks.swift
+      - path: WordsOfLife/Views/ObjectMenu.swift
+      - path: WordsOfLife/Views/UnanchoredMarksView.swift
+      # Workflow labels measured under short/narrow proposals, without the whole study panel.
+      - path: WordsOfLife/Views/StudyWorkflowTouchLabel.swift
+      # The questions on its page (Model/Questions.swift).
+      - path: WordsOfLife/Views/QuestionMarks.swift
+      - path: WordsOfLife/Views/FasterStages.swift
+      - path: WordsOfLife/Views/MarkWordsViews.swift
+      # Ink on the chapter's words, placed from the chapter layout (Model/ScriptureInk.swift), and
+      # the glosses' column beside them (MarginLayer).
+      - path: WordsOfLife/Views/ScriptureInkView.swift
+      # Writing on the page beside and under the verses (Model/PageWriting.swift), placed from the same layout.
+      - path: WordsOfLife/Views/PageWritingLayer.swift
+      # The sermon scroll's layout and where a lifted stroke goes (lane N4), placed from the same layout.
+      - path: WordsOfLife/Views/SermonScrollLayout.swift
+      # Its board: the cells, the one ink overlay above them, the pen's begin and lift.
+      - path: WordsOfLife/Views/SermonScrollBoard.swift
+      # The ▶︎ beside each stretch and the one way to listen to a sermon's recording (decision 175).
+      - path: WordsOfLife/Views/StretchListenButton.swift
+      - path: WordsOfLife/App/SermonListening.swift
+      # The app's colours and marks (decision 80), which the view files above use.
+      - path: WordsOfLife/Views/Theme.swift
+      # The background's texture (lane Binding), which Theme's deskStyle draws.
+      - path: WordsOfLife/Views/DeskTexture.swift
+      # A tip's card (FirstUseViews.swift), laid out from the width it's offered.
+      - path: WordsOfLife/Views/TipCard.swift
+      # Ask my notes' sheet (its answer's links to its sources) and Settings › Labs.
+      - path: WordsOfLife/Views/AskMyNotesViews.swift
+      - path: WordsOfLife/Views/LabsSettings.swift
+      # The Journal page's month grid and week strip (JournalMonth; lane journal). The page's view
+      # comes with it, so it leans only on what this target holds (the app model with
+      # App/JournalModel.swift, Theme, Model/).
+      - path: WordsOfLife/Views/JournalPage.swift
+      - path: ../shared/highlight-styles.json
+        buildPhase: resources
+      - path: ../shared/book-aliases.json
+        buildPhase: resources
+      - path: ../shared/book-groups.json
+        buildPhase: resources
+      # When and who for the Library's works (Model/Catalog.swift; server/catalog.py writes it).
+      - path: ../shared/library-traditions.json
+        buildPhase: resources
+      # The Library's kinds, full author names and editions (Model/Catalog.swift, server/catalog.py; lane reshelving).
+      - path: ../shared/library-kinds.json
+        buildPhase: resources
+      # The built-in sermon page templates (Model/SermonTemplates.swift; server/sermon_record.py reads them too).
+      - path: ../shared/sermon-templates.json
+        buildPhase: resources
+      - path: ../tests/reference-cases.json
+        buildPhase: resources
+    scheme:
+      testTargets: [WordsOfLifeTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_PREFIX).WordsOfLifeTests
+        # The public edition's library packs (Model/LibraryPacks.swift) compile into the public
+        # targets and here, for LibraryPacksTests; never into the author's build.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LIBRARY_PACKS_TESTS"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        EXCLUDED_ARCHS: x86_64
+
+  # Same saved PKDrawing benchmark on Vision's iOS implementation, without an app host.
+  WordsOfLifeHandwritingTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: WordsOfLife/Model/MemoryTextComparison.swift
+      - path: WordsOfLife/Model/MemoryHandwritingRecognition.swift
+      - path: WordsOfLife/Model/MemoryHandwritingCalibration.swift
+      - path: WordsOfLife/iOS/MemoryInkCanvas.swift
+      - path: Tests/MemoryTextComparisonTests.swift
+      - path: Tests/MemoryHandwritingRecognitionTests.swift
+      - path: Tests/MemoryHandwritingReplayTests.swift
+      - path: Tests/Fixtures/MemoryHandwriting
+        buildPhase: resources
+      - path: Tests/MemoryHandwritingCalibrationTests.swift
+      - path: Tests/HandwritingBenchmarkTests.swift
+      - path: Tests/MemoryInkCanvasTests.swift
+      - path: Tests/PencilKitRangeProbeTests.swift
+      - path: ../tests/fixtures/pencilkit-dashed-erased-twice.pkdrawing
+        buildPhase: resources
+    scheme:
+      testTargets: [WordsOfLifeHandwritingTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_PREFIX).WordsOfLifeHandwritingTests
+        CODE_SIGN_STYLE: Automatic
+
+  PrayerWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SystemExtensions/PrayerWidgets.swift
+      # The app group's name (Model/AppIdentity.swift, docs/identity.md).
+      - path: WordsOfLife/Model/AppIdentity.swift
+      # The Today widget (decision 176) beside Prayer's.
+      - path: SystemExtensions/TodayWidget.swift
+      - path: WordsOfLife/Model/TodayWidgetSnapshot.swift
+      - path: WordsOfLife/Model/PrayerLiveActivity.swift
+      - path: WordsOfLife/Model/PrayerWidgetSnapshot.swift
+      - path: WordsOfLife/Model/PrayerWidgetReviewIntent.swift
+    entitlements:
+      path: SystemExtensions/PrayerWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(WOL_APP_GROUP)]
+    info:
+      path: build/PrayerWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: Words of Life
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID).PrayerWidgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+
+  PrayerShareIOS:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SystemExtensions/PrayerShareController.swift
+      # The app group's name (Model/AppIdentity.swift, docs/identity.md).
+      - path: WordsOfLife/Model/AppIdentity.swift
+      - path: SystemExtensions/SharedPrayerIntake.swift
+      - path: SystemExtensions/SharedNoteIntake.swift
+    info:
+      path: build/PrayerShareIOS-Info.plist
+      properties:
+        CFBundleDisplayName: Words of Life
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PrayerShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    entitlements:
+      path: SystemExtensions/PrayerShareIOS.entitlements
+      properties:
+        com.apple.security.application-groups: [$(WOL_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID).PrayerShare
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+
+  PrayerShareMac:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: SystemExtensions/PrayerShareController.swift
+      # The app group's name (Model/AppIdentity.swift, docs/identity.md).
+      - path: WordsOfLife/Model/AppIdentity.swift
+      - path: SystemExtensions/SharedPrayerIntake.swift
+      - path: SystemExtensions/SharedNoteIntake.swift
+    info:
+      path: build/PrayerShareMac-Info.plist
+      properties:
+        CFBundleDisplayName: Words of Life
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PrayerShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    entitlements:
+      path: SystemExtensions/PrayerShareMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(WOL_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID).PrayerShare
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic
+
+  # The Today widget on the Mac (lane system-extensions, decision 176): Today only, since Prayer's
+  # widgets need ActivityKit. Sandboxed, as a Mac widget extension must be, in the app's group.
+  TodayWidgetMac:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: SystemExtensions/TodayWidget.swift
+      - path: SystemExtensions/TodayWidgetsMac.swift
+      # The app group's name (Model/AppIdentity.swift, docs/identity.md).
+      - path: WordsOfLife/Model/AppIdentity.swift
+      - path: WordsOfLife/Model/TodayWidgetSnapshot.swift
+    entitlements:
+      path: SystemExtensions/TodayWidgetMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(WOL_APP_GROUP)]
+    info:
+      path: build/TodayWidgetMac-Info.plist
+      properties:
+        CFBundleDisplayName: Words of Life
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID).TodayWidget
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGN_STYLE: Automatic

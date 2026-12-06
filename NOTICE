@@ -1,0 +1,28 @@
+Words of Life: third-party notices
+
+The code in this repository is under the MIT licence (LICENSE). The public edition also uses these,
+each under its own terms:
+
+- llama.cpp (github.com/ggml-org/llama.cpp), for search by meaning. Its prebuilt framework is
+  fetched by native/tools/fetch-llama.sh and is not held in this repository; it carries its own
+  licence.
+- PhononTTS, the Swift wrapper in native/Packages/Phonon/Sources (Gradium's, from xn-ptts v0.8.0,
+  copied unchanged): MIT or Apache-2.0, at your choice (native/Packages/Phonon/LICENSE-MIT and
+  LICENSE-APACHE). Its compiled core and the Core ML model of Phonon 31m, the voice that reads
+  aloud (voice Easton, Apache-2.0), are fetched by native/tools/fetch-phonon.sh from that release
+  and are not held in this repository.
+- The Berean Standard Bible (berean.bible), the public edition's study text: in the public domain
+  since 2023. Its text is not held in this repository; scripts/bsb_chapters.py makes the app's
+  chapter files from a copy you fetch.
+- The Treasury of Scripture Knowledge, Enhanced, for cross references. Its data is not held in
+  this repository; server/tske.py reads it. Its notice:
+
+  The Treasury of Scripture Knowledge, Enhanced, v1.5. Copyright 2010–2014, Timothy S. Morton
+  (www.BibleAnalyzer.com). All Rights Reserved. The original Treasury of Scripture Knowledge is in
+  the public domain. This greatly enhanced and expanded edition is protected by a derivative
+  copyright to ensure its free and open distribution: it may be used in any way so long as it is
+  freely provided, with any additions or improvements, in an open and easily accessible format,
+  with this notice. From the MySword module (theWord edition by Jon Graef)
+
+The other books, commentaries and translations the app can read are not part of this repository
+and keep their own terms; README.md and docs/architecture.md name each source and its licence.
