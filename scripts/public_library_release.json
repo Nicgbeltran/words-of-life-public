@@ -1,79 +1,79 @@
 {
  "repository": 1485786311,
- "tag": "library-20261216T011218Z",
- "version": "20261216T011218Z",
+ "tag": "library-20261216T014338Z",
+ "version": "20261216T014338Z",
  "files": [
   {
    "name": "atlas.sqlite3",
    "bytes": 56672256,
-   "sha256": "6ac5dee9e740efb2c9b48b50b34ee4fb5b2f47eebde18ed24c134dd31781065a",
-   "url": "atlas.sqlite3.6ac5dee9e740efb2.xz",
-   "pack_bytes": 48787188,
-   "pack_sha256": "1a886e32d28718f3f56a59eaac0c515e2bf0dd48351ff8fb29c32bbd71baf7e5"
+   "sha256": "ea032908b4575ecd0140b63bdb427da08153569d34f9501e685f0c5f73385ca6",
+   "url": "atlas.sqlite3.ea032908b4575ecd.xz",
+   "pack_bytes": 48785592,
+   "pack_sha256": "c9b27d9dbd0fc705fd4080747ccb26b2cc68758071a44df11abbe23901c9d377"
   },
   {
    "name": "books.sqlite3",
-   "bytes": 344637440,
-   "sha256": "47ebafa47bb1c54c110fde7ed35d53370fb5f3257c92282423fda81045d64409",
-   "url": "books.sqlite3.47ebafa47bb1c54c.xz",
-   "pack_bytes": 238852648,
-   "pack_sha256": "bd39b027bb30d515eaf32747d65c2352b17d4e5da5f6d2aa642961b799b5b714"
+   "bytes": 344670208,
+   "sha256": "b9a5c1018d28de0bb71b1eb81bfc5352aac22dc7bf6e4dac52ef96887a5bc9e2",
+   "url": "books.sqlite3.b9a5c1018d28de0b.xz",
+   "pack_bytes": 238839984,
+   "pack_sha256": "8fdb0d3c30a118dd34487c69d2a44e8127f2c9d32865c9bd95b6002c55723860"
   },
   {
    "name": "crossrefs.sqlite3",
    "bytes": 72613888,
-   "sha256": "9f5d74a0068555cb2c4822ab490f154adcb38ebd73b164f66fe7ba535917418b",
-   "url": "crossrefs.sqlite3.9f5d74a0068555cb.xz",
-   "pack_bytes": 24188156,
-   "pack_sha256": "981d5c2f246ffcdc66bfec9cbf04e9ebc38c79780fa2c3ea3b60032b066fcec3"
+   "sha256": "06140f4aed89f09d91bcfc891346368e37fb53ac3286c1b9e4aeee071c12df90",
+   "url": "crossrefs.sqlite3.06140f4aed89f09d.xz",
+   "pack_bytes": 24198204,
+   "pack_sha256": "a381c75440f6659ef5c651231d5c4823e10dc52021a9be5ff6d8390e6da5bbf2"
   },
   {
    "name": "library.sqlite3",
-   "bytes": 1701773312,
-   "sha256": "0c04201c6669b585d99bdd62bdfab70c389d3fe2884650a20553c43fb93bab3c",
-   "url": "library.sqlite3.0c04201c6669b585.xz",
-   "pack_bytes": 512093056,
-   "pack_sha256": "84cf6f7f117b728fb8972c6d7f2283676a952aaabe3af94fdf629b6442812046"
+   "bytes": 1701756928,
+   "sha256": "520fd54d703813da21dbb1d1c614c197c827e5cda4ebf7c8bebc9cd0cce62b9a",
+   "url": "library.sqlite3.520fd54d703813da.xz",
+   "pack_bytes": 512059400,
+   "pack_sha256": "f15e5e380b0c1b562d8de01eccd980b3eb7a0205f7a6cd731667228b8598b3a7"
   },
   {
    "name": "linguistics.sqlite3",
-   "bytes": 116654080,
-   "sha256": "59abbec4ca03e33e740d382ecc6a7d60d311b080deca21e3add3a80a552af8de",
-   "url": "linguistics.sqlite3.59abbec4ca03e33e.xz",
-   "pack_bytes": 18800272,
-   "pack_sha256": "9d66f76b768aadc8954c1a3b300f084377db637346bb2178d6b630b0496e9624"
+   "bytes": 116621312,
+   "sha256": "943cea95474787df25c68e5fe9122af25f62f15bc5c20759e2cc73ef9c9dc9e7",
+   "url": "linguistics.sqlite3.943cea95474787df.xz",
+   "pack_bytes": 18840132,
+   "pack_sha256": "264948d04749b817f10d2137d2c849a1b685942c29f5ea2071dcc8ca205f6595"
   },
   {
    "name": "people.sqlite3",
    "bytes": 7798784,
-   "sha256": "272d9436dab29fac7c65f949cb670ca09c863dbb5125b255620307fbd81d4f53",
-   "url": "people.sqlite3.272d9436dab29fac.xz",
-   "pack_bytes": 1048980,
-   "pack_sha256": "9c26e019ed39582fc389c2cd787166cbb8ab4c1333b29f904ade3d6366347c5a"
+   "sha256": "835575c88bde0e1925ab7a9b0acfa2715f0c6ee6cea4cad8ef152edb9b56b880",
+   "url": "people.sqlite3.835575c88bde0e19.xz",
+   "pack_bytes": 1048836,
+   "pack_sha256": "3afe802585f6422b1441212d1d9c3e25b6959ef4279a586b59aa7b91aa82fa5e"
   },
   {
    "name": "sermons.sqlite3",
    "bytes": 129548288,
-   "sha256": "9d9bfdb53792bf35db368fba1aecacceb16fe620fe02253788c60ee712ed8f1d",
-   "url": "sermons.sqlite3.9d9bfdb53792bf35.xz",
-   "pack_bytes": 92573564,
-   "pack_sha256": "584fec16c3976e3af31992bfa3ee8594555d7352ad8c2b44c18a675a1289ffe8"
+   "sha256": "d5a5fd4003ee9bbe7fbc7592005b519c060926c42e94f598606b51ca51c9b91f",
+   "url": "sermons.sqlite3.d5a5fd4003ee9bbe.xz",
+   "pack_bytes": 92604596,
+   "pack_sha256": "27d9d11cdb39a821a015c088bd088ccbbc28cae360f998a2a2bb87bd554b922c"
   },
   {
    "name": "variants.sqlite3",
    "bytes": 30621696,
-   "sha256": "a253d605308b918991d16d29b849b529b39bd9a9a4e412687367e943bbc3b94b",
-   "url": "variants.sqlite3.a253d605308b9189.xz",
+   "sha256": "235999290b4170c2f412eb94f13082bd0349b5840fb8e626cb257af2ff234549",
+   "url": "variants.sqlite3.235999290b4170c2.xz",
    "pack_bytes": 4388924,
-   "pack_sha256": "1755de262567885e8950b61783804160d81fa08e962fd8b2379fac9c2945fbe3"
+   "pack_sha256": "b4faae9e930727a80435c14478e66e3b077e59fbb9b673252140b8d542966a51"
   },
   {
    "name": "wordstudy.sqlite3",
    "bytes": 54149120,
-   "sha256": "26dcb26e92b7243f30c793cc218c37ceabea948382a14a7e669641152b9b7665",
-   "url": "wordstudy.sqlite3.26dcb26e92b7243f.xz",
-   "pack_bytes": 9229100,
-   "pack_sha256": "7349e3c8117f4dd69316868f17026fed7548c57f0c4604f0b5a02d57c04f24e3"
+   "sha256": "b53260ce2f243f85053d48d9740992c6e279b71369a44c801e3508296e87a0d5",
+   "url": "wordstudy.sqlite3.b53260ce2f243f85.xz",
+   "pack_bytes": 9219488,
+   "pack_sha256": "957a3284e4bd8c124b8bb4cfc90057659d120307e16b1baf9dcc1f2b5608d797"
   }
  ]
 }

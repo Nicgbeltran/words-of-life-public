@@ -227,6 +227,21 @@ class SafeOutput(unittest.TestCase):
             (out / 'report.json').write_text('{}')
             self.assertTrue(any('report.json' in p for p in public_library.check(out)))
 
+    def test_the_build_record_names_only_the_books_that_are_in(self):
+        whole = '[7, ["institutes", 10], ["a-private-book", 20]]'
+        self.assertEqual(public_library.only_kept(whole, {'institutes'}), '[7, ["institutes", 10]]')
+
+    def test_sqlites_own_samples_forget_what_was_held_back(self):
+        import sqlite3
+        db = sqlite3.connect(':memory:')
+        db.execute('CREATE TABLE books(id TEXT PRIMARY KEY)')
+        db.executemany('INSERT INTO books VALUES(?)', [('institutes',), ('a-private-book',)])
+        db.execute('ANALYZE')
+        db.execute("DELETE FROM books WHERE id='a-private-book'")
+        self.assertEqual(public_library.old_samples(db), ['books'])
+        public_library.sample_again(db)
+        self.assertEqual(public_library.old_samples(db), [])
+
 
 class OneStudyBible(unittest.TestCase):
     # Lines that name the NASB95 as such, not as the study Bible: reference parsing, the

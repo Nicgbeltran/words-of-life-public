@@ -410,6 +410,13 @@ def filter_library(db: sqlite3.Connection, report: dict) -> None:
     report['library'] = {'kept': kept, 'dropped': dropped}
 
 
+def only_kept(signature: str, keep: set[str]) -> str:
+    """The books' build record, [parser, [id, size], …], with only the books that are in: the whole one
+    names every book the author has."""
+    parser, *entries = json.loads(signature)
+    return json.dumps([parser] + [e for e in entries if e[0] in keep])
+
+
 def filter_books(db: sqlite3.Connection, report: dict) -> None:
     from server.books import plain  # the same words the index was built from
     kept, dropped = [], []
@@ -446,6 +453,8 @@ def filter_books(db: sqlite3.Connection, report: dict) -> None:
     db.execute("INSERT INTO sections_fts(sections_fts) VALUES('optimize')")
     counts = db.execute('SELECT COUNT(*) b, (SELECT COUNT(*) FROM sections) s, (SELECT COUNT(*) FROM section_refs) r, '
                         '(SELECT COALESCE(SUM(words),0) FROM books) w FROM books').fetchone()
+    for row in db.execute("SELECT value FROM meta WHERE key='signature'").fetchall():
+        db.execute("UPDATE meta SET value=? WHERE key='signature'", (only_kept(row['value'], set(keep)),))
     db.execute("UPDATE meta SET value=? WHERE key='counts'",
                (json.dumps({'books': counts['b'], 'sections': counts['s'], 'refs': counts['r'], 'words': counts['w']}),))
     db.commit()
@@ -479,6 +488,27 @@ def report_path(out: Path) -> Path:
     return out.with_name(out.name + '.report.json')
 
 
+def sample_again(db: sqlite3.Connection) -> None:
+    """SQLite's planner keeps samples of every indexed value (sqlite_stat4): those made before the works
+    held back went still name them, so they are dropped and made again."""
+    for (table,) in [tuple(r) for r in db.execute("SELECT name FROM sqlite_master WHERE name LIKE 'sqlite_stat%'")]:
+        db.execute(f'DROP TABLE {table}')
+    db.execute('ANALYZE')
+    db.commit()
+
+
+def old_samples(db: sqlite3.Connection) -> list[str]:
+    """The tables whose planner samples are of more rows than they hold."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='sqlite_stat1'").fetchone():
+        return []
+    out = []
+    for table in ('books', 'sections', 'sources', 'comments', 'articles'):
+        row = db.execute("SELECT MAX(CAST(stat AS INTEGER)) FROM sqlite_stat1 WHERE tbl=?", (table,)).fetchone()
+        if row[0] and row[0] > db.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]:
+            out.append(table)
+    return out
+
+
 def build(out: Path) -> dict:
     report: dict = {'files': {}}
     for name in FILES:
@@ -499,6 +529,7 @@ def build(out: Path) -> dict:
             filter_books(db, report)
         elif name == 'linguistics':
             filter_linguistics(db, report)
+        sample_again(db)
         db.execute('PRAGMA journal_mode=DELETE')
         db.execute('VACUUM')
         db.close()
@@ -719,6 +750,7 @@ def check(out: Path) -> list[str]:
             problems.append(f'{name}.sqlite3 missing')
             continue
         with ro(path) as db:
+            problems += [f'{name}.{t}: SQLite’s samples are from before the works held back went' for t in old_samples(db)]
             for table in tables(db):
                 cols = columns(db, table)
                 if 'source' in cols:
@@ -758,6 +790,11 @@ def check(out: Path) -> list[str]:
                 for row in db.execute('SELECT id, licence FROM books'):
                     if not book_classify(row['id'], row['licence'])[0]:
                         problems.append(f'books: {row["id"]} is not open')
+                held = {r['id'] for r in db.execute('SELECT id FROM books')}
+                for row in db.execute("SELECT value FROM meta WHERE key='signature'"):
+                    named = [e[0] for e in json.loads(row['value'])[1:] if e[0] not in held]
+                    if named:
+                        problems.append(f'books.meta names {len(named)} books that are not in it')
                 for row in db.execute('SELECT book, title, body FROM sections WHERE body IS NOT NULL'):
                     words = ' '.join(plain(json.loads(zlib.decompress(row['body']))).split())
                     if found := public_book_edits.TELLTALES.search(words):
