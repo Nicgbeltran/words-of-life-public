@@ -8,7 +8,8 @@ make it an ordinary feature, give it another trial period (a new date and why), 
 The test also fails for a Labs setting the app has that isn't listed here.
 
 The first dates were set to one quarter after each feature arrived, to match the quarterly
-keep/merge/hide/remove review in docs/team.md; the author can change them.
+keep/merge/hide/remove review docs/team.md then had (a new feature's trial, docs/trials.md, has
+taken its place); the author can change them.
 
 | Setting key | Feature | Added | Decision | Review by |
 |---|---|---|---|---|

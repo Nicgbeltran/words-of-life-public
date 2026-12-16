@@ -244,6 +244,14 @@ class DailyTests(unittest.TestCase):
         self.assertEqual([(r['reading'], r['read']) for r in second['tracks'][0]['portion']], [('Example 2:2', False)])
         self.assertEqual([r['reading'] for r in second['tracks'][0]['catch_up']], ['Example 1'])
         self.assertEqual(second['ahead'], -1)
+        # `wol reading --json` says which day the oldest unread reading belongs to, and the plan's
+        # dates, so a reader of the CLI can say "caught up through" a day (Daily Macbook Message's
+        # Advent line). A plan with nothing behind has none.
+        from server.cli import reading_plan_json
+        shown = reading_plan_json(second)
+        self.assertEqual((shown['behind_since'], shown['start_on'], shown['end_on'], shown['catch_up']),
+                         (day(0), day(0), day(len(days) - 1), ['Example 1']))
+        self.assertIsNone(reading_plan_json(first)['behind_since'])
         daily.log_reading(self.db, {'book': 'Example', 'chapter': 2, 'today': day(1)})
         self.assertTrue(status(1)['tracks'][0]['portion'][0]['read'])
         # Chapter 1 read late counts for its first day, the nearer of its two; read again a month

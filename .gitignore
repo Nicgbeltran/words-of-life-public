@@ -17,3 +17,7 @@ native/Packages/Llama/llama.xcframework/
 # Phonon's core and Core ML model, fetched by native/tools/fetch-phonon.sh (checked by SHA-256; lane read-aloud).
 native/Packages/Phonon/PhononCore.xcframework/
 native/Packages/Phonon/PhononModels/
+# Extracts of his copyrighted books, should one ever be written inside the repository (they belong in
+# ~/Downloads/Words of Life data): the book's text never goes into Git.
+nkjv.json
+NKJV/

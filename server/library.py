@@ -33,9 +33,12 @@ from server import (aquifer, atlas, bibles, bsb, devotionals, harmony, ivp, jfb,
 from server import garland, pbdigest, tgc  # noqa: E402  (lane content-modern: TGC, Garland, MacDonald's OT Digest)
 from server import keller_romans  # noqa: E402  (Keller's Romans For You, his own copies)
 from server import nt_use_of_ot  # noqa: E402  (Beale and Carson on the NT's use of the OT, his copy)
+from server import bbc  # noqa: E402  (MacDonald's Believer's Bible Commentary, his copy)
+from server import nkjv  # noqa: E402  (the NKJV Study Bible's notes and helps, his copy)
 from server.crossrefs import OSIS
 from server.opendata import TRANSLATIONS
 from server import classic_commentaries
+from server import sermonindex_commentaries, tcp_commentaries  # noqa: E402  (lane content-free-classics)
 from server import fiveday, joshua  # noqa: E402  (lane content-plans: the Five Day schedule, Joshua Project)
 from server.references import parse_reference
 from server.wordstudy import BOOKS, STEP
@@ -211,6 +214,9 @@ SERMONINDEX = {
 # encoding either but are valid UTF-8, so they stay as they are.
 # Lane content-puritans: classic expositions from public-domain scans (server/classic_commentaries.py).
 COMMENTARIES.update(classic_commentaries.COMMENTARIES)
+# Lane content-free-classics: SermonIndex's commentary pages and the TCP's keyed early printed books.
+COMMENTARIES.update(sermonindex_commentaries.COMMENTARIES)
+COMMENTARIES.update(tcp_commentaries.COMMENTARIES)
 SWORD_ENCODING = {'smith': 'cp1252', 'ats': 'cp1252', 'lightfoot-talmud': 'cp1252', 'barnes': 'utf-8+cp1252'}
 for _cid, _module in SERMONINDEX.items():
     SWORD_COMMENTARIES[_cid] = (f'SermonIndex/{_module}', f'modules/comments/zcom/{_module}', False)
@@ -890,6 +896,8 @@ def load_commentaries(db, folder, log):
         from_tq = unfoldingword.questions(folder, counts) if cid == 'translation-questions' else None
         from_utley = utley.commentary(folder, counts, cid == 'utley-revelation-1996') if cid.startswith('utley') else None
         from_classic = classic_commentaries.read(folder, cid, kjv_counts(folder)) if cid in classic_commentaries.SOURCES else None
+        from_pages = (sermonindex_commentaries.read(folder, cid, kjv_counts(folder)) if cid in sermonindex_commentaries.WORKS
+                      else tcp_commentaries.read(folder, cid, kjv_counts(folder)) if cid in tcp_commentaries.WORKS else None)
         from_stem = stem.exposition(folder, cid, numbers) if cid in stem.EXPOSITIONS else None
         if official:
             rows, books = official
@@ -914,6 +922,9 @@ def load_commentaries(db, folder, log):
             rows, books = from_stem
         elif from_classic and from_classic[0]:
             rows, books, chapters = from_classic
+            intros.update(books)
+        elif from_pages and from_pages[0]:
+            rows, books, chapters = from_pages
             intros.update(books)
         elif cid in from_ryle:
             rows = from_ryle[cid]
@@ -1713,11 +1724,13 @@ def load(home, folder, log=print):
         parts += lasb.load(db, folder, log, chapter_counts(db))  # the Life Application Study Bible and its NIV
         parts += quest.load(db, folder, log, chapter_counts(db))  # the Quest Study Bible's notes
         parts += rhb.load(db, folder, log, chapter_counts(db))  # the Reformation Heritage KJV Study Bible's notes
+        parts += nkjv.load(db, folder, log, chapter_counts(db))  # the NKJV Study Bible's notes and helps
         parts += tgc.load(db, folder, log, order=len(COMMENTARIES))  # TGC's Bible Commentary (server/tgc.py)
         parts += garland.load(db, folder, log, order=len(COMMENTARIES) + 1)  # Garland on Revelation (server/garland.py)
         parts += pbdigest.load(db, folder, log, order=len(COMMENTARIES) + 3)  # MacDonald's OT Digest (server/pbdigest.py)
         parts += keller_romans.load(db, folder, log, order=len(COMMENTARIES) + 5)  # Keller's Romans For You (server/keller_romans.py)
         parts += nt_use_of_ot.load(db, folder, log, order=len(COMMENTARIES) + 6)  # Beale and Carson (server/nt_use_of_ot.py)
+        parts += bbc.load(db, folder, log, order=len(COMMENTARIES) + 7)  # MacDonald's Believer's Bible Commentary (server/bbc.py)
         parts += aquifer.load(db, folder, log, chapter_counts(db))  # Biblica's study notes, SIL's translator's notes
         parts += septuagint.load(db, folder, log, BY_USFM)
         parts += bibles.load(db, folder, log, scratch=target.parent)

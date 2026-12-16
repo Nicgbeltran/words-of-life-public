@@ -23,6 +23,13 @@ import XCTest
     }
 
     private func count(_ name: String) -> Int { ReaderWork.count(of: name) }
+    /// Lets the setup's own change notices land first: the store posts them from its queue and they reach the main
+    /// thread later, so with `pause: {}` they would spoil the first try at the paced read's first real wait (the
+    /// journal's worker read), as a save during the read does.
+    private func settle() async {
+        for _ in 0..<10 { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
     private func anchor(_ verse: Int = 2) throws -> Anchor { try StudyActions.anchor(in: try XCTUnwrap(model.chapter), start: verse, end: verse) }
 
     /// Writing of every kind the snapshot reads: a section written twice (pieces and a change), ink on
@@ -103,10 +110,12 @@ import XCTest
     func testASaveBetweenStepsStartsItOver() async throws {
         try study()
         let restarted = count("snapshotRestarted"), saved = Box(false)
+        await settle()
         let result = try await StudyExport.snapshotPaced(context, pause: { [self] in
             guard !saved.value else { return }
             saved.value = true
             _ = try? actions.highlight(try anchor(4), color: "blue")
+            await settle()  // its own change notice lands within this step, not at a later one
         })
         XCTAssertEqual(count("snapshotRestarted"), restarted + 1)
         try assertSame(result, try StudyExport.snapshot(context), "one consistent state, with the new highlight")
@@ -190,6 +199,136 @@ import XCTest
         try context.save()
         XCTAssertNil(actions.storedDrawingBytes(leaf.uid), "a leaf's page is read through the leaf cache")
         XCTAssertNil(actions.storedDrawingBytes("not-here"))
+    }
+
+    // MARK: Lane journal-speed: a journal day's own pieces read on a worker
+
+    /// Two journal days' strokes on their own leaves, one erased: the pieces the archive reads on a worker.
+    @discardableResult private func journalDays() throws -> (pieces: [String], erase: String) {
+        var uids: [String] = []
+        var erase = ""
+        for (i, day) in ["journal-2026-12-01", "journal-2026-12-02"].enumerated() {
+            let leaf = SermonScroll.leafUID(day)
+            for n in 0..<3 {
+                let piece = WritingPiece(placeKind: "leaf", placeUID: leaf, anchor: try anchor(), space: "drawing-1000",
+                                         elements: [WritingElement.make(line, kind: "stroke", id: "j\(i)-\(n)")], device: "test")
+                piece.sessionUID = day; piece.pageUID = "page-1"
+                context.insert(piece)
+                uids.append(piece.uid)
+            }
+            if i == 0 {
+                let change = WritingChange(placeUID: leaf, action: "remove", elementIDs: ["j0-0"], device: "test")
+                context.insert(change)
+                erase = change.uid
+            }
+        }
+        try context.save()
+        return (uids, erase)
+    }
+
+    /// Every piece row's id in an archive, the Bible's and the books'.
+    private func pieceIDs(_ snapshot: StudyExport.Snapshot) throws -> Set<String> {
+        let rows = try snapshot.object()
+        let bible = rows["writing_pieces"] as? [[String: Any]] ?? []
+        let books = (rows["book_study"] as? [String: Any])?["pieces"] as? [[String: Any]] ?? []
+        return Set((bible + books).compactMap { $0["id"] as? String })
+    }
+
+    private func changeIDs(_ snapshot: StudyExport.Snapshot) throws -> Set<String> {
+        let rows = try snapshot.object()
+        let bible = rows["writing_changes"] as? [[String: Any]] ?? []
+        let books = (rows["book_study"] as? [String: Any])?["piece_changes"] as? [[String: Any]] ?? []
+        return Set((bible + books).compactMap { $0["id"] as? String })
+    }
+
+    /// With journal days, the paced archive is the archive at once, field by field, and the journal's pieces came
+    /// from the worker's read, each kept and not one marked lost. Before the lane they were in the main actor's
+    /// one fetch of every piece.
+    func testWithJournalDaysThePacedSnapshotIsTheSnapshotAtOnce() async throws {
+        try study()
+        let journal = try journalDays()
+        let asked = Box(0)
+        await settle()
+        let slow = try await StudyExport.snapshotPaced(context, chunk: 1, pause: {}, journal: { container, lost in
+            await MainActor.run { asked.value += 1 }
+            return await StudyExport.journalPieces(container, lost: lost)
+        })
+        XCTAssertEqual(asked.value, 1, "the journal's pieces were read on the worker")
+        try assertSame(slow, try StudyExport.snapshot(context))
+        XCTAssertTrue(Set(journal.pieces).isSubset(of: try pieceIDs(slow)), "every journal piece is in the archive")
+        XCTAssertTrue(try changeIDs(slow).contains(journal.erase), "and its erase")
+        let worker = await StudyExport.journalPieces(container, lost: [])
+        let read = try XCTUnwrap(worker)
+        XCTAssertEqual(Set(read.map(\.uid)), Set(journal.pieces), "the worker reads the journal's pieces and no other")
+        XCTAssertFalse(read.contains(where: \.lost), "none is marked lost: `lost` is the worker's own")
+    }
+
+    /// A worker read that gives nothing back is never a journal without pieces: each try is spoiled, and after the
+    /// tries it is the snapshot at once, which holds every journal piece.
+    func testAWorkerReadThatGivesNothingNeverDropsTheJournal() async throws {
+        try study()
+        let journal = try journalDays()
+        let atOnce = count("snapshotAtOnce"), unread = count("snapshotJournalUnread")
+        let result = try await StudyExport.snapshotPaced(context, pause: {}, journal: { _, _ in nil })
+        XCTAssertEqual(count("snapshotJournalUnread"), unread + 3, "each try spoiled")
+        XCTAssertEqual(count("snapshotAtOnce"), atOnce + 1, "then the snapshot at once")
+        XCTAssertTrue(Set(journal.pieces).isSubset(of: try pieceIDs(result)), "with every journal piece")
+        try assertSame(result, try StudyExport.snapshot(context))
+    }
+
+    /// A journal day's ink on a verse's words (a "words" piece, as the sermon scroll's pens write one) is not on its
+    /// own leaf: the paced archive would draw that ink from rows without it, so it is the snapshot at once instead.
+    /// Before, the paced archive's `scripture_ink` row for it held no strokes (the branch review's question).
+    func testAJournalDaysInkOnTheWordsIsTheSnapshotAtOnce() async throws {
+        try study()
+        try journalDays()
+        let day = SermonSession(uid: "journal-2026-12-03")
+        context.insert(day)
+        try context.save()
+        let ink = try actions.writeSermonInk(day, drop: "page-1", anchor: try anchor(),
+                                             strokes: [InkStroke(color: "blue", width: 0.12, points: [[0.1, 0.2, 0.5], [1.2, 0.4, 0.7]])])
+        XCTAssertTrue(try XCTUnwrap(actions.writingPieces(place: ink.uid).first).isJournalDays)
+        let atOnce = count("snapshotAtOnce"), notLeaf = count("snapshotJournalNotLeaf")
+        let result = try await StudyExport.snapshotPaced(context, pause: {})
+        XCTAssertEqual(count("snapshotJournalNotLeaf"), notLeaf + 1, "seen once, not retried")
+        XCTAssertEqual(count("snapshotAtOnce"), atOnce + 1, "then the snapshot at once")
+        try assertSame(result, try StudyExport.snapshot(context))
+    }
+
+    /// A journal stroke and its erase saved from elsewhere while the worker reads: the archive never holds the
+    /// stroke without its erase. Two things hold it: the changes are read after the pieces (the source guard
+    /// `test_the_archive_reads_the_journal_on_a_worker_in_order`), and a save in this process reaches the save count
+    /// before the read comes back, spoiling the try. In-process the second always comes first, so this test can't
+    /// show the order alone; an arrival from iCloud whose notice comes late is what the order is for.
+    func testAStrokeAndItsEraseSavedDuringTheReadComeTogether() async throws {
+        try study()
+        try journalDays()
+        let day = "journal-2026-12-03", leaf = SermonScroll.leafUID(day)
+        let made = Box<(piece: String, erase: String)?>(nil)
+        let container = self.container!
+        let result = try await StudyExport.snapshotPaced(context, pause: {}, journal: { reading, lost in
+            // Saved once, through a context of its own, before the worker reads (the save count's bump may come later).
+            guard await MainActor.run(body: { made.value == nil }) else { return await StudyExport.journalPieces(reading, lost: lost) }
+            let other = ModelContext(container)
+            let anchor = Anchor(book: "Example", chapter: 1, start: 2, end: 2, sourceHash: "", quote: "", startOffset: 0, endOffset: 0)
+            let piece = WritingPiece(placeKind: "leaf", placeUID: leaf, anchor: anchor, space: "drawing-1000",
+                                     elements: [WritingElement.make(DrawingData.Stroke(tool: "pen", color: "ink", size: 2, points: [[1, 1, 0.5], [9, 9, 0.5]]),
+                                                                    kind: "stroke", id: "late")], device: "elsewhere")
+            piece.sessionUID = day; piece.pageUID = "page-1"
+            other.insert(piece)
+            let erase = WritingChange(placeUID: leaf, action: "remove", elementIDs: ["late"], device: "elsewhere")
+            other.insert(erase)
+            let pair = (piece.uid, erase.uid)
+            try? other.save()
+            await MainActor.run { made.value = pair }
+            return await StudyExport.journalPieces(reading, lost: lost)
+        })
+        let pair = try XCTUnwrap(made.value)
+        let pieces = try pieceIDs(result), changes = try changeIDs(result)
+        if pieces.contains(pair.piece) {
+            XCTAssertTrue(changes.contains(pair.erase), "the stroke is never in the archive without its erase")
+        }
+        XCTAssertTrue(pieces.contains(pair.piece), "saved before the read, so it is in it")
     }
 }
 

@@ -25,7 +25,7 @@ And the numbers the triggers read (the plan of 2026-12-02: a check fires from a 
 `.local` is the main checkout's; the window is the last 14 days.
 
 - Landings and the landing gate: `.local/land/<YYYYMMDD-HHMMSS>-<branch>/land.log`, one folder a
-  land.sh run, dated by its name. Only land.log is read, and in it these lines of land.sh's:
+  land.sh run, dated by its name. In land.log, these lines of land.sh's:
     "HH:MM:SS LANDED <branch> as <sha> on main in N min"   the run landed, in N minutes
     "HH:MM:SS NOT LANDED: <why>"                            it didn't
     "HH:MM:SS release gate (log: …)"                        its gate began: the full tier
@@ -37,6 +37,11 @@ And the numbers the triggers read (the plan of 2026-12-02: a check fires from a 
   A run with none of the first two is unfinished (running now, or killed); a gate with a first
   line and no verdict likewise. Pass rate is passed / (passed + failed + stopped), a tier at a
   time; the median is over every run with a verdict, passed or not, since a landing waits for both.
+  Under it, and read by no trigger: the runs that resumed an earlier gate ("resuming from …" in
+  land.log) apart from the fresh ones, and why the rest didn't pass, by what the run's own log
+  (gate-run.log beside land.log, or the lines land.log copies from it) states outright: its "GATE
+  STOPPED" line, its report's FAIL rows, and "stopped at its N s limit" on a failed item's second
+  try. Whether a failure was the lane's fault or a flake is a judgement no log makes, so none is made.
 - By-hand gate runs: `.local/release-gate/<run>/gate.log` changed in the window: its last
   "RELEASE GATE PASSED", "RELEASE GATE FAILED", "PARTIAL RUN PASSED" or "GATE STOPPED" line, and
   whether it has a "results in … (N min)" line (it reached its report). report.tsv isn't read:
@@ -64,7 +69,8 @@ And the numbers the triggers read (the plan of 2026-12-02: a check fires from a 
   first `claude/…` its status names, else claude/<file name>): unmerged on origin (waiting, for
   the hours since the branch's last commit), already in main (the status was never updated), or
   not on origin (can't be told).
-- Trials: docs/trials.md's table (| Decision | Feature | Landed | Counter | Review by | Outcome |):
+- Trials: docs/trials.md's table (| Decision or lane | Feature | Landed | Counter | Review by | Outcome |):
+  a row is under a decision's number or, with no decision, its lane ("lane journal");
   rows with no Outcome are on trial; of those, the ones whose Review by is before today, and the
   ones whose Counter is empty or starts with "none".
 - Open tasks, with --tasks only: `counts.openTasks` from the task tracker's read-only
@@ -269,6 +275,30 @@ def read_landing(text):
     return {'outcome': outcome, 'minutes': minutes, 'gate': gate}
 
 
+RESUMED = re.compile(r'^\d\d:\d\d:\d\d resuming from ', re.M)
+FAILED_ROW = re.compile(r'^(\S.*?)\s{2,}(release|hooks|Debug)\s+FAIL(?:\s|$)', re.M)  # a row of the gate's printed report
+FAILED_MAC = re.compile(r'^\d\d:\d\d:\d\d Mac: FAIL \(', re.M)
+AT_LIMIT = re.compile(r'^\d\d:\d\d:\d\d why: (release|hooks) (.+), try 2: stopped at its \d+ s limit;', re.M)
+
+
+def why_not_passed(text):
+    """What a gate's log says stopped it, each once: nothing here is judged flaky or real."""
+    stopped = re.search(r'GATE STOPPED: (.*)', text)
+    why = set()
+    if stopped:
+        why.add('no simulator' if 'boot a simulator' in stopped.group(1) else 'a build failed' if 'build failed' in stopped.group(1)
+                else 'stopped for something else')
+    rows = {(m.group(2), m.group(1)) for m in FAILED_ROW.finditer(text)}
+    if FAILED_MAC.search(text) or any(name == 'Mac logic suite' for _, name in rows):
+        why.add('the Mac suite')
+    items = {row for row in rows if not row[1].startswith('Mac ')}
+    if items:
+        why.add('an iPad item')
+    if items & {(m.group(1), m.group(2)) for m in AT_LIMIT.finditer(text)}:
+        why.add('stopped at its time limit')
+    return why or {'not said'}
+
+
 def landings(land_dir, days=WINDOW_DAYS, now=None):
     land_dir = Path(land_dir)
     if not land_dir.is_dir():
@@ -287,21 +317,34 @@ def landings(land_dir, days=WINDOW_DAYS, now=None):
         if not since <= when <= now:
             continue
         try:
-            runs.append(read_landing((entry / 'land.log').read_text(errors='replace')))
+            text = (entry / 'land.log').read_text(errors='replace')
         except OSError:
             continue  # a folder made a moment ago, or one without a log
-    gates = {}
+        runs.append(read_landing(text))
+        gate = runs[-1]['gate']
+        if gate:
+            gate['resumed'] = bool(RESUMED.search(text))
+            if gate['verdict'] in ('failed', 'stopped'):
+                try:
+                    text += '\n' + (entry / 'gate-run.log').read_text(errors='replace')
+                except OSError:
+                    pass  # land.log's own copy of its last lines
+                gate['why'] = why_not_passed(text)
+    gates, detail = {}, {}
     for tier in sorted({run['gate']['tier'] for run in runs if run['gate'] and run['gate']['verdict']}):
         mine = [run['gate'] for run in runs if run['gate'] and run['gate']['tier'] == tier and run['gate']['verdict']]
         count = Counter(gate['verdict'] for gate in mine)
         gates[tier] = {'runs': len(mine), 'passed': count['passed'], 'failed': count['failed'], 'stopped': count['stopped'],
                        'pass_rate': count['passed'] / len(mine),
                        'median_minutes': median([gate['minutes'] for gate in mine if gate['minutes'] is not None])}
+        detail[tier] = {kind: {'runs': len(part), 'passed': sum(gate['verdict'] == 'passed' for gate in part)}
+                        for kind, part in (('fresh', [gate for gate in mine if not gate['resumed']]), ('resumed', [gate for gate in mine if gate['resumed']]))}
+        detail[tier]['not_passed'] = dict(Counter(why for gate in mine for why in gate.get('why', ())))
     ended = Counter(run['outcome'] for run in runs)
     return {'days': days, 'runs': len(runs), 'landed': ended['landed'], 'not_landed': ended['not landed'],
             'not_pushed': ended['not pushed'], 'unfinished': ended['unfinished'],
             'median_minutes_to_land': median([run['minutes'] for run in runs if run['outcome'] == 'landed']),
-            'gates': gates, 'gate_unfinished': sum(1 for run in runs if run['gate'] and not run['gate']['verdict'])}
+            'gates': gates, 'gate_detail': detail, 'gate_unfinished': sum(1 for run in runs if run['gate'] and not run['gate']['verdict'])}
 
 
 def hand_gates(gate_dir, days=WINDOW_DAYS, now=None):
@@ -489,7 +532,7 @@ def trials(path, today=None):
         cells = [cell.strip() for cell in line[1:-1].split('|')]
         if len(cells) < 6:
             continue
-        if cells[0].lower() == 'decision':
+        if cells[0].lower().startswith('decision'):
             seen = True
             continue
         if not seen or set(cells[0]) <= set('-: ') or cells[5]:
@@ -504,6 +547,13 @@ def trials(path, today=None):
     if not seen:
         raise NotMeasured(f'no trial table in {short(path)}')
     return {'on_trial': on_trial, 'past_date': past, 'no_counter': no_counter}
+
+
+def trial_names(names):
+    """Rows by what they are under: 'decisions 234, 235, lane journal'."""
+    numbers, lanes = [name for name in names if name.isdigit()], [name for name in names if not name.isdigit()]
+    said = [f"decision{'s' if len(numbers) > 1 else ''} {', '.join(numbers)}"] if numbers else []
+    return ', '.join(said + lanes)
 
 
 def tasks_command(home=None):
@@ -562,7 +612,7 @@ def triggers(result):
         lines.append(f"landing gate, {'; '.join(said)}, last {landed.get('days', WINDOW_DAYS)} days → the next lane fixes the gate")
     t = measured(result, 'trials')
     if t and t['past_date']:
-        lines.append(f"trials past their date: {len(t['past_date'])} (decision{'s' if len(t['past_date']) > 1 else ''} {', '.join(t['past_date'])}) "
+        lines.append(f"trials past their date: {len(t['past_date'])} ({trial_names(t['past_date'])}) "
                      "→ keep, change or remove: the author's answer")
     tasks = result.get('open_tasks')
     if isinstance(tasks, int) and tasks > TASKS_LIMIT:
@@ -668,6 +718,10 @@ def table(result):
             took = f", median {gate['median_minutes']:g} min" if gate['median_minutes'] is not None else ''
             lines.append(f"Landing gate, {tier} tier, last {days} days: {plural(gate['runs'], 'run')}, {gate['passed']} passed ({percent(gate['pass_rate'])}){took}"
                          f" ({gate['failed']} failed, {gate['stopped']} stopped)")
+            more = landed['gate_detail'][tier]
+            said = ', '.join(f'{why} {count}' for why, count in sorted(more['not_passed'].items(), key=lambda row: (-row[1], row[0])))
+            lines.append(f"  {plural(more['fresh']['runs'], 'fresh run')}, {more['fresh']['passed']} passed; {more['resumed']['runs']} resumed from an earlier gate, "
+                         f"{more['resumed']['passed']} passed" + (f'. Not passed, by what the logs say (a run can be in two): {said}' if said else ''))
         if not landed['gates']:
             lines.append(f'Landing gate, last {days} days: no run with a verdict')
         if landed['gate_unfinished']:
@@ -711,7 +765,7 @@ def table(result):
         lines.append('Trials: no trial list yet')
     trial = measured(result, 'trials')
     if trial:
-        late = f" (decision{'s' if len(trial['past_date']) > 1 else ''} {', '.join(trial['past_date'])})" if trial['past_date'] else ''
+        late = f" ({trial_names(trial['past_date'])})" if trial['past_date'] else ''
         lines.append(f"Trials: {trial['on_trial']} on trial, {len(trial['past_date'])} past their date without an outcome{late}, {trial['no_counter']} with no counter")
     if isinstance(result.get('open_tasks'), int):
         lines.append(f"Open tasks in the task tracker › Words of Life: {result['open_tasks']}")

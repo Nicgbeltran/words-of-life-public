@@ -18,6 +18,9 @@ struct VerseGlanceView: View {
     /// A work's card in Every work, opened (at a quote from Where they differ).
     let showWork: (String, EveryWorkMark?) -> Void
     let everyWork: () -> Void
+    /// All N at a card's foot: the rest of that kind, in Everything (lane Everything beside); nil
+    /// where there's nowhere for it to go.
+    var showAll: ((VerseGlance.Section) -> Void)? = nil
 
     var body: some View {
         let words = model.reference.hasWords
@@ -54,7 +57,8 @@ struct VerseGlanceView: View {
                         .id("glance-notes"))
                     ForEach([VerseGlance.Section.sermons, .confessions, .fathers, .books, .dictionaries]) { section in
                         if let found = gathered[section], !found.lines.isEmpty {
-                            AnyView(GlanceLines(section: section, count: found.count, lines: found.lines, go: go).id("glance-\(section.rawValue)"))
+                            let all = VerseGlance.allCount(count: found.count, shown: found.lines.count) == nil ? nil : showAll.map { show in { show(section) } }
+                            AnyView(GlanceLines(section: section, count: found.count, lines: found.lines, all: all, go: go).id("glance-\(section.rawValue)"))
                         }
                     }
                     if groups == nil {
@@ -89,8 +93,9 @@ struct VerseGlanceView: View {
     }
 }
 
-/// The church fathers on the verse, at the writer chosen (FathersTab), from wherever At a glance is.
-private struct GlanceFathersSheet: View {
+/// The church fathers on the verse, at the writer chosen (FathersTab), from wherever At a glance is
+/// (and from Everything beside the text, lane Everything beside).
+struct GlanceFathersSheet: View {
     @Environment(\.dismiss) private var dismiss
     let place: VersePlace
 
@@ -200,23 +205,13 @@ private struct GlanceWorks: View {
         VStack(alignment: .leading, spacing: 0) {
             GlanceHeading(title: "Commentaries", detail: "\(total) · your picks first", kind: .commentary).padding(.bottom, 4)
             ForEach(works) { item in
-                Button { open(item.id) } label: {
-                    HStack(spacing: 8) {
-                        Text(item.source.short).font(Theme.label).foregroundStyle(Theme.ink).lineLimit(1).frame(width: 84, alignment: .leading)
-                        // What the work says, not the verse it prints again before its note (lane printed-verse).
-                        Text(EveryWork.take(item.comment.map {
-                            PrintedVerseMemo.shared.opening(source: item.id, book: place.book, chapter: place.chapter, verse: $0.verse,
-                                                            last: $0.last, text: $0.text, library: model.openLibrary)
-                        } ?? item.overview ?? "", verse: place.start, chapter: place.chapter, from: item.comment?.verse ?? 1, about: 90))
-                            .font(.study(13)).foregroundStyle(Theme.muted).lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 0.5) }
-                .accessibilityIdentifier("glance-work-\(item.id)")
+                // What the work says, not the verse it prints again before its note (lane printed-verse).
+                CommentaryLineRow(name: item.source.name, short: item.source.short,
+                                  line: item.line(place: place) {
+                                      PrintedVerseMemo.shared.opening(source: item.id, book: place.book, chapter: place.chapter, verse: $0.verse,
+                                                                      last: $0.last, text: $0.text, library: model.openLibrary)
+                                  },
+                                  identifier: "glance-work-\(item.id)") { open(item.id) }
             }
             Button(action: all) {
                 HStack {
@@ -234,6 +229,54 @@ private struct GlanceWorks: View {
         }
         .glanceCard()
     }
+}
+
+/// A commentary's one line: its short name, what it says on the verses (`EveryWork.Item.line`), and
+/// how many notes it has there when more than one. At a glance's card and Everything's Commentaries
+/// both draw it (lane Everything commentary card), so the two read alike.
+struct CommentaryLineRow: View {
+    let name: String
+    let short: String
+    let line: String
+    /// Its notes here, in a column of its own so every line ends in one place (Everything); nil: no
+    /// column (At a glance).
+    var count: Int? = nil
+    /// The line's type: At a glance's 13, Everything's own size beside its other works.
+    var size: CGFloat = 13
+    var height: CGFloat = 44
+    let identifier: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 8) {
+                // Two lines rather than cut off: a touch screen has no tooltip for "Reformation Heritage".
+                Text(short).font(Theme.label).foregroundStyle(Theme.ink).lineLimit(2).frame(width: Self.nameWidth, alignment: .leading)
+                Text(line).font(.study(size)).foregroundStyle(Theme.muted).lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let count {
+                    Text(count > 1 ? "\(count)" : "").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                        .frame(width: 18, alignment: .trailing)
+                }
+            }
+            .padding(.vertical, 3)
+            .frame(minHeight: height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 0.5) }
+        .help(name)
+        .accessibilityLabel([name, line, (count ?? 1) > 1 ? "\((count ?? 1)) comments" : ""].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityIdentifier(identifier)
+    }
+
+    /// The names' column: wide enough for "Reformation" or "Background" whole in each platform's type
+    /// (84 on iOS broke "Ref-ormation").
+    #if os(macOS)
+    static let nameWidth: CGFloat = 84
+    #else
+    static let nameWidth: CGFloat = 108
+    #endif
 }
 
 /// His notes on the verse (typed and handwritten), then his own study notes in the vault.
@@ -270,12 +313,27 @@ private struct GlanceLines: View {
     let section: VerseGlance.Section
     let count: Int
     let lines: [VerseGlance.Line]
+    /// The rest of this kind, in Everything (nil: every one is shown, or nowhere to go).
+    var all: (() -> Void)? = nil
     let go: (Citations.Open) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             GlanceHeading(title: section == .fathers ? "Church fathers" : section.title, detail: "\(count)", kind: section.kind).padding(.bottom, 4)
             ForEach(lines) { line in GlanceLineButton(line: line, go: go) }
+            if let all {
+                // The card was a dead end: its count, four lines, and no way on (lane Everything beside).
+                Button(action: all) {
+                    Text("All \(count)").font(Theme.label).foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 0.5) }
+                .help("Every one of them, in Everything")
+                .accessibilityLabel("All \(count) \(section == .fathers ? "church fathers" : section.title.lowercased())")
+                .accessibilityIdentifier("glance-all-\(section.rawValue)")
+            }
         }
         .glanceCard()
     }

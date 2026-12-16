@@ -26,7 +26,7 @@ final class MemoryDrawingUITests: XCTestCase {
         app.launchEnvironment["WOL_DRAWING_DUMP"] = dump.path
         app.launchArguments += ["-besideOpen", "NO", "-drawingTypedWordsOpen", "NO",
                                 "-drawingBesideShare", "0.5", "-unsavedNote:" + store, ""]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 
@@ -145,6 +145,33 @@ final class MemoryDrawingUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(require(app.textFields["memory.add.field"], "reference field").frame.height, 44)
     }
 
+    /// Back to writing, once it is in the window and takes a tap. On 2026-11-04 and 11-28 the button was there to a
+    /// query and stood 347 points off the window's left edge, the folded panel's own place, for over 2 seconds after
+    /// the panel had been asked for: a stale frame, or a panel that never came in (an app bug). So this waits its 8
+    /// seconds and then fails with what was on screen; it never presses the shortcut again or taps by a point.
+    private func tapBackToWriting(_ step: String) {
+        let back = require(app.buttons["memory.drawing.backToWriting"], "Back to writing, " + step)
+        let end = Date().addingTimeInterval(8)
+        var frame = back.frame, window = app.windows.firstMatch.frame
+        var ready = window.intersects(frame) && back.isHittable
+        while !ready, Date() < end {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+            frame = back.frame
+            window = app.windows.firstMatch.frame
+            ready = window.intersects(frame) && back.isHittable
+        }
+        guard ready else {
+            shot("Back to writing not in the window, " + step)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.lifetime = .keepAlways; add(tree)
+            let page = any("memory.page")
+            XCTFail("Back to writing never came into the window after \(step): the button at \(frame), the window \(window), "
+                    + "Memory's page \(page.exists ? "at \(page.frame), hittable \(page.isHittable)" : "not there")")
+            return
+        }
+        back.tap()
+    }
+
     func testMemoryBesideUnfinishedDrawingKeepsWordsInkAndCanvas() throws {
         launchDrawing()
         XCTAssertTrue(any("Divider between the app and the drawing box").exists)
@@ -168,27 +195,27 @@ final class MemoryDrawingUITests: XCTestCase {
         let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let bounds = screen.frame
         for _ in 0..<5 {
-            let frame = app.windows.firstMatch.frame
+            let frame = settledFrame(of: app.windows.firstMatch, "the window")
             if frame.width < 740 { break }
             let from = screen.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.maxX - 6, dy: frame.maxY - 6))
             let to = screen.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: min(frame.minX + 700, bounds.maxX - 8), dy: min(frame.minY + 900, bounds.maxY - 8)))
             from.press(forDuration: 0.5, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
             require(app.buttons["saveAndClose"], "drawing responds after resizing")
         }
-        XCTAssertLessThan(app.windows.firstMatch.frame.width, 740, "the test must reach ChapterOver")
+        XCTAssertLessThan(settledFrame(of: app.windows.firstMatch, "the window").width, 740, "the test must reach ChapterOver")
         let before = typeWordsAndWrite()
         let show = require(app.buttons["Show Bible"], "Show Bible in the narrow drawing")
         show.tap()
         if !app.buttons["memory.today.open"].waitForExistence(timeout: 3) { show.tap() }
         openFromToday()
         shot("Memory over the narrow unfinished drawing")
-        require(app.buttons["memory.drawing.backToWriting"], "Back to writing").tap()
+        tapBackToWriting("Memory opened from Today")
         try assertPreserved(before)
         // Go must bring the panel back even while it is closed, retaining the same canvas.
         app.typeKey("m", modifierFlags: [.command, .shift])
         require(any("memory.page"), "Go Memory reopens the folded drawing panel")
         require(app.buttons["memory.add.button"], "Memory answers in the narrow panel")
-        app.buttons["memory.drawing.backToWriting"].tap()
+        tapBackToWriting("Go Memory")
         try assertPreserved(before)
     }
 

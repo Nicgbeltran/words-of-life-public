@@ -9,8 +9,9 @@ and names the items that keep doing it.
 
   gate-flaky.py record LEDGER REPORT.tsv [--commit SHA]
       One row for each item of the gate's report that passed only on its rerun or failed. Rows
-      copied from an earlier run (a resumed gate) aren't counted twice. The Mac suite's row is
-      split into the tests it names.
+      copied from an earlier run (a resumed gate) aren't counted twice, nor is a second-try pass
+      whose first try never began because the study's copy failed: that is the gate's fault, not
+      the item's. The Mac suite's row is split into the tests it names, a crash's too.
   gate-flaky.py report LEDGER [--days 14] [--threshold 3]
       The items with at least THRESHOLD second-try passes in the last DAYS days, most first, one
       a line: "<count> second-try passes in <days> days (<failures> failures): <item>".
@@ -28,10 +29,13 @@ from pathlib import Path
 
 RERUN, FAIL = "PASS on rerun", "FAIL"
 MAC = "Mac logic suite"
+# release-gate.sh's words for a first try spent on sqlite's copy of the study. Any other set-up that
+# failed (the app not installed, the study not opened) can be the app's, and counts.
+COPY_LOST = "attempt 1: never started (the study's copy failed)"
 
 
 def mac_tests(note: str) -> list[str]:
-    """The tests a Mac row's note names: "first run: 2 failed (A/testB C/testD); "."""
+    """The tests a Mac row's note names: "first run: 2 failed (A/testB C/testD); ", run again or not."""
     found = re.search(r"first run: \d+ failed \(([^)]*)\)", note)
     return found.group(1).split() if found else []
 
@@ -48,6 +52,8 @@ def items(report: Path) -> list[tuple[str, str]]:
         if parts[7].startswith("not measured:"):  # the timing step on a busy Mac: no test ran
             continue
         name, build, result, note = parts[0], parts[1], parts[2], parts[7]
+        if result == RERUN and COPY_LOST in note:
+            continue
         if name == MAC:
             tests = mac_tests(note)
             out += [(f"Mac: {test}", result) for test in tests] or [(MAC, result)]

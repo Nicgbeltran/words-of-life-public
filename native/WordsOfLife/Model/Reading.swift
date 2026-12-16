@@ -668,6 +668,10 @@ final class ReadingShelf {
     private var followsCache: [Reading.BookID: Bool] = [:]
     private var commentaryPages: [String: [(book: String, chapter: Int)]] = [:]
     private var infoCache: [Reading.BookID: Reading.BookInfo] = [:]
+    private var loadedInfoKinds: Set<Reading.Kind> = []
+    private var pageCache: [Reading.PageID: Reading.Page] = [:]
+    private var pageCacheOrder: [Reading.PageID] = []
+    private static let maxCachedPages = 6
 
     // MARK: Books
 
@@ -679,16 +683,7 @@ final class ReadingShelf {
             }
         case .vault:
             // Your books, then the sermon collections (Example Chapel, Desiring God, Gospel in Life).
-            var found: [Reading.BookInfo] = []
-            vault.query("""
-                SELECT collection, COUNT(*), SUM(words), MAX(COALESCE(author,'')), MIN(kind) FROM documents WHERE kind IN ('book','sermon')
-                GROUP BY collection ORDER BY MIN(kind), collection
-                """) { r in
-                let (title, author) = Self.splitAuthor(r.text(0), fallback: r.text(3))
-                found.append(Reading.BookInfo(id: .init(kind: .vault, id: r.text(0)), title: title, author: author,
-                                              group: r.text(4) == "sermon" ? "Sermons in your vault" : "Your books", pages: r.int(1), words: r.int(2)))
-            }
-            return found
+            return vault.collections().map(Self.vaultInfo)
         case .sermons:
             guard let sermons else { return [] }
             var found: [Reading.BookInfo] = []
@@ -719,16 +714,28 @@ final class ReadingShelf {
         }
     }
 
+    private static func vaultInfo(_ c: VaultData.Collection) -> Reading.BookInfo {
+        let (title, author) = splitAuthor(c.name, fallback: c.author)
+        return Reading.BookInfo(id: .init(kind: .vault, id: c.name), title: title, author: author,
+                                group: c.kind == "sermon" ? "Sermons in your vault" : "Your books", pages: c.documents, words: c.words)
+    }
+
     /// "Tobit · Douay": the book and the text, so two texts side by side tell their tabs apart.
     static func otherTitle(_ book: OpenLibrary.OtherBook, _ text: OpenLibrary.Source) -> String {
         book.shortName + " · " + text.short
     }
 
     func info(_ id: Reading.BookID) -> Reading.BookInfo? {
+        // Vault and otherBook SQLite files can grow or change while the app is open; never freeze misses for them.
+        // (The vault's count is kept in VaultData, and made again when its file changes.)
+        if id.kind == .vault { return vault.collections().first { $0.name == id.id }.map(Self.vaultInfo) }
+        if id.kind == .otherBook { return books(id.kind).first { $0.id == id } }
         if let found = infoCache[id] { return found }
-        let found = books(id.kind).first { $0.id == id }
-        infoCache[id] = found
-        return found
+        if loadedInfoKinds.contains(id.kind) { return nil }
+        let all = books(id.kind)
+        for item in all { infoCache[item.id] = item }
+        loadedInfoKinds.insert(id.kind)
+        return infoCache[id]
     }
 
     /// "Desiring God (Piper)" → ("Desiring God", "Piper").
@@ -796,16 +803,30 @@ final class ReadingShelf {
     #endif
 
     func page(_ id: Reading.PageID) -> Reading.Page? {
+        if id.book.kind != .vault && id.book.kind != .otherBook, let cached = pageCache[id] {
+            return cached
+        }
         #if DEBUG
         pageBuilds += 1
         #endif
+        let built: Reading.Page?
         switch id.book.kind {
-        case .classic: return classicPage(id)
-        case .vault: return vaultPage(id)
-        case .commentary: return commentaryPage(id)
-        case .sermons: return sermonPage(id)
-        case .otherBook: return otherPage(id)
+        case .classic: built = classicPage(id)
+        case .vault: built = vaultPage(id)
+        case .commentary: built = commentaryPage(id)
+        case .sermons: built = sermonPage(id)
+        case .otherBook: built = otherPage(id)
         }
+        if id.book.kind != .vault && id.book.kind != .otherBook, let built {
+            pageCache[id] = built
+            pageCacheOrder.removeAll { $0 == id }
+            pageCacheOrder.append(id)
+            if pageCacheOrder.count > Self.maxCachedPages {
+                let drop = pageCacheOrder.removeFirst()
+                pageCache.removeValue(forKey: drop)
+            }
+        }
+        return built
     }
 
     /// A classic's or a sermon's blocks (Sermons.Block) as paragraphs: italics and marked
@@ -1212,10 +1233,9 @@ final class ReadingShelf {
                                         title: [$0.label, $0.title].filter { !$0.isEmpty }.joined(separator: " · "), children: 0)
                 }
             }
-            return sermons.volumes().map { v in
-                let first = sermons.cards(volume: v.volume).first
-                return Reading.ContentsRow(page: first.map { Reading.PageID(book: id, key: id.id, number: $0.id) },
-                                           title: "Volume \(v.volume)", children: v.count, under: "v\(v.volume)")
+            return sermons.volumesWithFirst().map { v in
+                Reading.ContentsRow(page: Reading.PageID(book: id, key: id.id, number: v.first),
+                                    title: "Volume \(v.volume)", children: v.count, under: "v\(v.volume)")
             }
         case .commentary:
             let pages = chapters(of: id.id)

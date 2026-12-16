@@ -14,6 +14,7 @@ final class WordStudyUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        letKeyboardPromptPass()
         let env = ProcessInfo.processInfo.environment
         guard let store = env["WOL_QA_STORE"] else {
             throw XCTSkip("Set TEST_RUNNER_WOL_QA_STORE to a scratch store folder (with Scripture imported)")

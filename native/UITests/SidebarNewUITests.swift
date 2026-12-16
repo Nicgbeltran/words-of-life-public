@@ -22,7 +22,7 @@ final class SidebarNewUITests: XCTestCase {
         app.launchEnvironment["WOL_DEMO"] = "wait"
         app.launchEnvironment["WOL_REFERENCE_SYNC"] = "0"
         app.launchArguments += ["-besideOpen", "NO", "-unsavedNote:" + store, ""]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 
@@ -120,6 +120,15 @@ final class SidebarNewUITests: XCTestCase {
         make("rail.new.notebook", named: "Grace")
         reveal(row("Grace"), "the new notebook in the sidebar")
         shot("Notebook Grace made")
+
+        // A second one, with a notebook listed: the prompt stays closed. It was a sheet on every row and heading
+        // of the sections, so it came back once for each (the author, 2026-12-15: "on a loop telling me to make new").
+        let prompt = app.textFields["textPrompt.field"]
+        XCTAssertFalse(prompt.waitForExistence(timeout: 3), "the prompt stays closed after the first notebook")
+        make("rail.new.notebook", named: "Hope")
+        XCTAssertFalse(prompt.waitForExistence(timeout: 3), "the prompt stays closed after the second notebook")
+        reveal(row("Hope"), "the second notebook in the sidebar")
+        shot("Notebook Hope made, the prompt closed")
 
         // A topic study the same way: opened on its own page, empty, its title as typed.
         make("rail.new.study", named: "Assurance")

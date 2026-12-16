@@ -79,3 +79,64 @@ struct WordStudyLink<Label: View>: View {
         }
     }
 }
+
+/// A small window that asks for a few things and does one: its name, each thing under its own label, what went wrong,
+/// then Cancel and the button (Esc and Return on the Mac), laid out as TextPrompt is. Not a Form in a NavigationStack:
+/// on the Mac that puts a field's words in a column beside it and cut them off in a window of one size (the author,
+/// 2026-12-15, New Study Board: "Horrible UI").
+struct AskSheet<Content: View>: View {
+    let title: String
+    let action: String
+    var actionID = "askSheet.action"
+    var ready = true
+    var problem: String?
+    let cancel: () -> Void
+    let done: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            #if os(macOS)
+            content
+            #else
+            // The buttons stay in reach over the keyboard, whatever the type size.
+            ScrollView { VStack(alignment: .leading, spacing: 16) { content } }.scrollBounceBehavior(.basedOnSize)
+            #endif
+            if let problem {
+                Text(problem).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) {
+                Spacer()
+                Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
+                Button(action, action: done).keyboardShortcut(.defaultAction)
+                    .disabled(!ready)
+                    .accessibilityIdentifier(actionID)
+            }
+        }
+        .padding(20)
+        #if os(macOS)
+        .frame(width: 400)
+        .fixedSize(horizontal: false, vertical: true)
+        #else
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .presentationDetents([.medium, .large])
+        #endif
+    }
+}
+
+/// One thing an AskSheet asks for: its label over it, and a quiet line under it where the label isn't enough.
+struct AskField<Content: View>: View {
+    let label: String
+    var detail: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).accessibilityHidden(true)
+            content
+            if let detail { Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

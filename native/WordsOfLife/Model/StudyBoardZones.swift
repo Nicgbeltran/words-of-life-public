@@ -102,6 +102,12 @@ extension StudyBoards {
 
     static func isBook(_ book: String) -> Bool { chapterCounts[book] != nil }
 
+    /// The book a board's title names by itself ("ephesians"), never one among other words ("Justification in Romans").
+    static func bookNamed(_ title: String) -> String? {
+        let said = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return said.isEmpty ? nil : chapterCounts.keys.first { $0.caseInsensitiveCompare(said) == .orderedSame }
+    }
+
     static func decodeChapters(_ json: String) -> [Int] {
         (try? JSONDecoder().decode([Int].self, from: Data(json.utf8))) ?? []
     }
@@ -171,12 +177,17 @@ extension StudyBoards {
 extension StudyActions {
     /// A board as its version rows give it, merged (book, zones, cards, arrows).
     func mergedBoard(_ board: StudyBoard) -> StudyBoards.Merged? {
-        let copies = fetch(StudyBoard.self).filter { $0.uid == board.uid }
+        let uid = board.uid
+        let copies = fetch(StudyBoard.self, #Predicate { $0.uid == uid })
         return StudyBoards.mergedRow(for: copies.isEmpty ? [board] : copies)
     }
 
-    /// The board's book: the newest non-empty one across its rows.
-    func boardBook(_ board: StudyBoard) -> String { mergedBoard(board)?.book ?? board.book }
+    /// The board's book: the newest non-empty one across its rows, without decoding cards/arrows/zones JSON.
+    func boardBook(_ board: StudyBoard) -> String {
+        let uid = board.uid
+        let copies = fetch(StudyBoard.self, #Predicate { $0.uid == uid })
+        return StudyBoards.book(for: copies.isEmpty ? [board] : copies) ?? board.book
+    }
 
     /// Every leaf of a board (its zones and its open area), removed ones too.
     func boardLeaves(_ board: StudyBoard) -> [WritingLeaf] {
@@ -229,10 +240,26 @@ extension StudyActions {
                       uid: String = UUID().uuidString.lowercased()) throws -> WritingLeaf {
         try requireHistoryNow()
         guard board.deletedAt == nil else { throw Problem.message("Restore the board before making zones on it") }
+        guard !boardBook(board).isEmpty else { throw Problem.message("Give the board a book to make zones") }
+        _ = try StudyBoards.checkedChapters(chapters, book: boardBook(board))
+        let frame = try StudyBoards.checkedFrame(x: x, y: y, width: width, height: height)
+        let leaf = try insertZoneLeaf(board, title: title, chapters: chapters, uid: uid)
+        var zones = mergedBoard(board)?.zones ?? []
+        let top = (zones.map(\.z).max() ?? -1) + 1
+        zones.append(StudyBoardZone(id: uid, x: frame.minX, y: frame.minY, width: frame.width, height: frame.height, z: top))
+        try updateStudyBoard(board, zones: zones)
+        FeatureUse.count(.boardZoneAdd)  // a zone made by him; Claude's op counts as Claude's
+        return leaf
+    }
+
+    /// A zone's leaf, checked and inserted with its history and log line, unsaved: its place goes into the board's
+    /// next version row, whose save saves both (`addBoardZone`; a Return of the Pin field, lane board-add-verses).
+    func insertZoneLeaf(_ board: StudyBoard, title: String, chapters: [Int], uid: String) throws -> WritingLeaf {
+        try requireHistoryNow()
+        guard board.deletedAt == nil else { throw Problem.message("Restore the board before making zones on it") }
         let book = boardBook(board)
         guard !book.isEmpty else { throw Problem.message("Give the board a book to make zones") }
         let clean = try StudyBoards.checkedChapters(chapters, book: book)
-        let frame = try StudyBoards.checkedFrame(x: x, y: y, width: width, height: height)
         guard leaf(uid) == nil else { throw Problem.message("That zone is already made") }
         let name = try Self.checkedTitle(title)
         let leaf = WritingLeaf(uid: uid, anchor: boardAnchor(board, book: book, chapter: clean[0]), title: name, device: device)
@@ -241,10 +268,6 @@ extension StudyActions {
         leaf.chaptersJSON = StudyBoards.encodeChapters(clean)
         context.insert(leaf); keepHistoryField(leaf.uid, historyField(leaf), at: leaf.createdAt)
         log("board-zone-added", uid, "\(book) \(StudyBoards.chaptersLabel(clean))")
-        var zones = mergedBoard(board)?.zones ?? []
-        let top = (zones.map(\.z).max() ?? -1) + 1
-        zones.append(StudyBoardZone(id: uid, x: frame.minX, y: frame.minY, width: frame.width, height: frame.height, z: top))
-        try updateStudyBoard(board, zones: zones)
         return leaf
     }
 

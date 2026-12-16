@@ -48,6 +48,7 @@ enum TimingScreen: String, Sendable, CaseIterable {
         case .sermonScroll: self = .sermonWriting
         case .leaf: self = .drawingBox
         case .journal: self = .other  // lane journal: a list of days; its writing is the box's, timed as sermon writing
+        case .fasterStats: self = .other  // lane faster-stats: figures from the journal days
         case .trash: self = .trash
         case .readiness: self = .readiness
         case .myWords: self = .myWords

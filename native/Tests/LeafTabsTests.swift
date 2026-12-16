@@ -227,10 +227,12 @@ import XCTest
 
     /// A save that fails as the tab parks: the page stays open in its tab, in front, its recovery copy written.
     func testAFailedParkBringsTheTabBackWithItsRecoveryCopy() throws {
-        let a = try bibleLeaf(1, [stroke(100, 200)]), b = try bibleLeaf(2, [])
+        // Its note trashed (as on another device): its save is refused. A leaf removed alone no longer refuses it
+        // (the tests under "A leaf removed while its page is open").
+        let (note, a) = try noteLeaf(1, [stroke(100, 200)]), b = try bibleLeaf(2, [])
         model.openLeaf(a)
         try canvas([stroke(300, 900, size: 5)])
-        try model.actions.remove(a)  // as another device removed it: its save is refused
+        try model.actions.trash(note)
         model.openLeaf(b)
         XCTAssertEqual(model.drawing?.leafUID, a.uid, "still open: its writing isn't in the study")
         XCTAssertEqual(model.tiles.tile(holding: tab(a))?.front, tab(a))
@@ -858,5 +860,74 @@ import XCTest
         XCTAssertNil(request.leafTab, "and no leaf's tab does")
         XCTAssertFalse(launched.tiles.contains(tab(own)), "no second tab for the same page")
         XCTAssertEqual(request.initial?.strokes.map(Self.box), [[120, 300, 160, 310, 8], [500, 600, 540, 610, 4]])
+    }
+
+    // MARK: A leaf removed while its page is open (2026-12-07)
+
+    // The author, 2026-12-07: "I DELTED TWO LEAVES AND TABS ARE OPEN AND I CNAT DO ANYTHING". The box stayed on
+    // the removed leaf: every save was refused ("Restore the leaf and its note before writing on it"), so it
+    // could neither park, finish nor close, and its recovery copy brought it back at every launch.
+
+    func testWritingOnALeafRemovedWhileOpenIsKeptAndTheBoxLetsAnotherPageOpen() throws {
+        let a = try bibleLeaf(1, [stroke(100, 200)]), b = try bibleLeaf(2, [stroke(50, 60)])
+        model.openLeaf(a)
+        try canvas([stroke(300, 900, size: 5)])
+        try model.actions.remove(a)
+
+        model.openLeaf(b)
+        XCTAssertEqual(model.drawing?.leafUID, b.uid, model.problem ?? "the next page opens")
+        XCTAssertFalse(model.tiles.contains(tab(a)), "the removed leaf's tab goes")
+        XCTAssertNotNil(a.removedAt, "the leaf stays removed, as he asked")
+        try model.actions.remove(a, restore: true)
+        XCTAssertEqual(ink(a, "p1"), [[100, 200, 140, 210, 8], [300, 900, 340, 910, 5]], "and Restore brings back every stroke")
+    }
+
+    func testDoneOnALeafRemovedWhileOpenClosesTheBoxAndKeepsTheInk() throws {
+        let a = try bibleLeaf(1, [stroke(100, 200)])
+        model.openLeaf(a)
+        try canvas([stroke(300, 400)])
+        try model.actions.remove(a)
+
+        XCTAssertTrue(model.finishDrawing(page([stroke(100, 200), stroke(300, 400)])), model.problem ?? "")
+        XCTAssertNil(model.drawing)
+        XCTAssertFalse(model.tiles.contains(tab(a)))
+        XCTAssertNil(DrawingCheckpoint.read(in: folder, slot: model.slot), "no recovery copy to bring the box back at launch")
+        XCTAssertNotNil(a.removedAt)
+        try model.actions.remove(a, restore: true)
+        XCTAssertEqual(ink(a, "p1"), [[100, 200, 140, 210, 8], [300, 400, 340, 410, 8]])
+    }
+
+    func testAnUntouchedLeafRemovedWhileOpenClosesWithItsTab() throws {
+        let a = try bibleLeaf(1, [stroke(100, 200)]), b = try bibleLeaf(2, [stroke(50, 60)])
+        model.openLeaf(a)
+        try canvas()
+        try model.actions.remove(a)
+
+        model.openLeaf(b)
+        XCTAssertEqual(model.drawing?.leafUID, b.uid, model.problem ?? "")
+        XCTAssertFalse(model.tiles.contains(tab(a)), "no tab left on a leaf that is gone")
+        XCTAssertNil(model.boxTabs.parked[tab(a)])
+    }
+
+    /// A save at a pause in the writing (the box's own, `close: false`) never closes the box under the Pencil, though
+    /// its leaf was removed on another device: the writing is kept, and the box goes when it parks or finishes.
+    func testAPauseInTheWritingOnALeafRemovedElsewhereKeepsTheBoxOpen() throws {
+        let a = try bibleLeaf(1, [stroke(100, 200)])
+        model.openLeaf(a)
+        try canvas([stroke(300, 400)])
+        try model.actions.remove(a)
+        let id = try XCTUnwrap(model.drawing?.id)
+
+        XCTAssertTrue(model.keepLeafDrawing(page([stroke(100, 200), stroke(300, 400)]), close: false, for: id), model.problem ?? "")
+        XCTAssertEqual(model.drawing?.id, id, "the box stays open under the Pencil")
+        XCTAssertTrue(model.tiles.contains(tab(a)))
+        XCTAssertTrue(model.keepLeafDrawing(page([stroke(100, 200), stroke(300, 400)]), close: false, for: id), model.problem ?? "")
+        XCTAssertEqual(model.drawing?.id, id, "a second pause with nothing new keeps it open too")
+
+        XCTAssertTrue(model.finishDrawing(page([stroke(100, 200), stroke(300, 400), stroke(500, 600)])), model.problem ?? "")
+        XCTAssertNil(model.drawing)
+        XCTAssertFalse(model.tiles.contains(tab(a)))
+        try model.actions.remove(a, restore: true)
+        XCTAssertEqual(ink(a, "p1"), [[100, 200, 140, 210, 8], [300, 400, 340, 410, 8], [500, 600, 540, 610, 8]])
     }
 }

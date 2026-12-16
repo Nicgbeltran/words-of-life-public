@@ -68,6 +68,9 @@ enum TabPage: Hashable {
     /// The Journal page (lane journal): the list of journal days. One day's page is a
     /// `sermonScroll` whose uid is a journal day's (`JournalDays.isJournal`), in the sermon's box.
     case journal
+    /// FASTER Scale Statistics (lane faster-stats): what the behaviours on his journal days show. His
+    /// edition only: the public edition never reads the id (`init?(id:)`), so no tab of it is restored there.
+    case fasterStats
 
     static let prefix = "page:"
     /// The journal's mark: its sidebar row, the Journal page's tab and a journal day's tab.
@@ -108,6 +111,7 @@ enum TabPage: Hashable {
         case .lessons: ["lessons"]
         case .lesson(let uid): ["lesson", uid]
         case .journal: ["journal"]  // Lane journal
+        case .fasterStats: ["faster"]  // Lane faster-stats
         }
     }
 
@@ -156,6 +160,7 @@ enum TabPage: Hashable {
         case ("lessons", 1): self = .lessons
         case ("lesson", 2) where !p[1].isEmpty: self = .lesson(p[1])
         case ("journal", 1): self = .journal  // Lane journal
+        case ("faster", 1) where JournalDays.printsFaster: self = .fasterStats  // Lane faster-stats
         default: return nil
         }
     }
@@ -183,6 +188,7 @@ enum TabPage: Hashable {
         case .column(EveryWork.columnID), .column(VerseByVerse.columnID), .word: true
         case .lessons: true  // Lane w1-lesson
         case .journal: true  // Lane journal: the list, a place; each day's page is its own tab
+        case .fasterStats: true  // Lane faster-stats
         default: false
         }
     }
@@ -225,6 +231,7 @@ enum TabPage: Hashable {
         case .sermonScroll(let uid): JournalDays.isJournal(uid) ? Self.journalSymbol : "mic"
         case .leaf: "pencil.line"
         case .journal: Self.journalSymbol
+        case .fasterStats: "chart.bar"
         case .trash: "trash"
         case .readiness: "checklist"
         case .myWords: "star"

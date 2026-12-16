@@ -235,11 +235,12 @@ struct BiblicalTimelinePage: View {
     private var horizontalTrack: some View {
         let currentIDs = Set(currentChapterEvents.map(\.id))
         let shown = visibleEvents
+        let chosenID = selectedEvent?.id
         return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: true) {
                 LazyHStack(alignment: .top, spacing: 10) {
                     ForEach(shown) { ev in
-                        let chosen = ev.id == selectedEvent?.id
+                        let chosen = ev.id == chosenID
                         let inChapter = currentIDs.contains(ev.id)
                         let color = eraColor(ev.era)
                         Button {
@@ -293,9 +294,11 @@ struct BiblicalTimelinePage: View {
 
     private var chronologicalList: some View {
         let currentIDs = Set(currentChapterEvents.map(\.id))
+        let shown = visibleEvents
+        let chosenID = selectedEvent?.id
         return LazyVStack(alignment: .leading, spacing: 6) {
-            ForEach(visibleEvents) { ev in
-                let chosen = ev.id == selectedEvent?.id
+            ForEach(shown) { ev in
+                let chosen = ev.id == chosenID
                 let inChapter = currentIDs.contains(ev.id)
                 let color = eraColor(ev.era)
                 Button {

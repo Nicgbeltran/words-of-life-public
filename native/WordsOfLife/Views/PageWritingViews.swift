@@ -27,7 +27,7 @@ extension AppModel {
         // strokes go where they're begun, as the iPad's pens' do; with the Pen off the margin types.
         let editable = scriptureInk.active
         #endif
-        return PageWritingSpec(key: pageWritingSession.cacheKey + "#\(plan.lane.rawValue)#\(Int(plan.gutter))#\(Int(plan.leftGutter))" + (editable ? "#pen" : ""),
+        return PageWritingSpec(key: pageWritingSession.pageKey + "#\(plan.lane.rawValue)#\(Int(plan.gutter))#\(Int(plan.leftGutter))" + (editable ? "#pen" : ""),
                                blocks: blocks, lane: lane, laneGap: PageRoom.glossGap,
                                laneWidth: max(0, plan.gutter - PageRoom.glossGap), leftLane: plan.leftGutter > 0, lineEms: pageLineEms,
                                editable: editable && historyIsNow, fingerDraws: scriptureInk.fingerDrawsNow || ScriptureInks.fingerIsPencil, erasing: scriptureInk.erasing,

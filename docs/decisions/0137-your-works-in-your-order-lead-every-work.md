@@ -1,6 +1,10 @@
 # 137. Your works, in your order, lead Every work (2026-10-24)
 
-Status: In force. Area: Look, layout and first use.
+Status: In force, amended by 263. Area: Look, layout and first use.
+
+Amended 2026-12-07 by decision 263 (lane Commentary templates): several named templates, each ordering
+every work (the others too, not the library's order); a drag in Every source; Choose Your Works… is
+Templates…; which template shows is each device's choice.
 
 The author asked to see every commentary on what he highlights, ordered his own way "for all time", and
 to choose several works rather than all or one. Every work (decision 90) already followed the

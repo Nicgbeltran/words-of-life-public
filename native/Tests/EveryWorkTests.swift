@@ -115,6 +115,154 @@ final class EveryWorkTests: XCTestCase {
         XCTAssertEqual(t.choosing("a", true).works, ["b", "c", "a"])
     }
 
+    // MARK: Templates (lane Commentary templates)
+
+    func testYourOrderPutsTheOtherWorksInHisOrderToo() {
+        let items = orderItems()
+        let template = CommentaryOrder.Template(works: ["delta"], others: ["gamma", "gone", "alpha"])
+        let mine = EveryWork.sections(items, order: .mine, showing: .init(), recent: [], template: template)
+        XCTAssertEqual(mine.map(\.title), ["Your works", "Others"])
+        XCTAssertEqual(mine.map { $0.items.map(\.id) }, [["delta"], ["gamma", "alpha", "beta"]], "a work he hasn't placed comes after, in the library's order")
+        // None ticked: one list, all in his order.
+        XCTAssertEqual(EveryWork.sections(items, order: .mine, showing: .init(), recent: [], template: .init(others: ["delta", "beta"]))
+            .map { $0.items.map(\.id) }, [["delta", "beta", "alpha", "gamma"]])
+    }
+
+    func testADropKeepsWhatHeSeesWithTheOneMove() {
+        let library = ["a", "b", "c", "d", "e"]
+        let none = CommentaryOrder.Template()
+        // Up: the works on the verse showed d, b, a (By group); a dropped on d lands before it, and
+        // every work gets its place.
+        let up = none.dropping("a", onto: "d", shown: ["d", "b", "a"], library: library, crossing: false)
+        XCTAssertEqual(up, .init(works: [], others: ["a", "d", "b", "c", "e"]))
+        // Down: d dropped on a lands after it.
+        let down = none.dropping("d", onto: "a", shown: ["d", "b", "a"], library: library, crossing: false)
+        XCTAssertEqual(down.others, ["b", "c", "a", "d", "e"])
+        // Across the headings (Your order with works ticked): the dragged work joins the target's list.
+        let joined = CommentaryOrder.Template(works: ["b"]).dropping("a", onto: "b", shown: ["b", "a", "d"], library: library, crossing: true)
+        XCTAssertEqual(joined, .init(works: ["a", "b"], others: ["c", "d", "e"]))
+        let left = CommentaryOrder.Template(works: ["a", "b"]).dropping("b", onto: "d", shown: ["a", "b", "d"], library: library, crossing: true)
+        XCTAssertEqual(left, .init(works: ["a"], others: ["c", "d", "b", "e"]))
+        // No headings (Oldest first): the dragged work keeps its tick, and only the one move changes
+        // an order he has (d dragged down onto b lands after it).
+        let kept = CommentaryOrder.Template(works: ["a"]).dropping("d", onto: "b", shown: ["d", "a", "b"], library: library, crossing: false)
+        XCTAssertEqual(kept, .init(works: ["a"], others: ["b", "d", "c", "e"]))
+        // His order under Oldest first (d, c, b, a showing): a dragged up onto c moves a alone, and
+        // dragging it back once his order shows puts every work back.
+        let placed = CommentaryOrder.Template(others: ["a", "b", "c", "d"])
+        let moved = placed.dropping("a", onto: "c", shown: ["d", "c", "b", "a"], library: library, crossing: false)
+        XCTAssertEqual(moved.others, ["b", "a", "c", "d", "e"])
+        XCTAssertEqual(moved.dropping("a", onto: "b", shown: ["b", "a", "c", "d"], library: library, crossing: false).others, ["a", "b", "c", "d", "e"])
+        // A work the library no longer has keeps its place.
+        let gone = CommentaryOrder.Template(works: ["x", "a"]).dropping("c", onto: "b", shown: ["b", "c"], library: library, crossing: false)
+        XCTAssertEqual(gone.works, ["x", "a"])
+        XCTAssertEqual(gone.others, ["c", "b", "d", "e"])
+        XCTAssertEqual(none.dropping("a", onto: "a", shown: ["a"], library: library, crossing: false), none, "dropped on itself, nothing changes")
+    }
+
+    /// The branch review: By group shows Your works too, so a drop onto one of them ticks the work
+    /// there as under Your order; with no works ticked (recent picks, or one list) nothing crosses.
+    func testADropUnderByGroupCrossesYourWorksToo() {
+        let items = orderItems()
+        let ticked = CommentaryOrder.Template(works: ["beta"])
+        XCTAssertTrue(EveryWork.dropCrosses(EveryWork.sections(items, order: .group, showing: .init(), recent: [], template: ticked)))
+        XCTAssertTrue(EveryWork.dropCrosses(EveryWork.sections(items, order: .mine, showing: .init(), recent: [], template: ticked)))
+        XCTAssertFalse(EveryWork.dropCrosses(EveryWork.sections(items, order: .group, showing: .init(), recent: ["gamma"], template: .init())))
+        XCTAssertFalse(EveryWork.dropCrosses(EveryWork.sections(items, order: .mine, showing: .init(), recent: [], template: .init())))
+        XCTAssertFalse(EveryWork.dropCrosses(EveryWork.sections(items, order: .oldest, showing: .init(), recent: [], template: ticked)))
+    }
+
+    func testTicksMoveWorksBetweenTheTwoLists() {
+        let t = CommentaryOrder.Template(works: ["a", "b"], others: ["c", "d"])
+        XCTAssertEqual(t.choosing("b", false), .init(works: ["a"], others: ["b", "c", "d"]), "taken out, it stays where it was: just below his works")
+        XCTAssertEqual(t.choosing("d", true), .init(works: ["a", "b", "d"], others: ["c"]))
+        XCTAssertEqual(t.movingToTop("c"), .init(works: ["c", "a", "b"], others: ["d"]))
+        XCTAssertEqual(t.resettingOthers, .init(works: ["a", "b"]))
+        XCTAssertEqual(t.full(["e", "a", "c"]), ["a", "b", "c", "d", "e"])
+        XCTAssertEqual(CommentaryOrder.Template(works: ["a"], others: ["a", "b"]).others, ["b"], "a work is in one list only")
+    }
+
+    func testATemplateWrittenBeforeOthersReadsTheSame() throws {
+        let old = try JSONDecoder().decode(CommentaryOrder.Template.self, from: Data(#"{"works":["a","b"]}"#.utf8))
+        XCTAssertEqual(old, .init(works: ["a", "b"]))
+        XCTAssertEqual(CommentaryOrder.json(old), #"{"works":["a","b"]}"#, "an untouched template is written as it was")
+        XCTAssertEqual(CommentaryOrder.json(.init(works: ["a"], others: ["c"])), #"{"others":["c"],"works":["a"]}"#)
+        XCTAssertEqual(try JSONDecoder().decode(CommentaryOrder.Template.self, from: Data("{}".utf8)), .init())
+    }
+
+    func testSeveralTemplatesEachKeepTheirOwnOrder() throws {
+        let container = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let actions = StudyActions(context: container.mainContext)
+        XCTAssertEqual(actions.commentaryTemplates().map(\.name), ["Your order"], "Your order stands in before there's any")
+        try actions.setCommentaryOrder(.init(works: ["john-calvin"], others: ["hodge"]))
+        let gospels = try actions.newCommentaryTemplate(named: "  Gospels ", .init(others: ["ryle", "john-calvin"]))
+        XCTAssertEqual(gospels.name, "Gospels")
+        XCTAssertEqual(actions.commentaryTemplates().map(\.name), ["Your order", "Gospels"])
+        XCTAssertEqual(actions.commentaryOrder(gospels.uid).others, ["ryle", "john-calvin"])
+        XCTAssertEqual(actions.commentaryOrder().works, ["john-calvin"], "each its own")
+        try actions.setCommentaryOrder(.init(others: ["john-calvin", "ryle"]), uid: gospels.uid)
+        XCTAssertEqual(actions.commentaryOrder(gospels.uid).others, ["john-calvin", "ryle"])
+        try actions.renameCommentaryTemplate(gospels.uid, to: "John")
+        XCTAssertEqual(actions.commentaryTemplates().map(\.name), ["Your order", "John"])
+        XCTAssertThrowsError(try actions.renameCommentaryTemplate(gospels.uid, to: "  "))
+
+        // Removed: off the list and shown as Your order, but the record stays.
+        try actions.removeCommentaryTemplate(gospels.uid)
+        XCTAssertEqual(actions.commentaryTemplates().map(\.name), ["Your order"])
+        XCTAssertEqual(actions.liveCommentaryTemplate(gospels.uid), CommentaryOrder.mine)
+        XCTAssertTrue(actions.commentaryOrder(gospels.uid).isEmpty && actions.commentaryOrder(gospels.uid).others.isEmpty)
+        XCTAssertEqual(actions.fetch(CommentaryOrder.self).count, 2, "nothing is deleted")
+        XCTAssertThrowsError(try actions.removeCommentaryTemplate(CommentaryOrder.mine), "Your order stays")
+        XCTAssertThrowsError(try actions.setCommentaryOrder(.init(others: ["gill"]), uid: gospels.uid), "a write never brings a removed template back")
+        XCTAssertThrowsError(try actions.setCommentaryOrder(.init(others: ["gill"]), uid: "never-made"), "nor makes one under an unknown uid")
+
+        // A copy from another device, older or edited later (CloudKit merging a removal and an
+        // edit), doesn't bring a removed template back.
+        let copy = CommentaryOrder(uid: gospels.uid, name: "Gospels", template: .init(others: ["ryle"]), at: .now.addingTimeInterval(-3600))
+        container.mainContext.insert(copy)
+        try container.mainContext.save()
+        XCTAssertEqual(actions.commentaryTemplates().map(\.name), ["Your order"])
+        copy.updatedAt = .now.addingTimeInterval(3600)
+        try container.mainContext.save()
+        XCTAssertEqual(actions.commentaryTemplates().map(\.name), ["Your order"])
+        XCTAssertEqual(actions.removedCommentaryTemplates().map(\.uid), [gospels.uid])
+        // A template removed elsewhere while this device still shows it: Your order shows.
+        XCTAssertEqual(actions.liveCommentaryTemplate("no-such-template"), CommentaryOrder.mine)
+        // Restore is the one way back.
+        try actions.restoreCommentaryTemplate(gospels.uid)
+        XCTAssertEqual(actions.commentaryTemplates().map(\.uid), [CommentaryOrder.mine, gospels.uid])
+        XCTAssertTrue(actions.removedCommentaryTemplates().isEmpty)
+        XCTAssertEqual(actions.fetch(CommentaryOrder.self).count, 3, "nothing is deleted")
+    }
+
+    func testTemplatesGoInTheArchiveAndComeBackRemovedOnesStayingRemoved() throws {
+        let from = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let actions = StudyActions(context: from.mainContext)
+        try actions.setCommentaryOrder(.init(works: ["hodge"], others: ["meyer", "john-calvin"]))
+        let gospels = try actions.newCommentaryTemplate(named: "Gospels", .init(others: ["ryle"]))
+        let old = try actions.newCommentaryTemplate(named: "Old", .init(others: ["gill"]))
+        try actions.removeCommentaryTemplate(old.uid)
+        let section = try XCTUnwrap(StudyExport.build(from.mainContext)["commentary_order"] as? [String: Any])
+        let rows = try XCTUnwrap(section["orders"] as? [[String: Any]])
+        XCTAssertEqual(rows.count, 3, "removed ones go too, so a restore doesn't bring them back")
+        XCTAssertEqual(rows.first { $0["id"] as? String == CommentaryOrder.mine }?["others"] as? [String], ["meyer", "john-calvin"])
+
+        let to = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        XCTAssertEqual(try CommentaryOrders.importRows(section, context: to.mainContext), 3)
+        try to.mainContext.save()
+        let back = StudyActions(context: to.mainContext)
+        XCTAssertEqual(back.commentaryTemplates().map(\.name), ["Your order", "Gospels"])
+        XCTAssertEqual(back.commentaryOrder(), .init(works: ["hodge"], others: ["meyer", "john-calvin"]))
+        XCTAssertEqual(back.commentaryOrder(gospels.uid).others, ["ryle"])
+        XCTAssertEqual(try CommentaryOrders.importRows(section, context: to.mainContext), 0, "the same archive again changes nothing")
+        // An archive written before templates (no `others`) leaves the others in the library's order.
+        var older = section
+        older["orders"] = rows.map { row in row.filter { $0.key != "others" } }
+        let fresh = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        _ = try CommentaryOrders.importRows(older, context: fresh.mainContext)
+        XCTAssertEqual(StudyActions(context: fresh.mainContext).commentaryOrder(), .init(works: ["hodge"]))
+    }
+
     func testYourWorksSyncAsOneRecordTheNewestWinning() throws {
         let container = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let actions = StudyActions(context: container.mainContext)
@@ -492,5 +640,79 @@ final class EveryWorkTests: XCTestCase {
         XCTAssertEqual(sqlite3_open(url.path, &db), SQLITE_OK)
         defer { sqlite3_close(db) }
         XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
+    }
+
+    // MARK: Everything beside the text (lane Everything beside)
+
+    func testEverythingIsAModeOnlyBesideTheText() {
+        XCTAssertEqual(EveryWork.Mode.read("everything", beside: true), .everything)
+        XCTAssertEqual(EveryWork.Mode.read("everything", beside: false), .every,
+                       "the study column has Notes › Context's Everything one tab over: no second copy")
+        XCTAssertEqual(EveryWork.Mode.offered(beside: true), [.glance, .every, .everything])
+        XCTAssertEqual(EveryWork.Mode.offered(beside: false), [.glance, .every])
+        XCTAssertEqual(EveryWork.Mode.read("glance", beside: false), .glance)
+        XCTAssertEqual(EveryWork.Mode.read("every", beside: true), .every)
+    }
+
+    func testANarrowHeadsShortNamesAreTheOnesItHadBefore() {
+        // The screen walk: "Glance · Every · One" stayed one tap each in a narrow head before the lane.
+        XCTAssertEqual(EveryWork.Mode.offered(beside: false).map(\.shortTitle), ["Glance", "Every"])
+        XCTAssertEqual(EveryWork.Mode.offered(beside: true).map(\.shortTitle), ["Glance", "Every", "Everything"])
+    }
+
+    func testAnUnknownSavedModeReadsAsThePlacesStart() {
+        XCTAssertEqual(EveryWork.Mode.read("", beside: true), .glance)
+        XCTAssertEqual(EveryWork.Mode.read("a later version's", beside: true), .glance)
+        XCTAssertEqual(EveryWork.Mode.read("a later version's", beside: false), .every)
+    }
+
+    func testOnlyEverySourceShowsTheCardsControlsAndTheOthersGather() {
+        XCTAssertEqual(EveryWork.Mode.allCases.filter(\.showsCardControls), [.every])
+        XCTAssertEqual(EveryWork.Mode.allCases.filter(\.gathers), [.glance, .everything])
+    }
+
+    func testTheCountLineTellsTheThreeModesApart() {
+        XCTAssertEqual(EveryWork.Mode.glance.countLine(shown: 41, read: 3, library: 75), "the first of each kind")
+        XCTAssertEqual(EveryWork.Mode.every.countLine(shown: 41, read: 3, library: 75), "41 commentaries · 3 read")
+        XCTAssertEqual(EveryWork.Mode.every.countLine(shown: 1, read: 0, library: nil), "1 commentary · 0 read")
+        XCTAssertEqual(EveryWork.Mode.everything.countLine(shown: 41, read: 3, library: 75), "the whole library · 75 works")
+        XCTAssertEqual(EveryWork.Mode.everything.countLine(shown: 41, read: 3, library: 1), "the whole library · 1 work")
+        XCTAssertEqual(EveryWork.Mode.everything.countLine(shown: 41, read: 3, library: nil), "the whole library", "while it gathers")
+        let lines = Set(EveryWork.Mode.allCases.map { $0.countLine(shown: 41, read: 3, library: 75) })
+        XCTAssertEqual(lines.count, 3, "no two modes say the same")
+        let page = Citations.Open.page(.hymns)
+        let groups = [
+            Citations.Group(id: "books", name: "Books", icon: "", entries: [.init(id: "b1", name: "Institutes", count: 2, open: page),
+                                                                         .init(id: "b2", name: "Prayer", count: 3, open: page)]),
+            Citations.Group(id: "sermons", name: "Sermons", icon: "", entries: [.init(id: "s1", name: "Preached on these verses", count: 19, open: page)]),
+        ]
+        XCTAssertEqual(EveryWork.libraryWorks(groups), 3, "works, not places")
+        XCTAssertEqual(EveryWork.libraryWorks([]), 0)
+    }
+
+    func testAllNShowsOnlyWhenACardHasMoreThanItsLines() {
+        XCTAssertEqual(VerseGlance.allCount(count: 23, shown: 4), 23, "Books · 23 with four lines was a dead end")
+        XCTAssertNil(VerseGlance.allCount(count: 4, shown: 4))
+        XCTAssertNil(VerseGlance.allCount(count: 2, shown: 2))
+        XCTAssertEqual(VerseGlance.allCount(count: 20, shown: 2), 20, "two collections holding twenty sermons")
+    }
+
+    func testEachCardsAllNOpensItsOwnEverythingGroups() {
+        XCTAssertEqual(VerseGlance.everythingGroups(.books), ["books"])
+        XCTAssertEqual(VerseGlance.everythingGroups(.sermons), ["sermons"])
+        XCTAssertEqual(VerseGlance.everythingGroups(.fathers), ["fathers"])
+        XCTAssertEqual(VerseGlance.everythingGroups(.confessions), ["confessions"])
+        XCTAssertEqual(VerseGlance.everythingGroups(.dictionaries), ["dictionary", "topics"], "one card, two groups: lands on Dictionaries with Topics open too")
+        for section in [VerseGlance.Section.words, .works, .notes] {
+            XCTAssertEqual(VerseGlance.everythingGroups(section), [], "\(section.rawValue) isn't the gathering's")
+        }
+        // Every section the gathering fills has somewhere to land.
+        let page = Citations.Open.page(.hymns)
+        let filled = VerseGlance.lines(["sermons", "books", "fathers", "confessions", "dictionary", "topics"].map {
+            Citations.Group(id: $0, name: $0, icon: "", entries: [.init(id: $0, name: $0, count: 1, open: page)])
+        })
+        for section in filled.keys {
+            XCTAssertFalse(VerseGlance.everythingGroups(section).isEmpty, "\(section.rawValue) has an All N that lands")
+        }
     }
 }

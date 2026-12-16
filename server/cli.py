@@ -11,7 +11,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from server import feature_use, timing
 from server.documents import study_document
@@ -390,12 +390,22 @@ def cmd_reading(db, args, home):
     return dict(chapters_read=s['chapters_read'], total_chapters=s['total_chapters'], reads_this_year=s['reads_this_year'],
                 days_this_year=s['days_this_year'], days_this_month=s['days_this_month'], days_read=s['days_read'],
                 recent=[f"{r['book']} {r['chapter']} ({r['read_on']})" for r in s['recent'][:20]],
-                plans=[dict(name=p['name'], done=p['done'], total=p['total'], days_left=p['days_left'], ahead=p['ahead'],
-                            finished=p['finished'], removed=bool(p['removed_at']),
-                            today=[c.get('reading', f"{c['book']} {c['chapter']}") + (' ✓' if c['read'] else '')
-                                   for t in p['tracks'] for c in t['portion']],
-                            catch_up=[c['reading'] for t in p['tracks'] for c in t.get('catch_up', [])])
-                       for p in plans(db)])
+                plans=[reading_plan_json(p) for p in plans(db)])
+
+
+def reading_plan_json(p):
+    """One plan as `wol reading --json` shows it. `behind_since` is the date of the day the oldest
+    reading still to read belongs to (calendar plans; None when nothing is behind), so a reader can
+    say "caught up through" the day before it."""
+    days = [c['day'] for t in p['tracks'] for c in t.get('catch_up', []) if isinstance(c.get('day'), int)]
+    start = p.get('start_on')
+    behind = (date.fromisoformat(start) + timedelta(days=min(days))).isoformat() if days and start else None
+    return dict(name=p['name'], done=p['done'], total=p['total'], days_left=p['days_left'], ahead=p['ahead'],
+                finished=p['finished'], removed=bool(p.get('removed_at')), start_on=start, end_on=p.get('end_on'),
+                behind_since=behind,
+                today=[c.get('reading', f"{c['book']} {c['chapter']}") + (' ✓' if c['read'] else '')
+                       for t in p['tracks'] for c in t['portion']],
+                catch_up=[c['reading'] for t in p['tracks'] for c in t.get('catch_up', [])])
 
 
 def show_reading(r):
@@ -2196,9 +2206,9 @@ def cmd_boards(db, args, home):
         lines.append('')
         lines.append('## Cards')
         for c in b['cards']:
-            lines.append(f"- **{c.get('title', '')}** ({c.get('kind', 'text')}): {short(c.get('body', ''), 160)}")
+            lines.append(f"- **{c.get('title') or 'Untitled'}** ({c.get('kind', 'text')}): {short(c.get('body', ''), 160)}")
     if b['arrows']:
-        by_id = {c.get('id'): c.get('title', c.get('id')) for c in b['cards']} | {z['id']: z['title'] for z in b['zones']}
+        by_id = {c.get('id'): c.get('title') or short(c.get('body', ''), 40) or c.get('id') for c in b['cards']} | {z['id']: z['title'] for z in b['zones']}
         lines.append('')
         lines.append('## Connections')
         for a in b['arrows']:

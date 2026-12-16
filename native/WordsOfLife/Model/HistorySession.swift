@@ -222,14 +222,17 @@ extension AppModel {
 extension AppModel {
     func historyVerseMenu(for selection: Selection) -> [WordMenuItem] {
         guard surface == nil, selection.start > 0 else { return [] }
+        return TimingWork.span(.historyMenu) { verseMenu(for: selection) }
+    }
+    private func verseMenu(for selection: Selection) -> [WordMenuItem] {
         let reference = History.Reference(book: location.book, chapter: location.chapter, verse: selection.start)
         var menu = [WordMenuItem(title: "This Verse's History") { [weak self] in self?.showVerseStory(reference) }]
         let highlights = marksInChapter().filter { $0.start <= selection.end && $0.end >= selection.start && actions.markVersions(of: $0.uid).count > 1 }
         for mark in highlights {
             menu.append(WordMenuItem(title: "Earlier Versions…") { [weak self] in self?.openEarlierVersions(.init(kind: "highlight", item: mark.uid)) })
         }
-        for place in historyData.places where place.kind == "words" && reference.contains(place.anchor) && History.placeMoments(historyData, place: place.id).count > 1 {
-            menu.append(WordMenuItem(title: "Earlier Versions…") { [weak self] in self?.openEarlierVersions(.init(kind: "ink", item: place.id)) })
+        for group in actions.inkGroupsWithEarlier(on: reference) {
+            menu.append(WordMenuItem(title: "Earlier Versions…") { [weak self] in self?.openEarlierVersions(.init(kind: "ink", item: group)) })
         }
         return menu
     }

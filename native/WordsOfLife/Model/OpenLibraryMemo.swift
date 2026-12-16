@@ -10,6 +10,7 @@ import Foundation
 final class OpenLibraryMemo: @unchecked Sendable {
     private let lock = NSLock()
     private var tables: [String: Bool] = [:]
+    private var columns: [String: Bool] = [:]
     private var sources: [String: [OpenLibrary.Source]] = [:]
     private var columnSources: [String: [OpenLibrary.ColumnSource]] = [:]
     private var chapters: [String: OpenLibrary.ChapterCommentary?] = [:]
@@ -17,11 +18,17 @@ final class OpenLibraryMemo: @unchecked Sendable {
     private var hasCalendars: [String: Bool] = [:]
     private var dayByDays: [String: OpenLibrary.DayByDayReading?] = [:]
     private var hasDayByDayTable: [String: Bool] = [:]
+    private var devotionals: [String: OpenLibrary.Devotional?] = [:]
+    private var harmonyPartsCache: [String: [OpenLibrary.HarmonyPart]] = [:]
+    private var topicKeysCache: [String: [Int: String]] = [:]
+    private var sensesCache: [String: OpenLibrary.Senses?] = [:]
     private var printedVerseWords: [String: PrintedVerse.ChapterWords] = [:]
     /// How many chapter memos are kept: the chapters he's reading, with a column or two each.
     static let keptChapters = 48
     static let keptColumnSources = 16
     static let keptDayByDays = 32
+    static let keptDevotionals = 16
+    static let keptSenses = 64
     /// The chapters whose old translations are kept for the reprinted verses (lane printed-verse).
     static let keptPrintedVerseWords = 12
 
@@ -67,6 +74,26 @@ final class OpenLibraryMemo: @unchecked Sendable {
 
     func hasTable(_ name: String, read: () -> Bool) -> Bool {
         value("hasTable", key: name, kept: Int.max, table: \.tables, read: read)
+    }
+
+    func hasColumn(_ table: String, _ column: String, read: () -> Bool) -> Bool {
+        value("hasColumn", key: "\(table).\(column)", kept: Int.max, table: \.columns, read: read)
+    }
+
+    func devotional(_ day: String, read: () -> OpenLibrary.Devotional?) -> OpenLibrary.Devotional? {
+        value("devotional", key: day, kept: Self.keptDevotionals, table: \.devotionals, read: read)
+    }
+
+    func harmonyParts(read: () -> [OpenLibrary.HarmonyPart]) -> [OpenLibrary.HarmonyPart] {
+        value("harmonyParts", key: "all", kept: Int.max, table: \.harmonyPartsCache, read: read)
+    }
+
+    func topicKeys(read: () -> [Int: String]) -> [Int: String] {
+        value("topicKeys", key: "all", kept: Int.max, table: \.topicKeysCache, read: read)
+    }
+
+    func senses(_ key: String, read: () -> OpenLibrary.Senses?) -> OpenLibrary.Senses? {
+        value("senses", key: key, kept: Self.keptSenses, table: \.sensesCache, read: read)
     }
 
     func sources(kind: String, read: () -> [OpenLibrary.Source]) -> [OpenLibrary.Source] {

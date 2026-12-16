@@ -5,6 +5,7 @@ final class MemoryWritingUITests: XCTestCase {
     private var app: XCUIApplication!
     override func setUpWithError() throws {
         continueAfterFailure = false
+        letKeyboardPromptPass()
         guard let base = ProcessInfo.processInfo.environment["WOL_QA_STORE"] else {
             throw XCTSkip("Set TEST_RUNNER_WOL_QA_STORE and prepare Documents/Import as for MemoryPageUITests")
         }
@@ -147,9 +148,14 @@ final class MemoryWritingUITests: XCTestCase {
         XCTAssertEqual(require(any("memory.ink.strokes")).label, strokes)
         XCTAssertTrue(require(app.buttons["memory.writing.check"]).isEnabled)
         tap(app.buttons["memory.fix.2"], opens: app.textFields["memory.correction.field"])
-        let correction = require(app.textFields["memory.correction.field"]); correction.tap()
-        app.typeKey("a", modifierFlags: .command)
-        correction.typeText(verse.words[2])
+        // Cleared with the keyboard's delete key, not ⌘A: a hardware key in a text field makes a simulator that has
+        // never seen one ask "French (Canada) Keyboard Detected" (this Mac's Canadian layout), and that system prompt
+        // swallowed the typing and the Use reading tap on every new or erased gate simulator (train 4, 2026-12-07).
+        let correction = require(app.textFields["memory.correction.field"])
+        correction.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        let reading = (correction.value as? String) ?? ""
+        correction.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: reading.count) + verse.words[2])
+        XCTAssertEqual(correction.value as? String, verse.words[2])
         app.buttons["memory.correction.save"].tap()
         require(any("memory.word.2.matched"))
         XCTAssertTrue(require(any("memory.writing.suggestion")).label.contains("Hard"))

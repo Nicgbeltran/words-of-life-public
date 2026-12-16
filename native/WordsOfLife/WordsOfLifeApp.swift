@@ -33,7 +33,17 @@ struct WordsOfLifeApp: App {
         if ReferenceSync.enabled { ReferenceSync.installStaged(in: ReferenceData.folder) }
         LaunchPhases.mark(.staged)
         #endif
+        #if os(macOS) && CLOUD_SYNC && (!PUBLIC_EDITION || DEBUG)
+        // A change goes to iCloud now, in the background too (SyncPriority.swift, SyncNudge.swift).
+        if startup.syncEnabled {
+            SyncPriority.installAtLaunch()
+            SyncNudge.shared.watchOpening(of: startup.folder.appending(path: "Study.store"))
+        }
+        #endif
         let (container, syncProblem, storeProblem) = Store.makeContainer()
+        #if os(macOS) && CLOUD_SYNC && (!PUBLIC_EDITION || DEBUG)
+        SyncNudge.shared.opened(syncing: startup.syncEnabled && syncProblem == nil && storeProblem == nil)
+        #endif
         LaunchPhases.mark(.store)
         self.container = container
         // Which drawings' and pieces' files are missing, found on a worker beside the model's making (DrawingFiles).

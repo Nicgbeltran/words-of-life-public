@@ -34,21 +34,19 @@ class LicenceRules(unittest.TestCase):
             'quest': 'Notes from the NIV Quest Study Bible © 2011 by Zondervan. All rights reserved.',
             'keller-romans': 'the author’s own copies of The Good Book Company’s e-books',
             'beale-carson': 'the author’s own copy, a calibre print of the Baker Academic e-book',
+            'nkjv-notes': 'Study notes and helps from The NKJV Study Bible (Thomas Nelson; all rights reserved): the author’s PDF, for his own study',
+            'macdonald-bbc': 'the author’s own copy of the e-book (© 1989–1995 William MacDonald; edited by Arthur Farstad; Thomas Nelson; all rights reserved)',
             'garland': 'Anyone may reproduce and distribute unmodified copies',
             'tgc': 'TGC gives you permission to reproduce this work in its entirety, without any changes',
             'kingcomments': '© Ger de Koning, free non-commercial distribution',
-            'macdonald-ot-digest': 'licensed CC BY-NC-SA 4.0',
             'koechlin': 'STEM Publishing’s English edition, free for personal study; not published',
             'gaebelein': 'Public domain (1913–1922); SermonIndex.net module',
-            'kretzmann': 'Public domain (1921–1924); the Kretzmann Project’s edition, free to copy unaltered',
-            'bhsa': 'CC BY-NC 4.0 (non-commercial use, with attribution)',
             'pink': 'Public domain in Canada (Pink died in 1952); SermonIndex.net module',
-            'spurgeon': 'Public domain (1865); CCEL edition',
-            'calvin-ccel': 'Public domain; CCEL’s edition',
             'darby-stem': 'Public domain (the author died in 1882); STEM Publishing’s edition, free for personal study, not to be republished',
-            'fathers': 'Church fathers by verse from the Historical Christian Faith Commentaries Database',
-            'creeds': 'Creeds, confessions and catechisms from Creeds.json (Unlicense; public-domain texts)',
-            'open-hymnal': 'each hymn public domain or free to reproduce, as its copyright line says',
+            'vine': 'Public domain (1940, published without copyright); Xiphos module',
+            'hamilton-smith': 'Public domain (Smith died in 1943); SermonIndex.net module',
+            'on-the-wing': 'Public domain original (1648); a modernized edition, free for personal use, not to be sold or modified',
+            'bible.org': '© its author, by permission for the author’s own app',
             'unknown': '',
         }
         for source, licence in restricted.items():
@@ -63,15 +61,81 @@ class LicenceRules(unittest.TestCase):
             'tyndale': 'Tyndale House Publishers, CC BY-SA 4.0',
             'translation-notes': 'CC BY-SA 4.0. Adapted from the original work by unfoldingWord',
             'SR': 'CC BY 4.0, © 2022–2024 Alan Bunning',
+            # Free to share and never to sell (the author, 2026-12-15: every book allowed goes in).
+            'spurgeon': 'Public domain (1865); CCEL edition',
+            'calvin-ccel': 'Public domain; CCEL’s edition',
+            'groves-memoir': 'Public domain; archive.org’s scan, digitized by Google for personal, non-commercial use',
+            'macdonald-ot-digest': 'his, with his permission (October 2004), licensed CC BY-NC-SA 4.0',
+            'bhsa': 'CC BY-NC 4.0 (non-commercial use, with attribution)',
+            'kretzmann': 'Public domain (1921–1924); the Kretzmann Project’s edition, free to copy unaltered',
         }
+        # The classic commentaries read from SermonIndex's pages: public-domain books its footer lets anyone
+        # copy, never sold.
+        from server import sermonindex_commentaries
+        self.assertEqual(len(sermonindex_commentaries.COMMENTARIES), 7)
+        open_.update({cid: licence for cid, (_, _, licence) in sermonindex_commentaries.COMMENTARIES.items()})
         for source, licence in open_.items():
             ok, why = public_library.classify(source, licence)
             self.assertTrue(ok, f'{source} is open ({why})')
 
+    def test_what_a_site_asks_travels_with_its_texts(self):
+        for licence, said in (('Public domain (1865); CCEL edition', 'ccel.org'),
+                              ('Public domain (1706); SermonIndex.net module', 'never sold'),
+                              ('Public domain; archive.org’s OCR of Google’s scan', 'non-commercially')):
+            shown = public_library.with_terms(licence)
+            self.assertIn(said, shown)
+            self.assertEqual(public_library.with_terms(shown), shown, 'said once')
+        self.assertNotIn('personal', public_library.with_terms('Public domain (1650); CCEL’s edition, free for personal use. Words only.'))
+        plain = 'Public domain (1917); CrossWire module'
+        self.assertEqual(public_library.with_terms(plain), plain)
+
+    def test_only_hymns_free_in_full_go_in(self):
+        self.assertTrue(public_library.hymn_is_free('public domain.'))
+        for line in ('', None, 'Copyright 1999. This may be reproduced for worship.', 'public domain words; music © 2004',
+                     'Music under the CPDL license; words public domain'):
+            self.assertFalse(public_library.hymn_is_free(line), line)
+
+    def test_a_fathers_excerpt_needs_its_words_in_a_free_translation(self):
+        free = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen'
+        modern = 'another wording of the very same passage made by some later translator for a newer series'
+        mixed = 'one two three four five six seven eight ' + modern
+        self.assertEqual(public_library.proven_excerpts([(1, 'Three four five, six seven eight nine ten.'), (2, modern),
+                                                         (3, mixed), (4, 'too short')], [free]), {1})
+
+    def test_collections_go_in_only_in_part(self):
+        import sqlite3
+        db = sqlite3.connect(':memory:')
+        db.row_factory = sqlite3.Row
+        db.executescript('''
+            CREATE TABLE sources(id, licence);
+            CREATE TABLE comments(source, book, text);
+            CREATE TABLE intros(source, book, text);
+            CREATE TABLE creeds(id); CREATE TABLE creed_items(creed, ord, question, text); CREATE TABLE creed_proofs(creed);
+            CREATE VIRTUAL TABLE creeds_fts USING fts5(creed UNINDEXED, ord UNINDEXED, question, text);
+            CREATE TABLE hymns(id, collection, copyright); CREATE TABLE hymn_refs(hymn);''')
+        keep = {'robertson', 'darby', 'numerical-bible', 'creeds', 'open-hymnal'}
+        db.executemany('INSERT INTO sources VALUES(?, ?)', [(k, 'x') for k in keep])
+        db.executemany('INSERT INTO comments VALUES(?, ?, ?)', [
+            ('robertson', 'Acts', ''), ('robertson', 'Romans', ''), ('darby', 'Genesis', ''), ('darby', 'John', ''),
+            ('numerical-bible', 'Ezekiel', ''), ('numerical-bible', 'Psalms', '')])
+        for creed in ('heidelberg_catechism', 'westminster'):
+            db.execute('INSERT INTO creeds VALUES(?)', (creed,))
+            db.execute("INSERT INTO creed_items VALUES(?, 1, '', 'comfort')", (creed,))
+        db.executemany('INSERT INTO hymns VALUES(?, ?, ?)', [
+            (1, 'open-hymnal', 'public domain.'), (2, 'open-hymnal', 'Copyright 1999'), (3, 'little-flock-1881', 'public domain.')])
+        db.executemany('INSERT INTO hymn_refs VALUES(?)', [(1,), (2,), (3,)])
+        public_library.partial_sources(db, keep, {})
+        self.assertEqual({tuple(r) for r in db.execute('SELECT source, book FROM comments')},
+                         {('robertson', 'Acts'), ('darby', 'John'), ('numerical-bible', 'Psalms')})
+        self.assertEqual([r[0] for r in db.execute('SELECT id FROM creeds')], ['westminster'])
+        self.assertEqual([r[0] for r in db.execute("SELECT creed FROM creeds_fts WHERE creeds_fts MATCH 'comfort'")], ['westminster'])
+        self.assertEqual([r[0] for r in db.execute('SELECT id FROM hymns')], [1])
+        self.assertEqual([r[0] for r in db.execute('SELECT hymn FROM hymn_refs')], [1])
+
     def test_the_check_names_every_override_left_out(self):
         for source, (ok, _why) in public_library.OVERRIDES.items():
-            if not ok and source not in ('robertson', 'rossier', 'garland-topics', 'utley-revelation-1996', 'utley-topics',
-                                         'fathers', 'creeds', 'open-hymnal'):
+            if not ok and not source.startswith('book:') and source not in ('garland-topics', 'utley-revelation-1996',
+                                                                            'utley-topics'):
                 self.assertTrue(any(source == n or source.startswith(n) for n in public_library.NEVER),
                                 f'{source} is left out but --check would not catch it coming back')
 
@@ -134,7 +198,7 @@ class FrozenText(unittest.TestCase):
 
 class SafeOutput(unittest.TestCase):
     def test_scripts_never_clear_private_folders(self):
-        for module, marker in ((public_library, 'report.json'), (bsb_chapters, 'manifest.txt')):
+        for module, marker in ((public_library, 'library.json'), (bsb_chapters, 'manifest.txt')):
             for place in (Path.home() / 'Library' / 'Application Support' / 'Words of Life',
                           Path.home() / 'Library' / 'Application Support' / 'Words of Life' / 'Native',
                           Path.home() / '40 Notes 3.0 (obsidian)', Path.home(), ROOT):
@@ -145,14 +209,23 @@ class SafeOutput(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / 'out'
-            public_library.clearable(out, 'report.json')  # missing: fine
+            public_library.clearable(out, 'library.json')  # missing: fine
             out.mkdir()
-            public_library.clearable(out, 'report.json')  # empty: fine
+            public_library.clearable(out, 'library.json')  # empty: fine
             (out / 'notes.txt').write_text('mine')
             with self.assertRaises(SystemExit):
-                public_library.clearable(out, 'report.json')
+                public_library.clearable(out, 'library.json')
+            (out / 'library.json').write_text('{}')
+            public_library.clearable(out, 'library.json')
+
+    def test_the_report_of_works_held_back_is_never_in_the_bundled_folder(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'public-library'
+            out.mkdir()
+            self.assertEqual(public_library.report_path(out).parent, out.parent)
             (out / 'report.json').write_text('{}')
-            public_library.clearable(out, 'report.json')
+            self.assertTrue(any('report.json' in p for p in public_library.check(out)))
 
 
 class OneStudyBible(unittest.TestCase):

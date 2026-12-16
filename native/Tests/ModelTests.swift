@@ -730,6 +730,9 @@ final class StudyExportTests: XCTestCase {
         // the fixture's `board_writing` and its `study_boards` row with the book and zones.
         let fixtureBoard = try actions.createStudyBoard(title: "The King Has Come", book: "Matthew")
         let fixtureZone = try actions.addBoardZone(fixtureBoard, title: "Beatitudes", chapters: [5], x: 40, y: 40, width: 400, height: 300, uid: "fixture-zone")
+        // Lane board-text-boxes: a text card sized and typed in twice, its height and stamps in `cards_json`.
+        let fixtureCard = try actions.addStudyBoardCard(fixtureBoard, card: StudyBoardCard(id: "fixture-text-card", kind: .text, title: "", body: "Blessed", x: 600, y: 100, height: 220, wordsAt: Date(timeIntervalSinceReferenceDate: 800_000_000)))
+        try actions.writeStudyBoardCard(fixtureBoard, cardID: fixtureCard.id, title: "", body: "Blessed are **the poor**", from: ("", "Blessed"))
         try actions.writeLeaf(fixtureZone, page: "fixture-zone-page", baseline: [], drawing: DrawingData(width: 400, height: 300, paper: DrawingFormat.zonePaper,
             strokes: [.init(tool: "pen", color: "blue", size: 4, points: [[-20, 40, 0.5], [450, 320, 0.5]])]))
         try actions.writeLeaf(try actions.openAreaLeaf(fixtureBoard), page: "fixture-board-page", baseline: [],
@@ -753,6 +756,13 @@ final class StudyExportTests: XCTestCase {
         let ownPages = OwnBooks.Content(sections: [.init(title: "Chapter 1", depth: 0, body: OwnBookReader.body([.init(kind: "p", spans: [.text("Grace upon grace.")])]), words: 3)])
         container.mainContext.insert(OwnBook(uid: "own-0123456789abcdef", title: "A Fixture Book", author: "A. Writer", fileName: "fixture.pdf", kind: "pdf",
                                              split: "outline", content: ownPages.encoded(), fileSHA: String(repeating: "f", count: 64), sections: 1, words: 3, references: 0))
+        // Lane Commentary templates: Your order with the other works in his order, and a removed template,
+        // go out in commentary_order and come back (the web app's restore keeps the section as it is).
+        try actions.setCommentaryOrder(CommentaryOrder.Template(works: ["fixture-work-a"], others: ["fixture-work-c", "fixture-work-b"]),
+                                       at: Date(timeIntervalSince1970: 2_000))
+        container.mainContext.insert(CommentaryOrder(uid: "fixture-template", name: "Gospels", template: CommentaryOrder.Template(works: ["fixture-work-b"]),
+                                                     at: Date(timeIntervalSince1970: 2_000)))
+        try actions.removeCommentaryTemplate("fixture-template", at: Date(timeIntervalSince1970: 3_000))
         try container.mainContext.save()
         let data = try StudyExport.data(container.mainContext)
         let archive = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -806,6 +816,10 @@ final class StudyExportTests: XCTestCase {
         let other = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         defer { withExtendedLifetime(other) {} }
         let report = try WebImport.run(data, context: other.mainContext, library: library)
+        let restoredOrders = StudyActions(context: other.mainContext)
+        XCTAssertEqual(restoredOrders.commentaryOrder(), CommentaryOrder.Template(works: ["fixture-work-a"], others: ["fixture-work-c", "fixture-work-b"]))
+        XCTAssertEqual(restoredOrders.removedCommentaryTemplates().map(\.uid), ["fixture-template"], "a removed template comes back removed")
+        XCTAssertEqual(restoredOrders.commentaryTemplates().map(\.uid), [CommentaryOrder.mine])
         XCTAssertEqual([report.notes, report.revisions, report.highlights, report.notebooks, report.tags, report.bookmarks, report.drawings,
                         report.drafts, report.sermons, report.sermonRecordings, report.listeningSpans, report.setups, report.questions],
                        [4, 5, 1, 1, 1, 1, 1, 4, 9, 1, 2, 2, 5])  // sermons: 7 and (lane journal) the day's record and its passage
@@ -865,6 +879,10 @@ final class StudyExportTests: XCTestCase {
         XCTAssertEqual([restoredJournal.width, restoredJournal.height], [JournalDays.width, JournalDays.height])
         XCTAssertEqual(restoredJournal.texts.map(\.text).sorted(), JournalDays.headingBoxes().map(\.text).sorted(), "each printed line once, not twice")
         XCTAssertEqual(restoredJournal.strokes.first?.points, [[100, 700, 0.5], [220, 760, 0.5]])
+        let restoredCard = try XCTUnwrap(restoredActions.studyBoard(fixtureBoard.uid).flatMap { restoredActions.boardCards($0).first })
+        let sentCard = try XCTUnwrap(actions.boardCards(fixtureBoard).first)
+        XCTAssertEqual(restoredCard, sentCard, "a text card comes back whole")
+        XCTAssertEqual([restoredCard.height, Double(restoredCard.wordsPast?.count ?? 0)], [220, 1])
         if let path = ProcessInfo.processInfo.environment["WOL_WRITE_FIXTURE"] {
             try data.write(to: URL(fileURLWithPath: path))
         }

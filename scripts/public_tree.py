@@ -308,17 +308,30 @@ are here because the two editions are one code base, and they will not run usefu
 data.
 
 1. Install Xcode and XcodeGen (`brew install xcodegen`).
-2. `bash native/tools/fetch-llama.sh` and `bash native/tools/fetch-phonon.sh` fetch the two things
-   git does not hold: llama.cpp's framework (search by meaning, about 290 MB) and the voice that
-   reads aloud (about 150 MB), each checked by SHA-256. The project file names both, so fetch
-   them before the next step.
+2. Fetch the three things git does not hold, each checked by SHA-256, before the next step:
+   - `bash native/tools/fetch-llama.sh`: llama.cpp's framework (search by meaning, about 290 MB);
+   - `bash native/tools/fetch-phonon.sh`: the voice that reads aloud (about 150 MB);
+   - `python3 scripts/fetch_library.py`: the library and the Bible's text (below).
 3. `cd native && xcodegen generate`, then open `WordsOfLife.xcodeproj` and run `WordsOfLifePublic`
    in a simulator, or `WordsOfLifePublicMac`.
-4. The app builds and opens without a library. `scripts/bsb_chapters.py` and
-   `scripts/public_library.py` make the Bible's chapter files and the library's reference files
-   from source files you fetch yourself (README sections below and docs/architecture.md name each
-   source and its licence); `native/build/public-bible` and `native/build/public-library` are
-   bundled when they exist.
+
+The library is in step 2: without it the app still builds and opens, but with nothing to read.
+
+## The library
+
+`scripts/fetch_library.py` downloads every Bible, commentary, dictionary, sermon and book the
+public edition carries: about 950 MB to download and 2.5 GB on disk, each file checked by SHA-256.
+They are SQLite files, so other programs can read them too. docs/library.md lists every work with
+its author, where its text came from and its terms.
+
+- Everything in it may be shared for free. Much of it is in the public domain in the United
+  States; other countries' terms can be longer, so check your own.
+- **Some of it may not be sold**: works under a non-commercial Creative Commons licence, and old
+  books whose typed or scanned text came from a site that asks this. Each work's line says so.
+- Think something is in there that should not be? Open an issue and it will be looked at.
+
+`scripts/public_library.py` holds the rule for what goes in, and made these files from the
+author's own copy of the sources (README sections below and docs/architecture.md name each).
 
 ## Your own team and bundle prefix
 
@@ -336,8 +349,8 @@ The public tree carries placeholders where the author's identifiers were: the bu
 
 ## Licence
 
-The code is under the MIT licence (LICENSE). The books, commentaries and translations the app can
-read are not part of this repository and keep their own terms; `native/Packages/Phonon` carries its
+The code is under the MIT licence (LICENSE). The books, commentaries and translations are not:
+each keeps its own terms, listed in docs/library.md; `native/Packages/Phonon` carries its
 own licence files. Scripture in the public edition is from the Berean Standard Bible. NOTICE names
 the third-party pieces the public edition uses and their terms.
 
@@ -399,16 +412,18 @@ The code in this repository is under the MIT licence (LICENSE). The public editi
 each under its own terms:
 
 - llama.cpp (github.com/ggml-org/llama.cpp), for search by meaning. Its prebuilt framework is
-  fetched by native/tools/fetch-llama.sh and is not held in this repository; it carries its own
-  licence.
+  fetched by native/tools/fetch-llama.sh and is not held in this repository. MIT, Copyright (c)
+  2023-2026 The ggml authors.
+- Source Serif 4, a typeface the app can set the text in (native/WordsOfLife/Fonts), Copyright
+  2014 - 2023 Adobe, with Reserved Font Name 'Source': SIL Open Font License 1.1
+  (native/WordsOfLife/Fonts/SourceSerif4-LICENSE.md).
 - PhononTTS, the Swift wrapper in native/Packages/Phonon/Sources (Gradium's, from xn-ptts v0.8.0,
   copied unchanged): MIT or Apache-2.0, at your choice (native/Packages/Phonon/LICENSE-MIT and
   LICENSE-APACHE). Its compiled core and the Core ML model of Phonon 31m, the voice that reads
   aloud (voice Easton, Apache-2.0), are fetched by native/tools/fetch-phonon.sh from that release
   and are not held in this repository.
 - The Berean Standard Bible (berean.bible), the public edition's study text: in the public domain
-  since 2023. Its text is not held in this repository; scripts/bsb_chapters.py makes the app's
-  chapter files from a copy you fetch.
+  since 2023. Its text is not held in this repository; scripts/fetch_library.py brings it.
 - The Treasury of Scripture Knowledge, Enhanced, for cross references. Its data is not held in
   this repository; server/tske.py reads it. Its notice:
 
@@ -419,8 +434,8 @@ each under its own terms:
   freely provided, with any additions or improvements, in an open and easily accessible format,
   with this notice. From the MySword module (theWord edition by Jon Graef)
 
-The other books, commentaries and translations the app can read are not part of this repository
-and keep their own terms; README.md and docs/architecture.md name each source and its licence.
+The library's other works are attached to this repository's releases, not held in it, and keep
+their own terms: docs/library.md lists each with its credit. Some may not be sold.
 '''
 
 

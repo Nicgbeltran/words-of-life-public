@@ -198,7 +198,7 @@ struct LibraryPage: View {
         let shelfShows = !startHere.isEmpty && passage == nil && !Self.off.contains("leftoff")
             && Catalog.StartHere.shows(reading: reading, filterEmpty: model.libraryFilter.isEmpty,
                                        tipShowing: tip.shows, asked: tip.asked)
-        var shown = Catalog.sorted(works.filter { Catalog.matches($0, filter, reading: reading) }, by: sort, reading: reading,
+        var shown = Catalog.sorted(Catalog.filtered(works, filter, reading: reading), by: sort, reading: reading,
                                    startHere: startHere.map(\.work.id))
         // A subject chosen: the works most about it first.
         if let about = filter.about { shown.sort { ($0.about[about] ?? 0) > ($1.about[about] ?? 0) } }
@@ -315,7 +315,7 @@ struct LibraryPage: View {
             // Start here behaves as a first-use tip: a study that already has notes isn't a
             // newcomer's, so the first time it could show it counts as put away (lane w1-library).
             let tip = Catalog.StartHere.Tip.shared
-            if !tip.settled { tip.settle(established: !model.lookup().words.isEmpty) }
+            if !tip.settled { tip.settle(established: model.actions.hasLiveNotes()) }
         }
         .onChange(of: model.libraryFilter.text) { _, next in
             if searchInput != next { searchInput = next }
@@ -1419,7 +1419,7 @@ struct LibraryWorkMenu: View {
         if let id = work.book {
             Button("Open in New Tab") { model.open(work, newTab: true, library: true) }
             Button("Open in a New Tile") { model.open(work, beside: true, library: true) }
-            if !model.isFinished(id), model.readingPlace(id) != nil {
+            if !reading.isFinished(work), reading.opened(work) != nil {
                 Button("Finished") { model.finishReading(id) }
             }
         }

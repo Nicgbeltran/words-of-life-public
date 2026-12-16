@@ -18,13 +18,15 @@
 #   bash native/tools/testflight.sh --anyway "<why>" # go on although the checks before a send say no;
 #                                               #   the check it went past and the why are kept in the
 #                                               #   send's tag. Never past uncommitted changes on an
-#                                               #   upload, and never past the kinds-of-record check
+#                                               #   upload, and never past the kinds-of-record or
+#                                               #   fields checks
 #   bash native/tools/testflight.sh --models    # print StudySchema.models, for shared/public-cloudkit-models.txt
+#   bash native/tools/testflight.sh --fields    # print their stored fields, for native/tools/public-cloudkit-fields.txt
 #   bash native/tools/testflight.sh --unsigned  # a dry run with no Apple account: archive both apps
 #                                               #   unsigned in Release and check what they carry
 #
 # The checks before a send: this checkout must be main on GitHub or behind it, with no uncommitted
-# changes in what the apps are built from (nor in scripts/public_library.py and scripts/bsb_chapters.py,
+# changes in what the apps are built from (nor in scripts/public_library.py, public_book_edits.py and bsb_chapters.py,
 # which decide the text that ships), and a build that passed the gate must have been made from those
 # same files (the main checkout's .local/green, as land.sh leaves). A dry run (--unsigned) skips them.
 # The commit checked is the one built, tagged and written about, even if the checkout moves meanwhile.
@@ -64,6 +66,7 @@ while [ $# -gt 0 ]; do
     --new-bible) NEW_BIBLE=1 ;;
     --unsigned) UNSIGNED=1; DESTINATION=none ;;
     --models) MODELS_ONLY=1 ;;
+    --fields) FIELDS_ONLY=1 ;;
     --status) STATUS_ONLY=1 ;;
     --anyway)
       [ $# -ge 2 ] && [ -n "$2" ] && [ "${2#--}" = "$2" ] || { echo '--anyway needs its reason: --anyway "<why>"' >&2; exit 2; }
@@ -82,6 +85,10 @@ fi
 if [ "${MODELS_ONLY:-0}" = 1 ]; then  # the deployed list's lines (after deploying the schema)
   awk '/static let models/{f=1} f{print} f&&/^ *\]/{exit}' "$NATIVE/WordsOfLife/Model/Models.swift" \
     | grep -oE '[A-Za-z0-9_]+\.self' | sed 's/\.self$//' | sort
+  exit 0
+fi
+if [ "${FIELDS_ONLY:-0}" = 1 ]; then  # the deployed field list's lines (after deploying the schema)
+  python3 "$NOTES" --repo "$ROOT" fields
   exit 0
 fi
 
@@ -129,14 +136,25 @@ SENT_COMMIT=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
 # The public iCloud schema is deployed by hand (docs/testflight.md steps 2–3), and a build with kinds
 # of record it hasn't got can't sync them. shared/public-cloudkit-models.txt is the list of
 # StudySchema.models' names written when the schema was last deployed; a build with other names waits
-# for the schema to be written and deployed again (lane own-books). Names are all this compares: a
-# new attribute on a model already there also needs a deploy, and this check can't see it. A dry run
-# only says so, and --anyway doesn't pass it: Production's schema is permanent.
+# for the schema to be written and deployed again (lane own-books). Their fields are compared next,
+# with native/tools/public-cloudkit-fields.txt (since 2026-12-06, when five fields had reached main after the
+# 12-01 deploy and 0.170.0 had carried them unseen). A dry run only says so, and --anyway passes
+# neither: Production's schema is permanent.
 study_models() {
   awk '/static let models/{f=1} f{print} f&&/^ *\]/{exit}' "$NATIVE/WordsOfLife/Model/Models.swift" \
     | grep -oE '[A-Za-z0-9_]+\.self' | sed 's/\.self$//' | sort
 }
 deployed=$(sort "$ROOT/shared/public-cloudkit-models.txt" 2>/dev/null || true)
+deploy_steps() {
+  echo "A build with them couldn't sync them. The schema is deployed by hand and can't be taken back, so, in this order"
+  echo "(docs/testflight.md › \"A model change after the first upload\"):"
+  echo "  1. An agent builds a development copy of the public Mac app and runs it in front, on the unlocked Mac, with"
+  echo "     WOL_INIT_CLOUDKIT_SCHEMA=1 and a scratch store (the exact open command is in docs/testflight.md, step 2),"
+  echo "     again until it prints \"CloudKit schema written\". It takes the keyboard for a minute: ask the author first."
+  echo "  2. The author: icloud.developer.apple.com › $WOL_ICLOUD_CONTAINER_PUBLIC › Deploy Schema Changes… › Deploy."
+  echo "  3. bash native/tools/testflight.sh --models > shared/public-cloudkit-models.txt and"
+  echo "     bash native/tools/testflight.sh --fields > native/tools/public-cloudkit-fields.txt, land both, and send again."
+}
 if [ "$(study_models)" != "$deployed" ]; then
   added=$(comm -23 <(study_models) <(echo "$deployed") | tr '\n' ' ')
   if [ "$UNSIGNED" = 1 ]; then
@@ -146,23 +164,40 @@ if [ "$(study_models)" != "$deployed" ]; then
       echo "Not sent: the study's kinds of record differ by name from shared/public-cloudkit-models.txt,"
       echo "the list written when the public iCloud schema was last deployed."
       echo "A new kind of record needs the public iCloud schema deployed first."
-      echo "(Names are all this compares: a new field on a kind of record already there also needs a deploy,"
-      echo "and this check can't see it.)"
       if [ -n "$added" ]; then
         echo "New in the study, and not on that list:"
         comm -23 <(study_models) <(echo "$deployed") | sed 's/^/    /'
       else
         echo "Nothing is new: a kind of record on that list has left the study, and the public iCloud schema only grows."
       fi
-      echo "A build with them couldn't sync them. The schema is deployed by hand and can't be taken back, so, in this order"
-      echo "(docs/testflight.md › \"A model change after the first upload\"):"
-      echo "  1. An agent builds a development copy of the public Mac app and runs it in front, on the unlocked Mac, with"
-      echo "     WOL_INIT_CLOUDKIT_SCHEMA=1 and a scratch store (the exact open command is in docs/testflight.md, step 2),"
-      echo "     again until it prints \"CloudKit schema written\". It takes the keyboard for a minute: ask the author first."
-      echo "  2. The author: icloud.developer.apple.com › $WOL_ICLOUD_CONTAINER_PUBLIC › Deploy Schema Changes… › Deploy."
-      echo "  3. bash native/tools/testflight.sh --models > shared/public-cloudkit-models.txt, land that, and send again."
+      deploy_steps
     } >&2
     send_note "$VERSION ($BUILD): refused, kinds of record not on the deployed list: ${added:-none new}"
+    exit 1
+  fi
+fi
+
+# The fields of each kind of record (stored properties; testflight_notes.py fields says how they are
+# read) against the list written at the last deploy. A field Production hasn't got makes a tester's
+# saves of that record fail there, so it waits for the same deploy as a new kind of record.
+fields_now=$(python3 "$NOTES" --repo "$ROOT" fields) \
+  || { echo "Not sent: the study's fields couldn't be read (python3 scripts/testflight_notes.py fields)." >&2; exit 1; }
+fields_list="$ROOT/native/tools/public-cloudkit-fields.txt"
+new_fields=$(LC_ALL=C comm -23 <(printf '%s\n' "$fields_now" | LC_ALL=C sort -u) \
+  <(LC_ALL=C sort -u "$fields_list" 2>/dev/null || true) | grep -v '^$' || true)
+if [ -n "$new_fields" ]; then
+  if [ "$UNSIGNED" = 1 ]; then
+    echo "  note: the study has fields not in native/tools/public-cloudkit-fields.txt ($(echo $new_fields | sed 's/ /, /g')); a new field needs the public iCloud schema deployed first"
+  else
+    {
+      echo "Not sent: the study has fields not in native/tools/public-cloudkit-fields.txt,"
+      echo "the list written when the public iCloud schema was last deployed."
+      [ -f "$fields_list" ] || echo "(That list is missing from this checkout, so every field counts as new.)"
+      echo "A new field on a kind of record needs the public iCloud schema deployed first. New in the study:"
+      echo "$new_fields" | sed 's/^/    /'
+      deploy_steps
+    } >&2
+    send_note "$VERSION ($BUILD): refused, fields not on the deployed list: $(echo $new_fields | tr '\n' ' ')"
     exit 1
   fi
 fi

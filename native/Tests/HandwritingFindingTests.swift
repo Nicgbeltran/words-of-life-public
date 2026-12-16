@@ -198,6 +198,7 @@ final class HandwritingFindingTests: XCTestCase {
         _ = try model.actions.addPiece(placeKind: "words", place: "place", anchor: anchor, space: "word-em",
             elements: [WritingElement.make(InkStroke(color: "red", width: 0.2, points: [[0, 0], [10, 2]]), kind: "stroke", id: "element")])
         let index = HandwritingIndex(folder: nil); model.handwritingIndex = index; index.delay = .zero
+        KeptAlive.keep(container)
         let inventory = model.handwritingInventory()
         let places = try await Task.detached { try PieceHandwritingStore.places(inventory, library: library) }.value
         let place = try XCTUnwrap(places.first)
@@ -220,6 +221,50 @@ final class HandwritingFindingTests: XCTestCase {
         model.show(PassageRef(book: "Example", chapter: 1, verse: 4))
         XCTAssertNil(model.handwritingReveal)
         XCTAssertFalse(HandwritingReveals.live.contains(reveal.id), "a queued native scroll cannot override the new navigation")
+    }
+
+    /// Something he writes on, for `HandwritingIndex.writing`.
+    @MainActor private final class Page {}
+
+    /// He starts to write just as the last place is read: the reading stops there, without going on to read every note's
+    /// words for what is waiting, and takes itself up again and finishes when he stops.
+    func testReadingStopsWhenHeWritesAsTheLastPlaceIsReadAndFinishesAfterwards() async throws {
+        UserActivity.demoInput = .distantPast  // nobody at the Mac: the reading's own wait for a pause is over at once
+        defer { UserActivity.demoInput = nil }
+        let container = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        KeptAlive.keep(container)
+        let library = try Library.inMemory(); try library.add(XCTUnwrap(ScriptureParser.parse(Data(exampleSource.utf8))))
+        let model = AppModel(library: library, context: container.mainContext, defaults: UserDefaults(suiteName: "n6-pause-\(UUID())")!, keepsArchive: false)
+        model.location = .init(book: "Example", chapter: 1)
+        let anchor = try StudyActions.anchor(in: XCTUnwrap(model.chapter), start: 2, end: 2)
+        container.mainContext.insert(ScriptureInk(uid: "place", anchor: anchor, strokes: []))
+        _ = try model.actions.addPiece(placeKind: "words", place: "place", anchor: anchor, space: "word-em",
+            elements: [WritingElement.make(InkStroke(color: "red", width: 0.2, points: [[0, 0], [10, 2]]), kind: "stroke", id: "element")])
+        let index = HandwritingIndex(folder: nil); model.handwritingIndex = index; index.delay = .zero
+        let inventory = model.handwritingInventory()
+        let found = try await Task.detached { try PieceHandwritingStore.places(inventory, library: library) }.value
+        XCTAssertEqual(found.count, 1, "one place, so the first one published is the last")
+        _ = try await index.worker.read(XCTUnwrap(found.first), recognize: { _ in [.init(text: "lantern", x: 0, y: 0, width: 200, height: 80)] })
+        func waitFor(_ what: String, until done: () -> Bool) async throws {
+            let end = Date().addingTimeInterval(10)
+            while !done(), Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertTrue(done(), "\(what): \(index.progress)")
+        }
+
+        // Told as the places are published, on the main actor, before the reading's next line runs.
+        let page = Page()
+        withObservationTracking { _ = index.places } onChange: {
+            MainActor.assumeIsolated { index.writing(page, true) }
+        }
+        index.catchUp(model)
+        try await waitFor("the reading stopped") { !index.catchingUp }
+        XCTAssertEqual(index.places.count, 1, "the place read before he wrote is kept")
+        XCTAssertTrue(index.paused)
+        XCTAssertNotEqual(index.progress, "1 places read on this device", "it went on past the pause")
+
+        index.writing(page, false)
+        try await waitFor("the reading finished") { index.progress == "1 places read on this device" && !index.catchingUp }
+        XCTAssertEqual(index.places.count, 1)
     }
 
     func testRemovedParentRecordsHideWritingAndRestoreReturnsIt() async throws {
@@ -296,6 +341,7 @@ final class HandwritingFindingTests: XCTestCase {
         XCTAssertTrue(try model.actions.moveNoteHandwriting(note))
         let leaf = try XCTUnwrap(model.actions.leaf(WritingLeaves.noteUID(note.uid)))
         let index = HandwritingIndex(folder: nil); index.delay = .zero; model.handwritingIndex = index
+        KeptAlive.keep(container)
         let inventory = model.handwritingInventory()
         let places = try await Task.detached { try PieceHandwritingStore.places(inventory, library: library) }.value
         _ = try await index.worker.read(XCTUnwrap(places.first), recognize: { _ in [.init(text: "lantern", x: 8, y: 18, width: 200, height: 60)] })

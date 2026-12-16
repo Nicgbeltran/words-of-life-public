@@ -273,6 +273,125 @@ class GenbookTests(unittest.TestCase):
         self.assertEqual(found, [('Matthew', 2001, 2999), ('Matthew', 2001, 2005), ('John', 1032, 1034), ('Romans', 8009, 8009),
                                  ('Luke', 9001, 11999)])
 
+    def test_lists_going_on_in_the_same_book(self):
+        """A list's later pairs are chapters of the same book ("Gen. 30. 27, 31. 49" is 31:49, not verse 31), in
+        figures or Roman numerals; a number before a book's name stays a verse, and "v. 18" is a verse."""
+        refs = lambda text: books.written_refs(text, COUNTS)
+        self.assertEqual(refs('Made up, Gen. 30. 27, 31. 49; Heb. 1. 6, 2. 5.'),
+                         [('Genesis', 30027, 30027), ('Genesis', 31049, 31049), ('Hebrews', 1006, 1006), ('Hebrews', 2005, 2005)])
+        self.assertEqual(refs('Rev. 3. 10, 12. 9, and 16. 14, made up.'),
+                         [('Revelation', 3010, 3010), ('Revelation', 12009, 12009), ('Revelation', 16014, 16014)])
+        self.assertEqual(list(dict.fromkeys(refs('Acts 1:15; 2:41; 4:4.'))), [('Acts', 1015, 1015), ('Acts', 2041, 2041), ('Acts', 4004, 4004)])
+        self.assertEqual(refs('Rom. 8. 28, 29. 1 Cor. 2. 9'), [('Romans', 8028, 8029), ('1 Corinthians', 2009, 2009)])
+        self.assertEqual(refs('(Rev. vii. 4-17, xii. 14, xv. 3)'), [('Revelation', 7004, 7017), ('Revelation', 12014, 12014),
+                                                                    ('Revelation', 15003, 15003)])
+        self.assertEqual(refs('John iii. 16, v. 18, made up.'), [('John', 3016, 3016)])
+        self.assertEqual(refs('1 2 Pet. iii. 3, 4. 22 made up.'), [('2 Peter', 3003, 3004)])  # a note's mark after it
+        self.assertEqual(refs('Made up, Obad. ver. 17.'), [('Obadiah', 1017, 1017)])
+        # "vers." only where the section's passage is known: the psalm it expounds, or an expository book's passage.
+        self.assertEqual(books.written_refs('Made up (Rom. v. 1). Words (vers. 9, 10).', COUNTS, default=('John', 1)),
+                         [('Romans', 5001, 5001)])
+        self.assertEqual(books.written_refs('Words made up (vers. 9, 10). Then (ver. 3).', COUNTS, expounds=('Psalms', 22)),
+                         [('Psalms', 22009, 22010), ('Psalms', 22003, 22003)])
+
+    def test_the_ocrs_numerals_and_commas(self):
+        """The OCR's capital I for an l in a numeral ("Ps. Ixxxiv. 10" is Psalm 84, and must be a well-formed numeral),
+        and its comma for a book's full stop ("Ps, xxxvi. 7"), which needs the chapter's full stop."""
+        refs = lambda text: books.written_refs(text, COUNTS)
+        self.assertEqual(refs('Ps. Ixxxiv. 10, and cxxxii. 10, 17; Is. Iv. 3.'),
+                         [('Psalms', 84010, 84010), ('Psalms', 132010, 132010), ('Psalms', 132017, 132017), ('Isaiah', 55003, 55003)])
+        self.assertEqual(refs('Ps, xxxvi. 7, xlii. 8; Matt, ii. 2.'), [('Psalms', 36007, 36007), ('Psalms', 42008, 42008),
+                                                                     ('Matthew', 2002, 2002)])
+        self.assertEqual(refs('Ps. Ixiv made up; Ps, xxxvi 7 made up.'), [])
+        self.assertEqual(books.chapter_number('Ixxxiv'), 84)
+        self.assertIsNone(books.chapter_number('Ivxl'))
+
+    def test_a_books_own_way_of_writing_references(self):
+        """REF_STYLES' aliases (a book's own abbreviations, the OCR's misread names), only for that book; whole chapters
+        in Roman numerals where a book asks for them; verses numbered as the Hebrew Bible numbers them."""
+        text = 'Made up, Ez. 20. 40, 41; Eom. 12. 19; Mai. 3. 1.'
+        self.assertEqual(books.written_refs(text, COUNTS), [])
+        self.assertEqual(books.written_refs(text, COUNTS, context=books.RefContext(aliases={'ez': 'Ezek', 'eom': 'Rom', 'mai': 'Mal'})),
+                         [('Ezekiel', 20040, 20041), ('Romans', 12019, 12019), ('Malachi', 3001, 3001)])
+        whole = 'Made up in Ps. xxii., xlv. and cx.; am I. made up?'
+        self.assertEqual(books.written_refs(whole, COUNTS), [])
+        self.assertEqual(books.written_refs(whole, COUNTS, context=books.RefContext(whole=True)),
+                         [('Psalms', 22001, 22999), ('Psalms', 45001, 45999), ('Psalms', 110001, 110999)])
+        # A "ver." after a whole chapter stays in the chapter cited before it.
+        self.assertEqual(books.written_refs('John v. 37 made up, as Is. vi. made up; ver. 36.', COUNTS,
+                                            context=books.RefContext(whole=True)),
+                         [('John', 5037, 5037), ('Isaiah', 6001, 6999), ('John', 5036, 5036)])
+        # A made-up map in the Hebrew Bible's numbering: Joel's chapters iii. and iv. are English 2:28-32 and 3; a
+        # psalm's title is verse 1 (Ps. iii.), or part of it (Ps. lxxiv.).
+        verses = {'Joel': [20, 32, 21], 'Psalms': [6] * 2 + [8] + [10] * 70 + [23] + [10] * 76}
+        mapping = {**{('Joel', 3, v): ('Joel', 2, 27 + v) for v in range(1, 6)}, **{('Joel', 4, v): ('Joel', 3, v) for v in range(1, 22)},
+                   **{('Psalms', 3, v): ('Psalms', 3, v - 1) for v in range(1, 10)}, ('Psalms', 74, 1): ('Psalms', 74, 0)}
+        hebrew = books.HebrewNumbering(mapping, verses)
+        self.assertEqual(books.written_refs('Joel iv. 18; iii. 5; iii. 14; Ps. iii. 2-4; lxxiv. 1; iii. 1.', COUNTS, verses,
+                                            context=books.RefContext(hebrew=hebrew)),
+                         [('Joel', 3018, 3018), ('Joel', 2032, 2032), ('Joel', 3014, 3014),  # iii. 14 only the English has
+                          ('Psalms', 3001, 3003), ('Psalms', 74001, 74001)])
+
+    def test_an_exposition_places_its_verses(self):
+        """A section expounding a passage: a "ver. 5" close after a citation is in its chapter, else in the passage
+        (the chapter a lemma opening a sentence reached, or the one with that verse); "chap. xi. 6" is the book's."""
+        verses = {'Isaiah': [31, 22, 26, 6, 30, 13, 25, 22, 21, 34, 16, 6, 22, 32, 9, 14, 14, 7, 25, 6, 17, 25, 18, 23, 12, 21,
+                             13, 29, 24, 33, 9, 20, 24, 17, 10, 22, 38, 22, 8, 31, 29, 25, 28, 28, 25, 13, 15, 22, 26, 11, 23, 15,
+                             12, 17, 13, 12, 21, 14, 21, 22, 11, 12, 19, 12, 25, 24],
+                  'Luke': [80] * 24, 'Job': [22] * 42, 'Romans': [30] * 16, 'Zechariah': [21] * 14, 'Proverbs': [33] * 31,
+                  'Lamentations': [22, 22, 66, 22, 22], 'John': [51] * 21}
+        context = lambda: books.RefContext(expository=True, passage=('Isaiah', 52, 13, 53, 12))
+        refs = lambda text: books.written_refs(text, COUNTS, verses, context=context())
+        # (A verse before the passage's first, 13, is in its second chapter.)
+        self.assertEqual(refs('Made up, Luke i. 68.--Ver. 9: made-up words. Job viii. 16. The made-up words here, in ver. 3.'),
+                         [('Luke', 1068, 1068), ('Isaiah', 53009, 53009), ('Job', 8016, 8016), ('Isaiah', 53003, 53003)])
+        self.assertEqual(refs('Made up, Rom. vi. 9; ver. 11.'), [('Romans', 6009, 6009), ('Romans', 6011, 6011)])
+        self.assertEqual(refs('Made up, chap. xi. 6-9, and Zechariah, chap. xii. 10; chap. i. and ii.; this chapter I made up.'),
+                         [('Isaiah', 11006, 11009), ('Zechariah', 12010, 12010), ('Isaiah', 1001, 2022)])
+        # A lemma opening a sentence moves the chapter; "comp. chap. liii. 1" doesn't.
+        self.assertEqual(refs('Made up. Chap. lii. 1-6: made up, comp. chap. liii. 1. Vers. 7-10: made up.'),
+                         [('Isaiah', 52001, 52006), ('Isaiah', 53001, 53001), ('Isaiah', 52007, 52010)])
+        # The book named again, "ibid.", and a verse the passage's chapter hasn't: the chapter cited before.
+        self.assertEqual(refs('Prov. xxx. 19. Made up words on the passage in Proverbs. Ver. 18. Made up.'),
+                         [('Proverbs', 30019, 30019), ('Proverbs', 30018, 30018)])
+        self.assertEqual(refs('Lam. iii. 7, a long made-up quotation running on and on past sixty letters; compare also ibid. ver. 9.'),
+                         [('Lamentations', 3007, 3007), ('Lamentations', 3009, 3009)])
+        self.assertEqual(refs('John v. 39. Made up, Ps. xxii. and more. Made up. Ver. 40 made up.'),
+                         [('John', 5039, 5039), ('John', 5040, 5040)])
+        # A book alone (no chapters known): as elsewhere, the chapter cited just before.
+        alone = books.RefContext(expository=True, passage=('Hosea', None, None, None, None))
+        self.assertEqual(books.written_refs('Made up, Job viii. 16. Made up. Made up in ver. 3.', COUNTS, verses, context=alone),
+                         [('Job', 8016, 8016), ('Job', 8003, 8003)])
+
+    def test_a_sections_passage_from_its_titles(self):
+        """The passage a section of an exposition expounds, from its titles (REF_STYLES' `passages` where a title
+        doesn't say), whether it's the section's own, and the paragraphs that move its chapter."""
+        self.assertEqual(books.title_passage('The Made-up Blessing (Gen. ix. 18-27.)', COUNTS), ('Genesis', (9, 18, 9, 27)))
+        self.assertEqual(books.title_passage('Chapters LII. 13-LIII. 12', COUNTS), (None, (52, 13, 53, 12)))
+        self.assertEqual(books.title_passage('Chap. I.-II. 3 (II. 1)', COUNTS), (None, (1, 1, 2, 3)))
+        self.assertEqual(books.title_passage('Chap. VI. VII', COUNTS), (None, (6, 1, 7, 999)))
+        self.assertEqual(books.title_passage('Chapters XIII. l.-XIV. 27', COUNTS), (None, (13, 1, 14, 27)))
+        self.assertEqual(books.title_passage('The Section, Chap. III, 14-l7', COUNTS), (None, (3, 14, 3, 17)))
+        self.assertEqual(books.title_passage('The Promise in 2 Samuel, Chap. VII', COUNTS), ('2 Samuel', (7, 1, 7, 999)))
+        self.assertEqual(books.title_passage('General Preliminary Remarks', COUNTS), (None, None))
+        style = {'expository': True, 'passages': {'The Made-up History': ('Mic. v. 1', False), 'The Made-up Angel': ''},
+                 'cues': {'Chap. III.-V': [(r'The made-up turn', 4)]}}
+        passage = lambda *titles: books.section_passage(list(titles), COUNTS, style)
+        self.assertEqual(passage('The Prophet Micah', 'General Preliminary Remarks'), (('Micah', None, None, None, None), (), False))
+        self.assertEqual(passage('The Prophet Micah', 'Chap. III.-V'), (('Micah', 3, 1, 5, 999), [(r'The made-up turn', 4)], True))
+        self.assertEqual(passage('The Prophet Micah', 'The Made-up History', 'Among the Made-up'), (('Micah', 5, 1, 5, 1), (), False))
+        self.assertEqual(passage('The Prophet Joel', 'The Made-up Angel'), (None, (), False))
+        # In a section: a cue and a paragraph opening with its chapter move it, and a note is read in its paragraph's chapter;
+        # the section lists its own passage.
+        context, own = books.section_context(style, ['The Prophet Micah', 'Chap. III.-V'], COUNTS, None)
+        markup = ('<p>Ver. 2. Made up.</p><p>The made-up turn comes. Ver. 3.<note>Made up, ver. 5.</note></p>'
+                  '<p>Chap. v. 1. Made up, ver. 2.</p>')
+        blocks, refs = books.blocks_of(markup, COUNTS, written=True, notes=True, context=context)
+        self.assertEqual(sorted(refs), [('Micah', 3002, 3002, 0, 0), ('Micah', 4003, 4003, 1, 0), ('Micah', 4005, 4005, 1, 1),
+                                        ('Micah', 5001, 5001, 3, 0), ('Micah', 5002, 5002, 3, 0)])
+        self.assertTrue(own)
+        self.assertEqual(context.own(None), ('Micah', 3001, 5999))
+
     def test_ebooks_and_web_pages(self):
         """STEM's EPUBs, CCEL's Gurnall and Foxe pages and STEM's Miller pages (server/htmlbooks.py), all made up."""
         from server import htmlbooks
@@ -372,7 +491,10 @@ class NotedBooksTests(unittest.TestCase):
         for raw, title in [('CHAPTER IV NEW STEPS AND STAGES', 'Chapter IV. New Steps and Stages'),
                            ('APPENDIX A MADE-UP TEXTS', 'Appendix A. Made-Up Texts'), ('1 THE LAW OF MADE-UP THINGS', '1. The Law of Made-Up Things'),
                            ('ON PROVIDENCE (Fragment I)', 'On Providence (Fragment I)'), ('Chapter 1 . — Made up : is it?', 'Chapter 1. Made up: is it?'),
-                           ('The Seven Made-up Tablets.--Translation.', 'The Seven Made-up Tablets.—Translation'), ('A Made-up Heading', 'A Made-up Heading')]:
+                           ('The Seven Made-up Tablets.--Translation.', 'The Seven Made-up Tablets.—Translation'), ('A Made-up Heading', 'A Made-up Heading'),
+                           # Numerals in a range stay capitals, "and" between two is lower case, a book's number takes no stop.
+                           ('CHAP. III.-V.', 'Chap. III.-V'), ('CHAP. I. AND II.', 'Chap. I. and II'), ('2 SAMUEL XXIII. 1-7.', '2 Samuel XXIII. 1-7'),
+                           ('CHAPTERS LII. 13-LIII. 12.', 'Chapters LII. 13-LIII. 12'), ('SERMON LI. AND I WILL WALK', 'Sermon LI. And I Will Walk')]:
             self.assertEqual(htmlbooks.nice_title(raw), title)
         self.assertEqual(htmlbooks.join_titles('I', 'Self-Made'), 'I. Self-Made')
         self.assertEqual(htmlbooks.join_titles('Chapter II', 'From Made Up'), 'Chapter II. From Made Up')
@@ -525,11 +647,11 @@ class NotedBooksTests(unittest.TestCase):
         ids = [b[0] for b in books.BOOKS]
         self.assertEqual(len(ids), len(set(ids)))
         new = [b for b in books.BOOKS if b[0] in books.NOTED and b[0] not in books.LOCAL_IDS]  # local-books.json's vary
-        self.assertEqual(len(new), 189)
+        self.assertEqual(len(new), 193)
         self.assertTrue(all(b[5] in books.GROUPS for b in books.BOOKS))
         self.assertEqual({b[0] for b in books.BOOKS if b[5] == books.BACKGROUND},
                          {'philo', 'code-of-hammurabi', 'babylonian-legends-of-the-creation', 'old-babylonian-gilgamesh',
-                          'hurlbut-bible-atlas', 'bullinger-figures-of-speech'})
+                          'hurlbut-bible-atlas', 'bullinger-figures-of-speech', 'girdlestone-synonyms'})
         lewis = next(b for b in books.BOOKS if b[0] == 'mere-christianity')
         self.assertIn('Public domain in Canada (Lewis died in 1963)', lewis[6])
         self.assertTrue(all('William Gross' in b[6] for b in books.BOOKS if str(b[1]).startswith('OnTheWing/')))
@@ -1173,6 +1295,10 @@ class LivesBooksTests(unittest.TestCase):
                                                 'omit': [(r'^contents$', r'^the book$')],
                                                 'subs': [(r'<h4>\s*<img\b[^>]*\balt="([^"]+)"[^>]*>\s*</h4>', r'<h2>\1</h2>')]})
         self.assertEqual([t for _, t, _ in nodes], ['Preface', 'Chapter I. The Made-up Start', 'Chapter II. The Made-up End'])
+        # A division of the contents that begins inside a paragraph (Hengstenberg's) gets its heading before that paragraph.
+        pattern, put = books.hengstenberg_division('div1_9', 1, 'MADE-UP PSALMS.')
+        self.assertEqual(re.sub(pattern, put, '<p class="x">Made up <a id="div1_9">x</a> words.</p>'),
+                         '<h1> <a href="#div1Ref_9">MADE-UP PSALMS.</a></h1><p class="x">Made up <a id="div1_9">x</a> words.</p>')
 
     def test_a_gutenberg_book_in_volumes(self):
         folder = self.root / 'open'

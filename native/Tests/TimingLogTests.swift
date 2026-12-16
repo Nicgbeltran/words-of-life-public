@@ -11,6 +11,7 @@ final class TimingLogTests: XCTestCase {
 
     override func tearDown() async throws {
         TimingLog.stopForTest()
+        TimingLog.clockForTest = nil
         try? FileManager.default.removeItem(at: folder)
     }
 
@@ -191,18 +192,47 @@ final class TimingLogTests: XCTestCase {
         XCTAssertEqual(stalls.first?["act"] as? String, "app.mentions", "\(stalls)")
     }
 
+    /// The real run loop and its real observers, on a clock moved by hand: on a busy Mac a 5 ms pass really did take
+    /// longer than `felt`, and this failed for it. The stall on the real clock is the first test of this part.
     func testAShortPassAndIdleLogNothing() throws {
+        TimingLog.clockForTest = 1_000
         let writer = writer()
         TimingLog.start(writer: writer)
+        // Stands for the sleep between passes: five seconds each time the run loop goes to wait. Last in line and
+        // added after the log's own observer, so the log has closed the pass when the clock moves.
+        var slept = 0
+        let sleeps = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, CFIndex.max) { _, _ in
+            MainActor.assumeIsolated {
+                slept += 1
+                TimingLog.clockForTest? += 5
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), sleeps, .commonModes)
+        defer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), sleeps, .commonModes) }
+        func stalls() throws -> [[String: Any]] {
+            TimingLog.quitting()
+            return ((try? lines(writer)) ?? []).filter { $0["e"] as? String == "stall" }
+        }
         turn(0.2)
-        TimingLog.quitting()
-        let before = (try? lines(writer))?.count ?? 0
-        TimingLog.action("verse.select")
-        DispatchQueue.main.async { Thread.sleep(forTimeInterval: 0.005) }
+        DispatchQueue.main.async {
+            TimingLog.action("verse.select")
+            TimingLog.clockForTest? += 0.005
+        }
         turn(0.4)
-        TimingLog.quitting()
-        let after = ((try? lines(writer)) ?? []).dropFirst(before)
-        XCTAssertTrue(after.filter { $0["act"] as? String == "verse.select" }.isEmpty, "\(after)")
+        XCTAssertEqual(TimingLog.clockForTest ?? 0, 1_000.005 + 5 * Double(slept), accuracy: 0.0001, "the short pass ran")
+        XCTAssertGreaterThan(slept, 0, "the run loop went to wait")
+        let quiet = try stalls()
+        XCTAssertTrue(quiet.isEmpty, "a 5 ms pass and seconds of waiting: \(quiet)")
+        // The same log on the same clock does log a pass that is felt, as long as it was.
+        DispatchQueue.main.async {
+            TimingLog.action("verse.select")
+            TimingLog.clockForTest? += 0.06
+        }
+        turn(0.4)
+        let felt = try stalls()
+        XCTAssertEqual(felt.count, 1, "\(felt)")
+        XCTAssertEqual(felt.first?["act"] as? String, "verse.select")
+        XCTAssertEqual(try XCTUnwrap(felt.first?["d"] as? Double), 0.06, accuracy: 0.002)
     }
 
     // MARK: The file

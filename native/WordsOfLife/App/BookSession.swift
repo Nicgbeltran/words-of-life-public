@@ -442,14 +442,15 @@ extension AppModel {
         var frontTabs = Set(savedTiles?.fronts ?? [])
         if frontTabs.isEmpty, !showing.isEmpty { frontTabs.insert(showing) }
 
-        // Batch-fetch every saved ReadingPlace once instead of an N+1 SwiftData query per tab.
-        var placesByUID: [String: ReadingPlace] = [:]
-        for place in actions.fetch(ReadingPlace.self) {
-            if let existing = placesByUID[place.uid], existing.updatedAt >= place.updatedAt { continue }
-            placesByUID[place.uid] = place
-        }
-
         let resources = UserDefaults.standard.stringArray(forKey: tabsKey) ?? []
+        // Batch-fetch saved ReadingPlaces only when there are book/sermon tabs to restore.
+        var placesByUID: [String: ReadingPlace] = [:]
+        if !resources.isEmpty {
+            for place in actions.fetch(ReadingPlace.self) {
+                if let existing = placesByUID[place.uid], existing.updatedAt >= place.updatedAt { continue }
+                placesByUID[place.uid] = place
+            }
+        }
         for resource in resources {
             // A sermon's own tab (lane sermon-items): its one page, where its source has it.
             if let page = SermonItems.page(resource) {
@@ -480,10 +481,13 @@ extension AppModel {
             .flatMap { try? JSONDecoder().decode(Tiles.self, from: $0) }
             .map { ($0, UserDefaults.standard.bool(forKey: tabsKey + ".beforeTurnUpright")) }
         // Bible tabs whose Bible this device has (the page's Bible is the front one's, in readerOptions).
-        let has = Set(openLibrary.readingChoices().map(\.id)).union([Self.studyBible])
+        let savedBibles = UserDefaults.standard.stringArray(forKey: tabsKey + ".bibles") ?? []
         var bibles: [String] = []
-        for b in UserDefaults.standard.stringArray(forKey: tabsKey + ".bibles") ?? [] where has.contains(b) && !bibles.contains(b) {
-            bibles.append(b)
+        if !savedBibles.isEmpty {
+            let has = Set(openLibrary.readingChoices().map(\.id)).union([Self.studyBible])
+            for b in savedBibles where has.contains(b) && !bibles.contains(b) {
+                bibles.append(b)
+            }
         }
         bibleTabs = bibles
         // readerOptions was saved with the first tab's Bible; the tab in front brings its own back.
@@ -546,12 +550,14 @@ extension AppModel {
     /// way off the list, which deleted it).
     func readingPlaces() -> [ReadingPlace] {
         _ = revision
-        // Not kept per change: a reading place is written without `changed()` (`keepPlace`), and the
-        // rows are few (lane speed-audit tried a memo; the two-books layout then missed a new place).
+        let stamp = self.stamp(of: ["ReadingPlace"]), clean = !actions.context.hasChanges
+        if clean, let memo = readingPlacesMemo, memo.stamp == stamp { return memo.places }
         let all = actions.fetch(ReadingPlace.self).filter { Reading.BookID(resource: $0.uid) != nil }
         let finished = Set(Dictionary(grouping: all, by: \.uid).filter { StudyActions.isFinished($0.value) }.keys)
         var seen = Set<String>()
-        return all.sorted { $0.updatedAt > $1.updatedAt }.filter { !finished.contains($0.uid) && seen.insert(workID($0.uid)).inserted }
+        let built = all.sorted { $0.updatedAt > $1.updatedAt }.filter { !finished.contains($0.uid) && seen.insert(workID($0.uid)).inserted }
+        if clean { readingPlacesMemo = (stamp, built) }
+        return built
     }
 
     /// The copies of a book that are one book (Catalog.aliasMap), by resource.

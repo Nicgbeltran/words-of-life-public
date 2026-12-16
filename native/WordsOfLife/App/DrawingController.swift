@@ -25,6 +25,12 @@ protocol DrawingSurface: AnyObject {
     /// Puts a passage's verses at the end of the page (DrawingTexts.verseBoxes, from under everything
     /// on it), in `style`, and chooses them all, so a drag moves them together: Add to note's verses.
     func addPassage(_ passage: PagePassage, style: TextStyle)
+    /// Puts a FASTER stage's behaviour on a journal day's page under that stage (`FasterScale.added`; the
+    /// stage by its place among `JournalDays.fasterStages`), as one step to undo. Not chosen: its list
+    /// stays open for the next one. False, and nothing added, when the stage isn't on the page, the page
+    /// holds as many texts as a page can, or the stage's room has no clear place left.
+    @discardableResult
+    func addBehaviour(_ words: String, stage: Int) -> Bool
     /// Puts photos on the page (PagePhotos.swift), each in its own box where the view shows (the
     /// Mac: under everything on the page), fanned out, and chooses them all so a drag moves them.
     func addPhotos(_ photos: [PagePhotos.Placed])
@@ -89,6 +95,8 @@ extension DrawingSurface {
 final class DrawingController {
     var leafReplacements: [String: [String]] = [:]
     @ObservationIgnored var leafBaseline: [WritingElement] = []
+    /// The request as the leaf's last save left it, for the box in the moment after it parks or closes (`DrawingSheet.request`).
+    @ObservationIgnored var savedRequest: AppModel.DrawingRequest?
     @ObservationIgnored let leafHistory = LeafWritingHistory()
     @ObservationIgnored var usesLeafHistory = false
     /// PencilKit's immutable path creation identities, captured without converting ink in its delegate.
@@ -210,6 +218,43 @@ final class DrawingController {
     /// a touch on the canvas outside this part isn't the canvas's (it was the bars' Done, the toolbar's Set Up
     /// Zones: the massive board's UI test). Nil off the board.
     @ObservationIgnored var boardCanvasClip: CGRect?
+    /// On the study board, writing in a zone: a finger's drag on the zone's canvas (where fingers don't write, or
+    /// two fingers where they do) pans the board, as a finger scrolls a sermon's page (lane board-fill-pan). The
+    /// drag so far in screen points, and true when it lifts. Nil off the board and in Book notes, whose canvas
+    /// scrolls by itself.
+    @ObservationIgnored var boardPanBy: ((CGSize, Bool) -> Void)?
+    /// On the study board, writing in Book notes: a finger's tap on the canvas that meant nothing else there, at a
+    /// page point (the board's own units), sets the landing point (lane board-add-verses). Nil anywhere else.
+    @ObservationIgnored var boardTapped: ((CGPoint) -> Void)?
+    /// On the study board, writing in Book notes with fingers that scroll (lane board-finger-cards, decision 265): the
+    /// card or grip under a point in the canvas's host (the board's view points), and a finger's drag of it so far in
+    /// screen points, written once when it ends. Book notes only: nil in a zone (its paper hides the cards; a card in
+    /// another zone is the catchers') and off the board.
+    @ObservationIgnored var boardCardAt: ((CGPoint) -> BoardCardTouch.Hit?)?
+    @ObservationIgnored var boardCardDragged: ((BoardCardTouch.Hit, CGSize, BoardCardTouch.Phase) -> Void)?
+    /// Puts back a card a finger holds through another zone's catcher (the board's); and through the canvas (the
+    /// canvas's own recognizer). Both from `cancelHeldCard`.
+    @ObservationIgnored var boardCardCancel: (() -> Void)?
+    @ObservationIgnored var cardGestureCancel: (() -> Void)?
+    /// The Pencil lifted from the canvas (or the system took it), a turn later: a finger's stroke on a zone set aside while
+    /// it wrote is kept now (`AppModel.keepBoardStrokesAside`).
+    @ObservationIgnored var boardPencilLifted: (() -> Void)?
+    /// The Pencil clock: when Apple Pencil last touched down, moved or lifted on the board (any tool, on the canvas or
+    /// a catcher), in the touches' own time (system uptime), and whether it hovers now. No finger takes a card within
+    /// `BoardCardTouch.pencilQuiet` of it, or while it hovers anywhere over the board (`BoardPencilHover`).
+    @ObservationIgnored var lastPencilAt: TimeInterval?
+    /// The last finger's contact size seen by a card route, for the board's UI tests (WOL_BOARD_SUMMARY).
+    @ObservationIgnored var lastFingerRadius: CGFloat = 0
+    #if DEBUG
+    /// What the card recognizer saw last (the board's summary): its touch-down, the rule, its begin.
+    @MainActor static var cardTrace = ""
+    #endif
+
+    /// The Pencil touched down: a card a finger holds goes back, on both routes, unwritten.
+    func cancelHeldCard() {
+        cardGestureCancel?()
+        boardCardCancel?()
+    }
     /// Asks for a taller page when writing reaches its foot (DrawingFormat.room).
     @ObservationIgnored var grow: ((Int) -> Void)?
     /// What Insert does (used by the debug scene to press it).

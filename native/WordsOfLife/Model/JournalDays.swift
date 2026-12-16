@@ -50,11 +50,28 @@ enum JournalDays {
 
     private static func words(_ day: String, _ format: String) -> String? {
         guard let date = Day.date(day) else { return nil }
+        return formatter(format).string(from: date)
+    }
+
+    /// One formatter for each format and time zone, made once (lane journal-speed: making one for every heading
+    /// was 21 ms of the Journal page's 1,825 on five years). By time zone: a day's date is its local midnight
+    /// (`Day.date`), so a formatter kept from another zone would name the day before. Formatting with a made
+    /// formatter is safe on any thread; the lock keeps the dictionary.
+    private static func formatter(_ format: String) -> DateFormatter {
+        // The calendar's zone, as `Day.date` uses it (`TimeZone.current` doesn't follow the default zone when it's set).
+        let zone = Calendar.current.timeZone, key = format + "|" + zone.identifier
+        formattersLock.lock()
+        defer { formattersLock.unlock() }
+        if let made = formatters[key] { return made }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_GB")
+        f.timeZone = zone
         f.dateFormat = format
-        return f.string(from: date)
+        formatters[key] = f
+        return f
     }
+    private static let formattersLock = NSLock()
+    nonisolated(unsafe) private static var formatters: [String: DateFormatter] = [:]
 
     /// "Journal, 2 December 2026": the record's name in lists, Trash, search and the archive's readers.
     static func title(_ day: String?) -> String {
@@ -124,7 +141,8 @@ enum JournalDays {
     /// whiteboard has it. The seven stages in its order, each a line to mark and write beside, then Today's
     /// Summary's three lines. His template's wording, kept. The template's lists of behaviours to pick from
     /// are not printed (a published work's, and a page of pickers is not a whiteboard): a dropdown beside each
-    /// stage opens them to read, from a file outside the code (`FasterScale`, `FasterStageLayer`).
+    /// stage opens them to read, and to tap onto the page under the stage, from a file outside the code
+    /// (`FasterScale`, `FasterStageLayer`).
     static let fasterTitle = "FASTER Scale"
     static let fasterStages = ["Restoration", "Forgetting Priorities (F)", "Anxiety (A)", "Speeding Up (S)", "Ticked Off (T)",
                                "Exhausted (E)", "Relapsed / Moral Failure (R)"]
@@ -260,8 +278,24 @@ extension StudyActions {
     /// with something on them, which the first save marks by setting `startedAt`; a day he only opened
     /// has a record and nothing else.
     func journalDays(inTrash: Bool = false, written: Bool = true) -> [SermonSession] {
+        Self.journalDays(journalRecords(), inTrash: inTrash, written: written)
+    }
+
+    /// The Journal page's two lists from one read of the journal's records (lane journal-speed: the page read
+    /// them twice each time it came forward, 19 ms a read on five years): the days written, as
+    /// `journalDays()`, and the days in the Trash, written or not, as `journalDays(inTrash: true, written: false)`.
+    func journalDayLists() -> (written: [SermonSession], trash: [SermonSession]) {
+        let rows = journalRecords()
+        return (Self.journalDays(rows, inTrash: false, written: true), Self.journalDays(rows, inTrash: true, written: false))
+    }
+
+    private func journalRecords() -> [SermonSession] {
+        ReaderWork.count("journalRecordReads")
         let prefix = JournalDays.prefix
-        let rows = fetch(SermonSession.self, #Predicate<SermonSession> { $0.uid.starts(with: prefix) })
+        return fetch(SermonSession.self, #Predicate<SermonSession> { $0.uid.starts(with: prefix) })
+    }
+
+    private static func journalDays(_ rows: [SermonSession], inTrash: Bool, written: Bool) -> [SermonSession] {
         // Written on any copy: a device that only opened the day after another wrote on it makes the newer
         // row, with no start, and the day must still be listed.
         let begun = Set(rows.filter { $0.startedAt != nil }.map(\.uid))

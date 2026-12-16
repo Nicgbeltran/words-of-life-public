@@ -23,7 +23,10 @@ import Observation
     func load(_ actions: StudyActions) {
         do {
             heads = try actions.clippingCommentHeads(uid)
-            if !unsaved, let retained = try retainedDraft(identities: Clippings.resolve(actions.context).equivalentCardIDs(uid)) {
+            let draftFolder = recovery.deletingLastPathComponent()
+            let hasDraftFiles = FileManager.default.fileExists(atPath: draftFolder.path)
+                && ((try? FileManager.default.contentsOfDirectory(atPath: draftFolder.path).isEmpty) == false)
+            if !unsaved, hasDraftFiles, let retained = try retainedDraft(identities: Clippings.resolve(actions.context).equivalentCardIDs(uid)) {
                 let draft = try JSONDecoder().decode(Draft.self, from: retained.data)
                 recovered = (retained.url, retained.data, draft.text)
                 text = draft.text; base = draft.base; unsaved = true; durable = true

@@ -19,11 +19,7 @@ final class NoteEditorUITests: XCTestCase {
         app.launchEnvironment["WOL_DEMO_PLACE"] = "Romans 8"
         app.launchArguments += ["-fontSize", "20", "-noteEditorMarkup", "NO"]
         XCUIDevice.shared.orientation = .landscapeLeft
-        // A new simulator's first key brings SpringBoard's "… Keyboard Detected" notice, which
-        // goes by itself; XCUITest's own handler then fails looking for its Cancel button.
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in
-            alert.label.contains("Keyboard Detected")
-        }
+        letKeyboardPromptPass()
     }
 
     override func tearDown() {

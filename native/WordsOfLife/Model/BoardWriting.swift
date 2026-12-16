@@ -66,6 +66,7 @@ extension AppModel {
     @discardableResult
     func writeOnBoard(_ board: StudyBoard, zone: String?, firstStroke: DrawingData.Stroke? = nil) -> Bool {
         guard historyReturnToNow() else { return false }
+        keepBoardStrokesAside()
         if let request = drawing, request.boardUID != board.uid { return false }
         if let request = drawing, request.leafUID == (zone ?? StudyBoards.openAreaUID(board.uid)), firstStroke == nil { return true }
         guard let leaf = boardWritingLeaf(board, zone: zone) else {
@@ -74,15 +75,39 @@ extension AppModel {
         }
         // The first stroke goes on its own zone's page first: it doesn't wait on this page's save (data-safety S2).
         // A page that can't take it (a full zone) has it put on the box's canvas there as unsaved ink.
-        if let firstStroke, !keepFirstBoardStroke(firstStroke, on: leaf) { boardStrokeWaiting = (leaf.uid, firstStroke) }
+        if let firstStroke, !keepFirstBoardStroke(firstStroke, on: leaf) { boardStrokesWaiting.append((leaf.uid, firstStroke)) }
         if drawing != nil {
             guard saveAndCloseOpenBox(said: nil) else {
-                if boardStrokeWaiting != nil { problem = (problem ?? "This page couldn't be saved") + ". Your stroke in the other zone waits until its box opens." }
+                if !boardStrokesWaiting.isEmpty { problem = (problem ?? "This page couldn't be saved") + ". Your stroke in the other zone waits until its box opens." }
                 return false
             }
         }
         openLeaf(leaf)
         return drawing?.leafUID == leaf.uid
+    }
+
+    /// Keeps every finger's stroke set aside while the Pencil wrote (`ZoneTouchRouter.Step.setInkAside`), each on its own
+    /// zone's page, without moving the writing. Called when the Pencil lifts, before the writing moves or its box closes,
+    /// and when the board or the app is left; never while the Pencil is down (a save could hold up its stroke). A page
+    /// that can't take one (a full zone) has it waiting for that zone's box, as a first stroke does.
+    func keepBoardStrokesAside() {
+        guard !boardStrokesAside.isEmpty, historyIsNow else { return }
+        let held = boardStrokesAside
+        boardStrokesAside = []
+        for s in held {
+            guard let board = actions.studyBoard(s.board), let leaf = boardWritingLeaf(board, zone: s.zone) else {
+                problem = "That zone isn't on the board anymore, so the stroke a finger drew there couldn't be kept"
+                continue
+            }
+            if let request = drawing, request.leafUID == leaf.uid {
+                // Its box is open: on its canvas, whose next save is the whole page's.
+                if let box = ownController(request), box.loaded, let surface = box.surface { surface.addStrokes([s.stroke]) }
+                else { boardStrokesWaiting.append((leaf.uid, s.stroke)) }
+            } else if !keepFirstBoardStroke(s.stroke, on: leaf) {
+                boardStrokesWaiting.append((leaf.uid, s.stroke))
+                problem = (problem ?? "That zone's page couldn't be saved") + ". The stroke a finger drew there waits until its box opens."
+            }
+        }
     }
 
     /// Keeps a stroke on a board leaf's first page (made, at the zone's size, when it has none) as one new
@@ -123,6 +148,7 @@ extension AppModel {
     /// a mode turned on, the board left, Pen turned off). Saves first.
     @discardableResult
     func leaveBoardWriting(_ board: StudyBoard) -> Bool {
+        keepBoardStrokesAside()
         guard let request = drawing, request.boardUID == board.uid else { return true }
         return saveAndCloseOpenBox(said: nil)
     }
@@ -132,6 +158,7 @@ extension AppModel {
     /// open, with the reason said. False then.
     @discardableResult
     func saveAndCloseOpenBox(said: String? = "Saved") -> Bool {
+        keepBoardStrokesAside()
         guard let request = drawing else { return true }
         if let uid = request.sermonUID {
             parkSermonBox(uid)
@@ -195,9 +222,27 @@ extension AppModel {
     }
 }
 
+/// A finger's stroke the Pencil took over from (lane board-finger-cards, `ZoneTouchRouter.Step.setInkAside`), held while
+/// the Pencil writes: its board, its zone's leaf (nil for Book notes), where that page stands on the board (to draw it
+/// meanwhile) and the ink, in the page's own units.
+struct BoardStrokeAside: Equatable {
+    var board: String
+    var zone: String?
+    var origin: CGPoint
+    var size: CGSize
+    var stroke: DrawingData.Stroke
+}
+
 /// What the board reads and draws: only what is near its view (lane study-board-zones; the massive board's
 /// 107,068 strokes took 1.4–1.6 s to read whole). Shared by the board page and its speed tests.
 extension StudyBoards {
+    /// Whether a first stroke is ink and not a tap or a resting palm: two points, and 4 screen points across.
+    static func isInk(_ stroke: DrawingData.Stroke, zoom: CGFloat) -> Bool {
+        let xs = stroke.points.map { $0[0] }, ys = stroke.points.map { $0[1] }
+        let reach = max((xs.max() ?? 0) - (xs.min() ?? 0), (ys.max() ?? 0) - (ys.min() ?? 0)) * Double(zoom)
+        return stroke.points.count >= 2 && reach >= 4
+    }
+
     /// How a board's page is named where a note's place would be (the box's head, Notes' "Writing on …"): a zone
     /// by its name, one with none by its book and first chapter ("Matthew 8"), Book notes by its name; never
     /// the leaf anchor's "Matthew 8:0". Nil off a board.

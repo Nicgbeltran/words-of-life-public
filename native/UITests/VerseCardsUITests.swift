@@ -14,6 +14,7 @@ final class VerseCardsUITests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 

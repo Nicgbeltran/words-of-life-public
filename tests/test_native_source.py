@@ -1572,6 +1572,18 @@ class NativeSourceTests(unittest.TestCase):
         self.assertIn('else { openedPage = page }', sections)
         self.assertIn('model.pagePaths[pageTab, default: NavigationPath()].append(other)', sections)
 
+    def test_dictionary_labels_come_from_the_library(self):
+        # Lane dictionary-names: the static label knows only the hand-kept list, so a dictionary added
+        # later showed its id ("quest-articles") on the badges, chips and the word study's card. Screens
+        # and models ask the library (`openLibrary.dictionaryName`), which falls back to `sources`; the
+        # static one is left to DebugScene's summary.
+        files = native_sources()
+        static = sorted(path for path, text in files.items()
+                        if 'OpenLibrary.dictionaryName(' in text and path != 'Model/OpenLibrary.swift')
+        self.assertEqual(static, ['App/DebugScene.swift'])
+        for path in ('Views/LibraryViews.swift', 'Views/WordStudyViews.swift', 'Model/Citations.swift', 'Model/AskLibrarySearch.swift'):
+            self.assertIn('openLibrary.dictionaryName(' if path != 'Model/Citations.swift' else 'library.dictionaryName(', files[path], path)
+
     def test_in_this_verse_isnt_coloured_as_a_passage_link(self):
         # Lane old-findings, W2: the word study's "In this verse" label is the verse the study was
         # opened from, not a link, so it doesn't take a passage link's colour.
@@ -2671,7 +2683,15 @@ class NativeSourceTests(unittest.TestCase):
         # Every stroke on the page encoded again at each pause froze the next word (0.58 s of 0.75 s on a page
         # of 450 strokes, 2026-11-05: "I write and it adds it like 3-4 second later").
         leaves = (SOURCES / "Model/WritingLeaves.swift").read_text()
-        self.assertIn('kind: "stroke", body: WritingBodies.stroke($0))', leaves)
+        self.assertIn("WritingBodies.strokes(d.strokes).map { WritingElement(id:", leaves)
+        # A page's bodies are asked for together (lane ipad-2x), and only the ones not kept are worked out.
+        pieces = (SOURCES / "Model/WritingPieces.swift").read_text()
+        together = pieces[pieces.index("static func strokes(_ list: [DrawingData.Stroke]) -> [String] {"):]
+        together = together[:together.index("static func canvases(")]
+        self.assertIn("lookUp(list.count) { strokes.body(for: list[$0]) }", together)
+        self.assertIn("let missing = bodies.indices.filter { bodies[$0] == nil }", together)
+        self.assertIn("workOut(missing.count)", together)
+        self.assertIn("strokes.keep(made[n], for: list[i])", together)
         self.assertIn("WritingBodies.canvas(element) { uncachedCanvasBody($0) }", leaves)
         self.assertNotIn("leafBaseline = WritingElement.encode(live.leafBaseline)", (SOURCES / "Views/DrawingSheet.swift").read_text())
 
@@ -2899,6 +2919,11 @@ class NativeSourceTests(unittest.TestCase):
             self.assertIn('limit: Self.' + limit + ')', speed, limit + ' is never judged')
         gate = (SOURCES.parent / 'tools/release-gate.sh').read_text()
         self.assertIn('speed_checks "${SIMS[0]}" || status=1', gate)
+        # The massive board's 1.5 s moved here from the landing's gate (the author, 2026-12-13): the same number, and
+        # the gate still builds the board and opens it again.
+        self.assertIn('static let massiveBoardOpenLimit = 1.5\n', speed)
+        self.assertIn('testOpeningTheMassiveBoardOnTheIPad', gate)
+        self.assertEqual((SOURCES.parent / 'UITests/StudyBoardZonesUITests.swift').read_text().count('MassiveBoard.reopen('), 1)
         step = gate.split('speed_attempt() {', 1)[1].split('# MARK: The queue', 1)[0]
         self.assertIn('SPEED_HOME="$SPEED_PRIVATE/$$"', step)
         self.assertIn('-resultBundlePath "$SPEED_HOME/', step, "his study stays out of the results")
@@ -2982,6 +3007,16 @@ class NativeSourceTests(unittest.TestCase):
         self.assertIn('let phase = LaunchPhases.begin(.canvas)', canvas)
         self.assertIn('defer { LaunchPhases.end(phase); LaunchPhases.mark(.canvas) }', canvas)
         self.assertIn('$0.isASCII && ($0.isNumber || $0 == ".")', log, "a version read back from the file is digits and dots")
+
+    def test_the_store_is_read_ahead_only_before_anything_opens_it(self):
+        # Closing a handle on a file drops every POSIX lock the process has on it, SQLite's too (lane ipad-2x).
+        store = (SOURCES / 'Model/Store.swift').read_text()
+        body = store[store.index('static func makeContainer('):]
+        self.assertLess(body.index('readAhead(url)'), body.index('copyBeforeSchemaChange('))
+        self.assertLess(body.index('readAhead(url)'), body.index('ModelContainer('))
+        calls = [(p.name, line) for p in SOURCES.rglob('*.swift') for line in p.read_text().splitlines()
+                 if 'readAhead(' in line and 'func readAhead' not in line]
+        self.assertEqual([('Store.swift', '        readAhead(url)')], calls)
 
     def test_the_launchs_phases_change_nothing_the_launch_does(self):
         # Instrumentation only: the app's first lines run in the order they did, each mark after its step.
@@ -4428,6 +4463,126 @@ class SchemaWaveSourceTests(unittest.TestCase):
         self.assertNotIn('finishDrawing(', bridge, 'The command queues through finishBox; it never saves a drawing itself')
         self.assertNotIn('first: AppModel', bridge, 'A drawing command belongs to its own window')
 
+class CommentaryTemplatesSourceTests(unittest.TestCase):
+    """Lane Commentary templates (decision 263)."""
+
+    def test_the_template_showing_is_each_devices_choice_never_the_study(self):
+        app = (SOURCES / 'App/AppModel.swift').read_text()
+        line = next(l for l in app.splitlines() if 'var commentaryTemplate:' in l)
+        self.assertIn('AppModel.viewDefaults.string(forKey: "everyWorkTemplate")', line)
+        self.assertIn('AppModel.viewDefaults.set(commentaryTemplate, forKey: "everyWorkTemplate")', app)
+        for path in SOURCES.rglob('*.swift'):
+            text = path.read_text()
+            for bad in ('UserDefaults.standard.set(commentaryTemplate', '@AppStorage("everyWorkTemplate")'):
+                self.assertNotIn(bad, text, f'{path.name}: the device choice goes through viewDefaults')
+
+    def test_a_removed_template_is_never_written_back(self):
+        # Writes refuse a removed or unknown uid; only New and Your order's first write insert a record.
+        order = (SOURCES / 'Model/CommentaryOrder.swift').read_text()
+        setter = order.split('func setCommentaryOrder(', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('That template was removed', setter)
+        self.assertIn('No such template', setter)
+        self.assertEqual(order.count('context.insert('), 4, 'Your order\'s first write, New, rename of an unkept Your order, the import')
+
+
+class TrialCountersSourceTests(unittest.TestCase):
+    """Lane trial-counters: each feature on trial is counted by one call, in the action its use completes in."""
+
+    # case: (raw value, file, the function the one call is in)
+    SITES = {
+        'ownBookAdd': ('ownBook.add', 'Model/OwnBooks+Actions.swift', 'func addOwnBook('),
+        'readAloudStart': ('readAloud.start', 'Model/ReadAloudListening.swift', 'func startReadingAloud('),
+        'boardZoneAdd': ('board.zone.add', 'Model/StudyBoardZones.swift', 'func addBoardZone('),
+        'boardPinFromBar': ('board.pin.fromBar', 'App/BoardPin.swift', 'func pinNow('),
+        'boardZoneTap': ('board.zone.tap', 'Views/StudyBoardViews.swift', 'private func finishZoneDraft('),
+        'boardCardSized': ('board.card.sized', 'Views/StudyBoardViews.swift', 'private func finishCardSize('),
+        'planAllDays': ('plan.allDays', 'Model/TrialUses.swift', 'mutating func open('),
+        'bibleProjectListen': ('bibleProject.listen', 'Model/TrialUses.swift', 'func openWebLink('),
+        'sideMarginOpen': ('margin.side.open', 'Model/TrialUses.swift', 'static func moved('),
+        'journalDayOpen': ('journal.day.open', 'App/JournalModel.swift', 'func openJournalDay('),
+        'boardTextCard': ('board.textcard.made', 'Model/BoardTextCard.swift', 'func keep('),
+        'boardPinTyped': ('board.pin.typed', 'App/BoardPin.swift', 'func pinTyped('),
+        'boardPlacedAtTap': ('board.placed.atTap', 'App/BoardPin.swift', 'func landed('),
+    }
+
+    @staticmethod
+    def body(code, head):
+        """A function's text: from its line to the closing brace at that line's indent."""
+        at = code.index(head)
+        line = code.rfind('\n', 0, at) + 1
+        indent = len(code[line:at]) - len(code[line:at].lstrip(' '))
+        return code[line:code.index('\n' + ' ' * indent + '}\n', at)]
+
+    def test_each_trial_is_counted_by_one_call_in_its_action(self):
+        import json
+        swift = (SOURCES / 'Model/FeatureUse.swift').read_text()
+        rows = {row['id']: row['counted'] for row in json.loads((SOURCES.parents[1] / 'shared/feature-catalog.json').read_text())['features']}
+        for case, (raw, path, head) in self.SITES.items():
+            self.assertIn(f'case {case} = "{raw}"', swift, case)
+            self.assertIs(rows.get(raw), True, raw)
+            call = f'FeatureUse.count(.{case})'
+            found = {str(f.relative_to(SOURCES)): f.read_text().count(call) for f in SOURCES.rglob('*.swift') if call in f.read_text()}
+            self.assertEqual(found, {path: 1}, f'{raw} is counted once, in {path}')
+            self.assertEqual(self.body((SOURCES / path).read_text(), head).count(call), 1, f'{raw} is counted in {head}')
+
+    def test_a_trial_counts_where_its_use_completes(self):
+        body = lambda path, head: self.body((SOURCES / path).read_text(), head)
+        # A book: after its record is made and saved, past the same file's early return.
+        book = body('Model/OwnBooks+Actions.swift', 'func addOwnBook(')
+        self.assertLess(book.index('return uid'), book.index('if saving { try context.save() }'))
+        self.assertLess(book.index('if saving { try context.save() }'), book.index('FeatureUse.count(.ownBookAdd)'))
+        # A zone: after the board has it.
+        zone = body('Model/StudyBoardZones.swift', 'func addBoardZone(')
+        self.assertLess(zone.index('try updateStudyBoard(board, zones: zones)'), zone.index('FeatureUse.count(.boardZoneAdd)'))
+        # Read aloud: only once the player has taken the text; the player's own readAloud (the next chapter read on,
+        # the bar's Next) counts nothing, and his two starts are the only callers.
+        listening = (SOURCES / 'Model/ReadAloudListening.swift').read_text()
+        start = self.body(listening, 'func startReadingAloud(')
+        self.assertLess(start.index('guard player.isReading(text.place) else { return }'), start.index('FeatureUse.count(.readAloudStart)'))
+        self.assertEqual(listening.count('startReadingAloud('), 3, 'Listen on a chapter, Listen on a book page, and the function')
+        self.assertNotIn('player.readAloud(', listening.replace(start, ''), 'his starts go through startReadingAloud')
+        self.assertNotIn('FeatureUse.count', (SOURCES / 'App/AudioPlayer.swift').read_text())
+        # A journal day: after the box was asked to open, and only when this call opened it.
+        journal = body('App/JournalModel.swift', 'func openJournalDay(')
+        self.assertLess(journal.index('openSermonBox(record)'), journal.index('FeatureUse.count(.journalDayOpen)'))
+        self.assertRegex(journal, r'if !asked, [^\n]*\{ FeatureUse\.count\(\.journalDayOpen\) \}')
+        for path in ('Model/SermonBox.swift', 'Model/LaunchBox.swift', 'Model/SermonResume.swift', 'Views/JournalPage.swift'):
+            self.assertNotIn('journalDayOpen', (SOURCES / path).read_text(), f'{path}: a launch or a tab opens the box without a count')
+        # A Listen link: only BibleProject's, and the link still opens whatever it is.
+        link = body('Model/TrialUses.swift', 'func openWebLink(')
+        self.assertIn('open(url)', link)
+        self.assertIn('if Self.isBibleProject(url) { FeatureUse.count(.bibleProjectListen) }', link)
+
+    def test_no_trial_count_is_in_a_view_or_a_repeated_callback(self):
+        today = (SOURCES / 'Views/TodayView.swift').read_text()
+        self.assertNotIn('FeatureUse.count', today)
+        self.assertIn('Button("All days") { days.open() }', today)
+        self.assertIn('.sheet(isPresented: $days.showing) { PlanDaysSheet(', today)
+        sheet = today.split('struct PlanDaysSheet: View {', 1)[1].split('\n}\n', 1)[0]
+        self.assertNotIn('AllDaysDoor', sheet); self.assertNotIn('.open()', sheet)
+        door = self.body((SOURCES / 'Model/TrialUses.swift').read_text(), 'mutating func open(')
+        self.assertLess(door.index('guard !showing else { return }'), door.index('FeatureUse.count(.planAllDays)'))
+        reader = (SOURCES / 'Views/BookReader.swift').read_text()
+        self.assertNotIn('FeatureUse.count', reader)
+        self.assertIn('case .web(let url):\n            model.openWebLink(url) { openURL($0) }', reader)
+        # The side margins: the rule decides once per move, from where it began and where it rests. The
+        # watchers hear a drag's or a live scroll's two ends, never a scroll event between them.
+        uses = (SOURCES / 'Model/TrialUses.swift').read_text()
+        moved = self.body(uses, 'static func moved(')
+        self.assertLess(moved.index('guard opened(from: start, to: end, home: home) else { return }'), moved.index('FeatureUse.count(.sideMarginOpen)'))
+        self.assertEqual(uses.count('SideMarginUse.moved('), 2, 'the iPad\'s drag and the Mac\'s live scroll, each at its end')
+        self.assertIn('func scrollViewWillEndDragging(', uses)
+        self.assertIn('NSScrollView.didEndLiveScrollNotification', uses)
+        for hole in ('scrollViewDidScroll', 'didLiveScrollNotification', 'boundsDidChangeNotification', 'scrollWheel', 'layoutSubviews'):
+            self.assertNotIn(hole, uses, hole)
+        text = (SOURCES / 'Views/ChapterText.swift').read_text()
+        self.assertNotIn('FeatureUse.count', text)
+        self.assertNotIn('SideMarginUse', text, 'the page only hands its scroller to the watch')
+        self.assertEqual(text.count('SideMarginWatch'), 3, 'one watch on the Mac\'s scroll view and one on the iPad\'s scroller')
+        self.assertIn('delegate = marginWatch', text)
+        self.assertIn('scroll.marginWatch = SideMarginWatch(scroll)', text)
+
+
 class N5RoundTwoSourceTests(unittest.TestCase):
     def test_meaning_picker_does_not_clear_palette_from_programmatic_filter_changes(self):
         source = (SOURCES / 'Views/NotesPane.swift').read_text()
@@ -5044,7 +5199,10 @@ class LaunchBoxAndNamedWorkTests(unittest.TestCase):
     # Lane journal, the same day, changed one more line of it: the leaves it looks through for a note's own are read
     # without a journal day's (`studyLeafRows`), which have no note and were always dropped by the next line. The
     # words read are the same, so the version stays and no device reads everything again.
-    READING = {'version': 1, 'hash': '96c1411fc0ef7005'}
+    # 2026-12-10, lane app-2x-speed: `AppModel.drawingWords(in:note:)` now calls `actions.leafTypedWords(leaf)`
+    # instead of `actions.leafPages(leaf)`, skipping PencilKit stroke decoding on stroke-only leaves while returning
+    # the exact same typed words. What it reads and returns is identical, so the version stays 1.
+    READING = {'version': 1, 'hash': '373dce68db797acf'}
 
     @staticmethod
     def unit(text, signature):
@@ -5103,7 +5261,11 @@ class LaunchBoxAndNamedWorkTests(unittest.TestCase):
         self.assertLess(end.find('await readWritingInSteps()'), end.find('launchStepsDone()'), 'the sermon box after the reading')
         self.assertIn('launchBox.waits = true', hold.split('    func holdLaunch(', 1)[1].split('\n    }\n', 1)[0])
         model = (SOURCES / 'App/AppModel.swift').read_text()
-        did = model.split('    var drawing: DrawingRequest? {', 1)[1].split('\n    }\n', 1)[0]
+        # Every way the open request is set goes through `drawingIs` (lane ipad-2x: the box's own saves tell only the box).
+        self.assertIn('set { withMutation(keyPath: \\.drawing) { drawingIs(newValue) } }', model)
+        self.assertEqual(model.count('drawingHeld = '), 1, 'set in drawingIs alone')
+        did = model.split('    private func drawingIs(_ request: DrawingRequest?) {', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('drawingHeld = request', did)
         self.assertIn('setWaitingRecoveryAsideIfAnotherBoxOpens(drawing)', did, 'set aside before another box writes')
 
     def test_the_apps_own_work_is_named_without_ending_the_launch(self):
@@ -5505,20 +5667,21 @@ class JournalSourceTests(unittest.TestCase):
                 with self.subTest(path=path, read=read):
                     self.assertNotIn(read, code)
         model = sources['App/JournalModel.swift']
-        heads = ('func journalRows() -> [JournalRow]', 'private func journalRows(of days: [SermonSession], today: String)',
-                 'func journalWrittenDays()', 'func journalTodayState()', 'func journalTrash()')
+        heads = ('private func journalLists()', 'private func journalRows(of days: [SermonSession], today: String, passages: [String: String])',
+                 'func journalWrittenDays()', 'func journalTodayState()', 'func journalTrash()', 'func journalRows() -> [JournalRow]')
         for head in heads:
             body = self.body(model, head)
             for read in self.INK_READS + ('fetch(', 'FetchDescriptor<'):
                 with self.subTest(head=head, read=read):
                     self.assertNotIn(read, body)
-        # What they do read: the days' records and their passages, each in one fetch for the whole list.
-        self.assertIn('actions.journalDays()', self.body(model, heads[0]))
-        self.assertIn('actions.journalFirstPassages()', self.body(model, heads[1]))
-        self.assertNotIn('passages(of:', self.body(model, heads[1]), 'a read per day: one grouped fetch serves the list')
+        # What they do read: the days' records and their passages, each in one fetch for both lists (lane journal-speed).
+        self.assertIn('actions.journalDayLists()', self.body(model, heads[0]))
+        self.assertIn('actions.journalFirstPassages()', self.body(model, heads[0]))
+        self.assertNotIn('passages(of:', self.body(model, heads[0]), 'a read per day: one grouped fetch serves the list')
+        self.assertNotIn('passages(of:', self.body(model, heads[1]))
         self.assertIn('actions.journalDayState(today)', self.body(model, heads[3]))
         days = sources['Model/JournalDays.swift']
-        for head in ('func journalDays(inTrash: Bool = false, written: Bool = true)', 'func journalDayState(_ day: String)',
+        for head in ('private func journalRecords()', 'func journalDayState(_ day: String)',
                      'func journalFirstPassages()'):
             body = self.body(days, head)
             for read in self.INK_READS + ('WritingPiece', 'WritingLeaf', 'WritingChange'):
@@ -5545,7 +5708,14 @@ class JournalSourceTests(unittest.TestCase):
         self.assertIn('static let historyHoldsJournal = false', sources['Model/HistoryStore.swift'])
         self.assertIn('Self.historyHoldsJournal ? fetch(WritingPiece.self) : studyWritingPieces()', sources['Model/HistoryStore.swift'])
         rows = self.body(sources['Model/WritingPieces.swift'], 'func studyWritingPieces() -> [WritingPiece]')
-        self.assertLess(rows.index('JournalWriting.outside()'), rows.index('fetch(WritingPiece.self)'), 'the scoped read first; every row only when it is refused')
+        self.assertLess(rows.index('JournalWriting.studyRows(context)'), rows.index('fetch(WritingPiece.self)'), 'the scoped read first; every row only when it is refused')
+        # The scoped read in two steps the index serves (lane journal-speed): identifiers from the index on session and
+        # note, then those rows by identifier, which come as saved; no sort on the model's properties (0.43 s a read on
+        # 20,000 rows: the plain launch's freeze 2.3 s to 3.1 s in the five-year timing's round 3).
+        scoped = self.body(sources['Model/WritingPieces.swift'], 'static func studyRows(_ context: ModelContext) throws -> [WritingPiece]')
+        self.assertIn('context.fetchIdentifiers(FetchDescriptor<WritingPiece>(predicate: outside()))', scoped)
+        self.assertIn('#Predicate { ids.contains($0.persistentModelID) }', scoped)
+        self.assertNotIn('.sorted', scoped)
         self.assertIn('.filter { !$0.isJournalDays }', rows)
         self.assertIn('context.fetchCount(FetchDescriptor<WritingPiece>())', sources['Model/LeafMigration.swift'])
 
@@ -5699,6 +5869,76 @@ class JournalSourceTests(unittest.TestCase):
         self.assertIn('openSermonBox(record)', opened)
 
 
+class FasterStatsSourceTests(unittest.TestCase):
+    """Lane faster-stats (docs/lanes/faster-stats.md › Proof, Source guards): the statistics are worked out,
+    never kept in the study, and a period of journal days is thousands of pieces. So the page reads nothing
+    itself, the Journal page's row only opens it (and shows no figure), the reader runs after the launch's
+    hold and off the main thread, and every read of the pieces is scoped."""
+
+    READS = ('writingPieces(', 'leafPages(', 'leafElements(', 'PKDrawing', 'elementList', 'fetch(', 'FetchDescriptor<',
+             'actions.context', 'fetchCount(')
+
+    def test_the_page_reads_nothing_itself(self):
+        code = Swift.of(native_sources()['Views/FasterStatsPage.swift']).code
+        for read in self.READS:
+            with self.subTest(read=read):
+                self.assertNotIn(read, code)
+        self.assertIn('await model.afterLaunchHold()', code, 'nothing of the journal before the launch hold')
+        self.assertIn('model.refreshFasterStats(', code)
+        self.assertIn('guard front, model.showsFasterStats', code, 'only in front, on his edition, with the file')
+
+    def test_the_journal_pages_row_only_opens_the_page(self):
+        code = Swift.of(native_sources()['Views/JournalPage.swift']).code
+        self.assertIn('Button { model.showFasterStats() }', code)
+        self.assertIn('if model.showsFasterStats {', code, 'absent, not dimmed, on the public edition or without the file')
+        for name in ('fasterCheckIns', 'FasterStats.summary', 'refreshFasterStats'):
+            with self.subTest(name=name):
+                self.assertNotIn(name, code, 'the Journal page counts nothing')
+
+    def test_the_reader_scopes_every_read_and_decodes_off_the_main_thread(self):
+        code = Swift.of(native_sources()['Model/FasterCheckIns.swift']).code
+        self.assertNotIn('FetchDescriptor<WritingPiece>()', code, 'never every piece')
+        self.assertNotIn('elementList', code, "never through PieceElements' table, which a period of days would fill")
+        self.assertNotIn('leafElements(', code, "never through the leaf cache, which would keep every day's page")
+        self.assertIn('await WritingRule.onDeepStack', code, 'the decode and the rule on a worker')
+        # The pieces have no index: every read of them walks the table (over a second with five years of journal,
+        # timed 2026-12-05), so none is made on the main actor. The worker's context only reads.
+        self.assertNotIn('actions.context.fetch', code, 'no read of the pieces or the changes on the main actor')
+        self.assertNotIn('JournalWriting.count(in:', code, "the main actor's count of the journal's pieces walks the table")
+        self.assertIn('context.autosaveEnabled = false', code)
+        for name in ('check', 'newestRow', 'touched', 'rows', 'pieceRows'):
+            with self.subTest(worker=name):
+                self.assertRegex(code, r'nonisolated (private )?static func ' + name + r'\(')
+        self.assertIn('DrawingFiles.missingPieces(in: context)', code, "a piece whose file is missing is never read")
+        self.assertNotIn('context.insert(', code)
+        self.assertNotIn('context.save(', code)
+        self.assertNotIn('context.delete(', code)
+        # Its second review (2026-12-05): the checks above passed with a walk moved back to the main actor
+        # under another spelling. So: the main context is named once (to match the study), one context is
+        # made (the worker's), each walk is begun in one place and only through `onWorker` (one at a time,
+        # none for a refresh already replaced), and nothing is ever written through any context here.
+        self.assertEqual(code.count('actions.context'), 1, "the main context is named once, to match the study's container")
+        self.assertIn('actions.context.container === container', code)
+        self.assertEqual(code.count('ModelContext('), 1, "one context is made here: the worker's")
+        for call in ('Self.check(', 'Self.rows(', 'Self.offMain('):
+            with self.subTest(once=call):
+                self.assertEqual(code.count(call), 1)
+        self.assertRegex(code, r'await onWorker\(mine, container, \{ Self\.check\(')
+        self.assertRegex(code, r'await onWorker\(mine, container\) \{ context -> Read\? in\s+guard let rows = Self\.rows\(chunk, context\)')
+        self.assertRegex(code, r'guard mine == self\.generation else \{ return nil \}\s+return await Self\.offMain\(container, work\)')
+        self.assertNotRegex(code, r'(context|\$0)\.(insert|save|delete|rollback|transaction)\b', 'the reader writes through no context')
+        for name in ('writingPieces(', 'writingChanges(', 'leafPages('):
+            with self.subTest(main_actor_read=name):
+                self.assertNotIn(name, code, "the study's own reads of the pieces run on the main actor")
+        # A read that throws is never kept as "nothing there", and the next check never asks from earlier.
+        self.assertIn('guard let read = read ?? nil', code)
+        self.assertIn('max(Date.now, kept.checked ?? .distantPast)', code)
+
+    def test_the_public_edition_never_restores_the_tab(self):
+        pages = native_sources()['Model/TabPages.swift']
+        self.assertIn('case ("faster", 1) where JournalDays.printsFaster: self = .fasterStats', pages)
+
+
 class PrintedVerseSourceTests(unittest.TestCase):
     """Lane printed-verse (2026-12-05): the older commentaries print the verse before each note, and
     a note is shown from the writer's first words wherever a commentary's note is shown. One memo
@@ -5749,6 +5989,787 @@ class PrintedVerseSourceTests(unittest.TestCase):
         self.assertIn('.accessibilityValue(open ? "shown" : "hidden")', source)
         self.assertIn('.accessibilityIdentifier("asPrinted")', source)
         self.assertNotIn('AppStorage', source, 'As printed is closed at first and never saved')
+
+
+
+class JournalSpeedSourceTests(unittest.TestCase):
+    """Lane journal-speed (docs/lanes/journal-speed.md): the pieces are indexed, the fingerprint names indexes, and
+    the archive reads a journal day's own pieces on a worker, between the study's pieces and the changes, never
+    taking a failed read for none."""
+
+    def test_the_pieces_are_indexed_by_session_and_place(self):
+        source = (SOURCES / 'Model/WritingPieces.swift').read_text()
+        # The session's index carries the note, so whether a row is a journal day's own is read from the index alone.
+        # The chapter's answers whether a sermon could mark a page (lane ipad-2x, docs/lanes/ipad-2x.md).
+        self.assertIn('#Index<WritingPiece>([\\.sessionUID, \\.noteUID], [\\.placeUID], [\\.sessionUID, \\.pageUID], [\\.uid], [\\.book, \\.chapter])', source)
+        self.assertNotIn('#Unique', source, 'CloudKit keeps no unique values')
+
+    def test_the_launchs_move_reads_the_writing_again_only_when_it_changed(self):
+        # Each read is every piece and change in the study; read again at every pause, the move read them about 14
+        # times at each launch with nothing changed between (2.7 s in one freeze on five years of journal).
+        model = (SOURCES / 'App/AppModel.swift').read_text()
+        move = model.split('func moveWritingInBackground()', 1)[1].split('private var movingWriting', 1)[0]
+        self.assertIn('if context.hasChanges || movingWritingStamp != rowsStamp { rows = nil }', move)
+        self.assertEqual(move.count('rows = nil'), 1, 'the rows are dropped in one place, by that rule')
+        self.assertIn('private var movingWritingStamp: String { stamp(of: ["WritingPiece", "WritingChange"]) }', model)
+
+    def test_the_journal_page_reads_its_records_once_and_lists_days_as_he_scrolls(self):
+        journal = (SOURCES / 'App/JournalModel.swift').read_text()
+        self.assertIn('func journalTrash() -> [JournalRow] { journalLists().trash }', journal)
+        self.assertIn('let days = actions.journalDayLists()', journal)
+        self.assertIn('stamp(of: ["SermonSession", "SermonPassage"]) + "|\\(syncImports)|" + today', journal,
+                      'a day trashed or restored on another device moves no save count here')
+        imports = (SOURCES / 'App/AppModel.swift').read_text().split('private func applySyncImport() {', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('syncImports += 1', imports)
+        page =(SOURCES / 'Views/JournalPage.swift').read_text()
+        self.assertIn('ForEach(contents.earlier.prefix(earlierShown))', page)
+        self.assertIn('.onAppear { earlierShown += Self.earlierStep }', page)
+        step = int(page.split('static let earlierStep = ', 1)[1].split('\n', 1)[0])
+        self.assertLessEqual(step, 30, 'each row given is built as the page comes forward')
+        warm = (SOURCES / 'App/KeptReads.swift').read_text().split('func warmReads() async {', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('{ _ = self.journalRows() },', warm, 'the quiet moment reads the lists, not the tap')
+        days = (SOURCES / 'Model/JournalDays.swift').read_text()
+        words = days.split('private static func words(', 1)[1].split('\n    }\n', 1)[0]
+        self.assertNotIn('DateFormatter()', words, 'a formatter for each heading was most of the list\'s read')
+
+    def test_the_fingerprint_names_each_models_indexes(self):
+        source = (SOURCES / 'Model/Store.swift').read_text()
+        body = source.split('static func fingerprint(_ schema: Schema) -> String {', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('entity.indices', body, 'an index added takes the copy before the migration')
+
+    def test_the_archive_reads_the_journal_on_a_worker_in_order(self):
+        source = (SOURCES / 'Model/StudyExport.swift').read_text()
+        paced = source.split('static func snapshotPaced(', 1)[1].split('    static func journalPieces(', 1)[0]
+        self.assertNotIn('actions.fetch(WritingPiece.self)', paced, 'no main-actor fetch of every piece')
+        study = paced.index('let every = actions.studyWritingPieces()')
+        journal = paced.index('guard let journalPieces = await journal(context.container, lost) else {')
+        changes = paced.index('let changes = actions.fetch(WritingChange.self)')
+        self.assertLess(study, journal)
+        self.assertLess(journal, changes, "the changes after the journal's pieces: none older than them")
+        spoiled = paced[journal:changes]
+        self.assertIn('throw Spoiled()', spoiled, 'a read that gave nothing spoils the try')
+        self.assertIn('capture.pieces += journalPieces', paced)
+
+    def test_the_journal_read_only_reads(self):
+        source = (SOURCES / 'Model/StudyExport.swift').read_text()
+        body = source.split('nonisolated static func journalPieces(', 1)[1].split('    /// Explicit exports', 1)[0]
+        self.assertIn('reading.autosaveEnabled = false', body)
+        self.assertNotRegex(body, r'reading\.(insert|save|delete|rollback|transaction)\b')
+        self.assertIn('else { return nil }', body, 'a failed whole read is nil, never no pieces')
+        self.assertNotIn('?? []', body)
+
+    def test_no_test_opens_a_mirrored_store(self):
+        """A test that opens a store never turns on iCloud for it: test data would sync into his study."""
+        tests = SOURCES.parent / 'Tests'
+        for path in sorted(tests.glob('*.swift')):
+            text = path.read_text()
+            opens = 'ModelContainer(' in text or 'makeContainer' in text
+            mirrored = 'WOL_SYNC' in text or '.private(' in text
+            self.assertFalse(opens and mirrored, path.name)
+
+
+class BoardFillAndPanSourceTests(unittest.TestCase):
+    """Lane board-fill-pan (the author, 2026-12-07): "why so much empty space for whiteboard, why can't I move
+    unless pen is clicked off, I like how in the sermon, I can move with the pen option still enabled"."""
+
+    def test_the_board_is_drawn_outside_the_library_pages_scroll_view(self):
+        lib = (SOURCES / 'Views/LibraryViews.swift').read_text()
+        view = lib.split('struct LibraryPageView: View {', 1)[1].split('\nstruct PageHeader', 1)[0]
+        body = view.split('    var body: some View {', 1)[1]
+        first_board = body.index('StudyBoardPage(initialBoardUID:')
+        self.assertLess(first_board, body.index('ScrollView {'),
+                        'a GeometryReader inside a vertical ScrollView only gets its least height')
+        branch = body[first_board:].split('} else {', 1)[0]
+        self.assertIn('maxHeight: .infinity', branch)
+        self.assertIn('.ignoresSafeArea(.keyboard', branch)
+
+    def test_the_board_canvas_takes_the_rest_of_the_height(self):
+        board = (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+        canvas = board.split('private func canvasView(', 1)[1].split('static func boundaryPoint', 1)[0]
+        self.assertNotIn('.frame(minHeight: 540)', canvas)
+        self.assertIn('maxHeight: .infinity', canvas)
+
+    def test_a_finger_that_does_not_write_pans_instead_of_moving_the_writing(self):
+        board = (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+        touched = board.split('private func zoneTouched(', 1)[1].split('private func follow(', 1)[0]
+        began = touched.split('case .began:', 1)[1].split('case .moved:', 1)[0]
+        self.assertNotIn('guard t.inks, Self.inkModes.contains(tools.mode) else { return writeAt(', began)
+        self.assertIn('fingerPan', began)
+        self.assertIn('boardFingerPan(', touched)
+
+    def test_the_zone_canvas_pans_the_board(self):
+        controller = (SOURCES / 'App/DrawingController.swift').read_text()
+        self.assertIn('var boardPanBy', controller)
+        pencil = (SOURCES / 'iOS/PencilCanvas.swift').read_text()
+        self.assertIn('boardPanned', pencil)
+        self.assertIn('boardPanBy', pencil)
+        sheet = (SOURCES / 'Views/DrawingSheet.swift').read_text()
+        self.assertIn('controller.boardPanBy = host.panBy', sheet)
+
+    def test_the_mac_scroll_pans_the_board_while_writing(self):
+        board = (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+        self.assertIn('BoardScrollMonitor', board)
+
+
+class SidebarPromptOnceSourceTests(unittest.TestCase):
+    """The author, 2026-12-15: "it is on a loop telling me to make new". In a List a presenting modifier on sections
+    (or a Group of them) is one on every row and heading: New notebook opened again for each. The sidebar's List
+    presents instead (LibrarySidebar)."""
+
+    def test_the_sidebars_sections_present_nothing_themselves(self):
+        views = {
+            'Views/OrganizeViews.swift': 'struct OrganizeSidebarSections: View',
+            'Views/SermonPage.swift': 'struct SermonsSidebarSection: View',
+            'Views/SidebarParts.swift': 'struct HousekeepingSections: View',
+        }
+        for path, opening in views.items():
+            body = swift_member((SOURCES / path).read_text(), opening)
+            for presenter in ('.sheet(', '.alert(', '.confirmationDialog(', '.popover(', '.fileImporter(', '.fileExporter('):
+                self.assertNotIn(presenter, body, f'{opening}: present from LibrarySidebar\'s List, once')
+
+
+class BoardCardShapeSourceTests(unittest.TestCase):
+    """Lane board-card-shape (the author, 2026-12-07): "Why is it that it resizes as I resize? let me size it and
+    it stays that way". A card laid out at `width * zoom` with fixed-point type re-wrapped its text."""
+
+    def card(self):
+        board = (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+        return board.split('private func boardCardView(', 1)[1].split('// MARK: - Writing on the board', 1)[0]
+
+    def test_a_card_is_laid_out_in_board_units_then_scaled(self):
+        card = self.card()
+        self.assertNotIn('card.width) * zoom', card)
+        self.assertNotIn('.frame(width: CGFloat(card.width)', card, 'laid out at the usual width (lane board-card-grip)')
+        self.assertIn('.frame(width: CGFloat(StudyBoards.cardBase), alignment: .leading)', card)
+        self.assertIn('.scaleEffect(zoom * CGFloat(StudyBoards.cardScale(card.width)))', card)
+        self.assertIn('DragGesture(coordinateSpace: .global)', card, 'a drag in the view\'s points, not the scaled card\'s')
+
+    def test_a_cards_type_has_fixed_sizes(self):
+        card = self.card()
+        for dynamic in ('.font(.caption', '.font(.callout', '.font(.reading(', '.font(.body'):
+            self.assertNotIn(dynamic, card, 'text that follows the text size changes the card\'s shape')
+        self.assertIn('fixedSize: CardType.body', card)
+
+    def test_arrows_scale_the_measured_card_by_the_zoom(self):
+        board = (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+        self.assertIn('let fromSize = cardScreenSize(shown(from))', board)
+        self.assertIn('let toSize = cardScreenSize(shown(to))', board)
+        size = board.split('private func cardScreenSize(', 1)[1].split('\n    }', 1)[0]
+        self.assertIn('zoom * CGFloat(StudyBoards.cardScale(card.width))', size)
+
+
+class BoardCardGripSourceTests(unittest.TestCase):
+    """Lane board-card-grip (the author, 2026-12-07): "let me size it and it stays that way"; a corner grip scales
+    a card like a photo, kept in `width`."""
+
+    def board(self):
+        return (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+
+    def test_the_grip_is_beside_the_card_never_scaled_inside_it(self):
+        board = self.board()
+        card = board.split('private func boardCardView(', 1)[1].split('// MARK: - Writing on the board', 1)[0]
+        self.assertNotIn('cardGrip', card)
+        self.assertNotIn('ZoneKnob', card)
+        grip = board.split('private func cardGrip(', 1)[1].split('private func finishCardSize(', 1)[0]
+        self.assertIn('@GestureState private var gripDrag', board)
+        self.assertIn('.updating($gripDrag)', grip, 'a cancelled drag leaves no preview and writes nothing')
+        self.assertIn('DragGesture(minimumDistance: 3, coordinateSpace: .global)', grip)
+        self.assertIn('.highPriorityGesture(', grip)
+
+    def test_grips_only_where_the_card_takes_touches(self):
+        board = self.board()
+        shows = board.split('private func gripsShow(', 1)[1].split('\n    }', 1)[0]
+        # Lane board-finger-cards: under Book notes the grips show too once fingers scroll (a finger sizes the card
+        # through the canvas's card recognizer); where fingers draw they stay hidden.
+        for rule in ('!Device.isPhone', '!settingUpZones', 'connectingFromCardID == nil', '(!hosted || inZone || !fingerInks)'):
+            self.assertIn(rule, shows)
+        canvas = board.split('private func canvasView(', 1)[1].split('static func boundaryPoint', 1)[0]
+        self.assertIn('let gripsAllowed = gripsShow(hosted: hosted, inZone: inZone, fingerInks: fingerInks)', canvas)
+        self.assertIn('if gripsAllowed, let stored = cardMap[card.id], gripShows(stored, geo.size) {', canvas)
+        self.assertEqual(canvas.count('cardGrip('), 1)
+
+    def test_a_grip_is_drawn_right_after_its_own_card(self):
+        canvas = self.board().split('private func canvasView(', 1)[1].split('static func boundaryPoint', 1)[0]
+        cards = canvas.split('ForEach(cards.map(shown)', 1)[1].split('// Live curved arrows layer', 1)[0]
+        self.assertLess(cards.index('boardCardView(card, on: board)'), cards.index('cardGrip(stored, on: board)'),
+                        'a card drawn later covers an earlier card\'s grip, for touches and drawing')
+
+    def test_a_size_is_written_once_and_only_when_it_changed(self):
+        finish = self.board().split('private func finishCardSize(', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('guard to.width != card.width || to.height != card.height || to.x != card.x else { return }', finish)
+        model = (SOURCES / 'Model/StudyBoard.swift').read_text()
+        resize = model.split('func resizeStudyBoardCard(', 1)[1].split('func moveStudyBoardCard(', 1)[0]
+        self.assertEqual(resize.count('updateStudyBoard('), 1)
+        self.assertIn('guard allCards[idx].width != width else { return }', resize)
+        self.assertNotIn('.x =', resize, 'sized about its centre: zones carry the cards whose centre they hold')
+        self.assertNotIn('.y =', resize)
+
+    def test_the_drawn_size_is_held_in_range(self):
+        model = (SOURCES / 'Model/StudyBoard.swift').read_text()
+        scale = model.split('static func cardScale(', 1)[1].split('\n    }', 1)[0]
+        self.assertIn('width.isFinite', scale)
+        self.assertIn('cardWidths.lowerBound', scale)
+
+    def test_claude_can_size_a_card(self):
+        ops = (SOURCES / 'Model/ClaudeOps+StudyBoards.swift').read_text()
+        self.assertIn('"resizeStudyBoardCard",', ops.split('static let studyBoardOpNames', 1)[1].split(']', 1)[0])
+        self.assertIn('resizeStudyBoardCard', (SOURCES.parent.parent / 'server/mcp.py').read_text())
+        self.assertIn('resizeStudyBoardCard', (SOURCES.parent.parent / 'docs/claude-ops.md').read_text())
+
+
+class SQLiteCloseOnceSourceTests(unittest.TestCase):
+    """A SQLite handle is closed once. A second sqlite3_close on a freed handle can land on a connection another
+    thread opened at the same address (SwiftData's), and SQLite aborts the app: the own-books index closed its
+    handle by hand before the rename and again in its defer (the gate's xctest crashes of 2026-12-07)."""
+
+    def test_no_function_closes_a_handle_its_defer_closes(self):
+        import re
+        found = []
+        for path in sorted(SOURCES.rglob('*.swift')):
+            text = path.read_text()
+            for m in re.finditer(r'defer \{ *sqlite3_close(?:_v2)?\((\w+)\) *\}', text):
+                rest = text[m.end():]
+                end = re.search(r'\n    (?:@\w+ )*(?:(?:static|private|fileprivate|public|internal|final|override|nonisolated) )*func ', rest)
+                body = rest[:end.start()] if end else rest
+                if re.search(r'sqlite3_close(?:_v2)?\(%s\)' % re.escape(m.group(1)), body):
+                    found.append(f"{path.relative_to(SOURCES)}:{text[:m.start()].count(chr(10)) + 1}")
+        self.assertEqual(found, [], 'a handle closed by its defer is closed again later in the same function')
+
+
+class BoardAddVersesSourceTests(unittest.TestCase):
+    """Lane board-add-verses (the author, 2026-12-07: "adding verses SUCKS SO HARD"): the board's Pin field reads typed
+    verses, and cards land where he last tapped the board (the landing point)."""
+
+    def board(self):
+        return (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+
+    def body(self, code, head):
+        return TrialCountersSourceTests.body(code, head)
+
+    def test_a_tap_keeps_its_one_meaning(self):
+        # E1: the landing point is set beside writeAt, never instead of it, and only where the zone is Book notes.
+        touched = self.board().split('private func zoneTouched(', 1)[1].split('private func follow(', 1)[0]
+        self.assertEqual(touched.count('writeAt('), 3, 'the finger tap, the ink tap and the stroke kept: each still moves the writing')
+        self.assertEqual(touched.count('landingTapped('), 2, 'a finger tap and a short ink tap on Book notes')
+        for branch in touched.split('landingTapped(')[1:]:
+            self.assertIn('writeAt(', branch.split('\n        }', 1)[0], 'the tap still moves the writing to Book notes')
+        self.assertEqual(len(re.findall(r'zone == nil \{ landingTapped\(', touched)), 2, 'never from a tap on a zone')
+        canvas = self.board().split('private func canvasView(', 1)[1].split('static func boundaryPoint', 1)[0]
+        tap = canvas.split('SpatialTapGesture()', 1)[1].split('MagnificationGesture', 1)[0]
+        self.assertIn('if settingUpZones', tap)
+        self.assertIn('connectingFromCardID == nil', tap, 'never in Connect')
+        self.assertIn('boardClicked(', tap)
+        # Lane board-text-boxes: a click on open board means one thing: a double click a text card, then the end of
+        # typing, then letting go of a card, and only then the landing point.
+        clicked = self.body(self.board(), 'private func boardClicked(')
+        order = [clicked.index(x) for x in ('clickedAgain(', 'typing.cardID != nil', 'selectedCardID != nil', 'landingTapped(')]
+        self.assertEqual(order, sorted(order))
+
+    def test_a_selected_cards_keys_reach_it(self):
+        # Found by hand on the Mac, 2026-12-15: its Delete key sends U+007F, not SwiftUI's .delete; and a focus asked for in
+        # the turn that selects a card is dropped, so only the catcher asks, once it can take the keys.
+        board = self.board()
+        catcher = board.split('private func cardKeyCatcher(', 1)[1].split('// MARK', 1)[0].split('private func ', 1)[0]
+        self.assertIn('KeyEquivalent("\\u{7F}")', catcher)
+        self.assertIn('Task { @MainActor in cardKeys = true }', catcher)
+        self.assertEqual(board.count('cardKeys = true'), 2)
+
+    def test_a_new_board_starts_with_no_book(self):
+        # Branch review, 2026-12-15: a board's book can't be taken off again, so none is guessed from the page he's on.
+        board = self.board()
+        new = board.split('newBoardTitle = ""', 1)[1].split('showingNewBoard = true', 1)[0]
+        self.assertIn('newBoardBook = ""', new)
+        self.assertNotIn('model.location', new)
+        self.assertIn('if !bookPicked { newBoardBook = StudyBoards.bookNamed(newBoardTitle)', board)
+
+    def test_the_landing_point_ends_with_the_board_and_is_never_stored(self):
+        # E2: it ends when the board closes or changes, belongs to one board, and lives only in the view's model.
+        board = self.board()
+        self.assertGreaterEqual(board.count('model.boardLanding = nil'), 3, 'onDisappear, the picker, a change of board')
+        disappear = board.split('.onDisappear {', 1)[1].split('\n            }', 1)[0]
+        self.assertIn('model.boardLanding = nil', disappear)
+        changed = board.split('.onChange(of: currentBoard?.uid)', 1)[1].split('\n            }', 1)[0]
+        self.assertIn('model.boardLanding = nil', changed)
+        for f in SOURCES.rglob('*.swift'):
+            text = f.read_text()
+            for line in text.splitlines():
+                if 'boardLanding' in line:
+                    for store in ('@AppStorage', '@SceneStorage', 'defaults.set', 'UserDefaults'):
+                        self.assertNotIn(store, line, f'{f.name}: the landing point is view state only')
+        tools = (SOURCES / 'iOS/CanvasTools.swift').read_text()
+        tapped = tools.split('@objc private func pageTapped(', 1)[1].split('\n    }\n', 1)[0]
+        self.assertEqual(tapped.count('boardTapped?('), 1)
+        last = tapped.rsplit('} else if', 1)[1]
+        self.assertIn('boardTapped?(', last, 'only in the last branch: a tap that meant nothing else')
+        self.assertIn('!hasSelection', last, 'not a tap that only lets go of a lasso selection')
+        self.assertEqual(board.count('tapped: {'), 1, 'only Book notes\' host passes the tap on')
+        host = board.split('private func boxHost(', 1)[1].split('// MARK:', 1)[0]
+        self.assertIn('seeThrough: true', host.split('tapped: {', 1)[0].rsplit('return BoardBoxHost(', 1)[1])
+        self.assertIn('boardTapped', (SOURCES / 'App/DrawingController.swift').read_text())
+        self.assertIn('controller.boardTapped = host.tapped', (SOURCES / 'Views/DrawingSheet.swift').read_text())
+
+    def test_the_counters_count_where_the_use_completes(self):
+        # E3: a typed Return counts once its cards are written; a card at the landing point once it is placed there.
+        pin = (SOURCES / 'App/BoardPin.swift').read_text()
+        typed = self.body(pin, 'func pinTyped(')
+        self.assertLess(typed.index('actions.pinTyped('), typed.index('guard let batch'))
+        self.assertLess(typed.index('guard let batch'), typed.index('FeatureUse.count(.boardPinTyped)'))
+        landed = self.body(pin, 'func landed(')
+        self.assertLess(landed.index('boardLanding?.last ='), landed.index('FeatureUse.count(.boardPlacedAtTap)'))
+
+    def test_the_verse_one_fallback_is_gone(self):
+        pin = (SOURCES / 'App/BoardPin.swift').read_text()
+        self.assertNotIn('selection?.start ?? 1', pin)
+        self.assertNotIn('guard !fromBar else { return nil }', pin)
+        board = self.board()
+        self.assertNotIn('currentPassageLabel', board)
+        self.assertNotIn('% 4) * 260', board, 'Add Note Card: the landing point, else the middle of the view')
+        self.assertIn('StudyBoards.noteSpot(', board)
+
+    def test_one_return_writes_one_row(self):
+        model = (SOURCES / 'Model/BoardZonesPin.swift').read_text()
+        many = self.body(model, 'func addStudyBoardCards(')
+        self.assertEqual(many.count('updateStudyBoard('), 1)
+        batch = self.body(model, 'func pinPassages(')
+        self.assertNotIn('addStudyBoardCard(', batch, 'no write per card')
+        self.assertNotIn('addBoardZone(', batch, 'zone leaves inserted unsaved, then one write')
+        self.assertLess(batch.index('maxCardsPerBoard'), batch.index('addStudyBoardCards('), 'the cap first')
+        caps = (SOURCES / 'Model/StudyBoard.swift').read_text()
+        self.assertIn('|| liveCards <= baseLiveCards', caps)
+        self.assertIn('|| liveArrows <= baseLiveArrows', caps)
+
+    def test_the_box_keys_stand_aside_while_the_field_has_focus(self):
+        sheet = (SOURCES / 'Views/DrawingSheet.swift').read_text()
+        keys = sheet.split('var keysHere: Bool {', 1)[1].split('\n    }', 1)[0]
+        self.assertIn('model.boardFieldFocused', keys)
+        self.assertIn('model.boardFieldFocused', self.board())
+
+    def test_claude_has_no_landing_point(self):
+        for f in SOURCES.glob('Model/ClaudeOps*.swift'):
+            text = f.read_text()
+            for name in ('boardLanding', 'boardViewCentre', 'placing(for:'):
+                self.assertNotIn(name, text, f'{f.name}: Claude keeps place: "chapter"')
+        ops = (SOURCES / 'Model/ClaudeOps+StudyBoards.swift').read_text()
+        self.assertNotIn('never a zone made', ops)
+
+    def test_the_problem_line_takes_no_layout(self):
+        board = self.board()
+        line = board.split('studyBoard.pinProblem', 1)[0].rsplit('.overlay(', 1)[1]
+        self.assertIn('.allowsHitTesting(false)', board.split('studyBoard.pinProblem', 1)[1][:400] + line)
+        self.assertIn('accessibilityLabel("Type verses to pin")', board)
+        self.assertIn('pinWidth < 600', board, 'its own row below 600 points of the board\'s outer width')
+
+
+    # Branch review (2026-12-10), the three confirmed findings.
+    def test_going_back_to_writing_lets_go_of_the_pin_field(self):
+        # 1: a stroke, a tap on the board or the Pen turned on puts the field's keyboard away, so the box's keys
+        # (lasso Delete, Undo, Cut, Paste) work on the ink again.
+        sheet = (SOURCES / 'Views/DrawingSheet.swift').read_text()
+        stroke = self.body(sheet, 'private func strokeHappened(')
+        self.assertIn('if model.boardFieldFocused { model.boardFieldAway += 1 }', stroke)
+        self.assertIn('var boardFieldAway = 0', (SOURCES / 'App/AppModel.swift').read_text())
+        board = self.board()
+        away = board.split('.onChange(of: model.boardFieldAway)', 1)[1].split('\n', 1)[0]
+        self.assertIn('pinFocused = false', away)
+        self.assertIn('pinFocused = false', self.body(board, 'private func writeAt('))
+        self.assertIn('pinFocused = false', self.body(board, 'private func landingTapped('))
+        pen = self.body(board, 'private func penButton(')
+        turning_on = pen.split('} else {', 1)[1].split('} label:', 1)[0]
+        self.assertIn('pinFocused = false', turning_on, 'the Pen turned on')
+
+    def test_the_landing_point_ends_only_when_its_cross_leaves_the_view(self):
+        # 2: decided by the pure StudyBoards.landingLeavesView (BoardAddVersesTests), from the pan and zoom before
+        # the change and after it.
+        board = self.board()
+        centre = self.body(board, 'private func noteViewCentre(')
+        self.assertIn('StudyBoards.landingLeavesView(', centre)
+        self.assertNotIn('.contains(onScreen)', centre, 'not merely out of view: it may be below after a cascade')
+        self.assertIn('.onChange(of: BoardView(pan: pan, zoom: zoom)) { old, _ in', board)
+
+    def test_every_toolbar_button_stays_whole(self):
+        # 3: never drop or bury a tool. One row with the field when it all fits, else the field on its own row and
+        # the buttons wrapping: no horizontal scroll to hide Connect, Set Up Zones or the Pen behind.
+        toolbar = self.body(self.board(), 'private func toolbar(for board: StudyBoard)')
+        self.assertIn('ViewThatFits(in: .horizontal)', toolbar)
+        self.assertIn('FlowLayout(', toolbar)
+        self.assertNotIn('ScrollView(.horizontal', toolbar)
+        self.assertIn('Device.isPhone || pinWidth < 600', toolbar, 'the iPhone and a narrow board: the field on its own row')
+
+    # Re-check of 0a63f5ea (2026-12-10).
+    def test_a_lasso_and_a_first_stroke_elsewhere_let_go_of_the_pin_field(self):
+        # 1: an iPad lasso sets controller.selected without a change; the box watches it too.
+        sheet = (SOURCES / 'Views/DrawingSheet.swift').read_text()
+        watcher = self.body(sheet, 'private var strokeWatcher: some View')
+        self.assertIn('.onChange(of: controller.selected)', watcher)
+        selected = watcher.split('.onChange(of: controller.selected)', 1)[1].split('\n', 1)[0]
+        self.assertIn('model.boardFieldFocused', selected)
+        self.assertIn('model.boardFieldAway += 1', selected)
+        # 2: a first stroke kept in another zone skips writeAt, so it drops the field's focus itself.
+        touched = self.board().split('private func zoneTouched(', 1)[1].split('private func boardFingerPan(', 1)[0]
+        kept = touched.split('guard StudyBoards.isInk(stroke, zoom: zoom) else {', 1)[1].split('}', 1)[1].split('model.writeOnBoard(board, zone: ink.zone, firstStroke: stroke)', 1)[0]
+        self.assertIn('pinFocused = false', kept, 'ink kept in another zone')
+
+    def test_the_landing_point_compares_against_the_view_it_last_saw(self):
+        # 3: 100% sets zoom and pan together; one handler on both, from the view before the change.
+        board = self.board()
+        self.assertIn('.onChange(of: BoardView(pan: pan, zoom: zoom)) { old, _ in', board)
+        self.assertNotIn('.onChange(of: pan) { old, _ in', board)
+        self.assertNotIn('.onChange(of: zoom) { old, _ in', board)
+
+    def test_a_mode_line_never_moves_the_toolbar(self):
+        # 4: the orange line of Connect and Set Up Zones is out of what ViewThatFits measures and the wrapping rows:
+        # a no-layout overlay like the problem line.
+        board = self.board()
+        buttons = self.body(board, 'private func toolbarButtons(')
+        for words in ('Tap where the arrow starts', 'Setting up zones', 'Now tap where it ends'):
+            self.assertNotIn(words, buttons)
+        toolbar = self.body(board, 'private func toolbar(for board: StudyBoard)')
+        self.assertIn('.overlay(alignment: .bottomTrailing) { modeLine }', toolbar)
+        mode = self.body(board, 'private var modeLine: some View')
+        self.assertIn('Setting up zones', mode)
+        self.assertIn('.frame(height: 0, alignment: .top)', mode)
+        self.assertIn('.allowsHitTesting(false)', mode)
+        self.assertIn('studyBoard.settingUpZones', mode)
+
+
+class BoardFingerCardsSourceTests(unittest.TestCase):
+    """Lane board-finger-cards (the author, 2026-12-10, "y1 yes"; decision 265): with the Pen on, a finger moves and sizes
+    Study Board cards on the iPad while the Pencil keeps writing everywhere. Finger and Pencil are told apart in a
+    recognizer, never in a hit test (the N1 incident), and the card path never touches ink."""
+
+    def body(self, code, head):
+        return TrialCountersSourceTests.body(code, head)
+
+    def pencil(self):
+        return (SOURCES / 'iOS/PencilCanvas.swift').read_text()
+
+    def board(self):
+        return (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+
+    def install(self):
+        return self.body(self.pencil(), 'func installBoardCards(')
+
+    def test_the_card_recognizer_takes_fingers_only(self):
+        code = self.pencil()
+        self.assertIn('final class BoardCardGesture: UIGestureRecognizer', code)
+        install = self.install()
+        setup = install.split('let card = BoardCardGesture(', 1)[1].split('canvas.addGestureRecognizer(card)', 1)[0]
+        self.assertIn('card.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]', setup)
+        self.assertNotIn('.pencil', setup, 'the Pencil never reaches the card recognizer: it writes over cards as before')
+        gesture = self.body(code, 'final class BoardCardGesture: UIGestureRecognizer')
+        self.assertIn('override func canPrevent(', gesture, 'it never prevents PencilKit\'s drawing')
+
+    def test_the_wait_chain(self):
+        install = self.install()
+        self.assertIn('canvas.panGestureRecognizer.require(toFail: card)', install, 'the scroll waits only on a card')
+        self.assertIn('extras.pageTapRecognizer.require(toFail: card)', install, 'a card move never also sets the landing point')
+        self.assertIn('card.require(toFail: fingers)', install, 'a chosen text box or lasso selection wins')
+
+    def test_it_is_installed_only_on_a_boards_box(self):
+        code = self.pencil()
+        make = self.body(code, 'func makeUIView(context: Context) -> Host')
+        self.assertNotIn('BoardCardGesture(', make)
+        update = self.body(code, 'func updateUIView(_ host: Host, context: Context)')
+        self.assertIn('installBoardCards(', update.split('controller.boardFit != nil', 1)[1][:400])
+
+    def test_it_is_on_only_where_fingers_scroll_under_book_notes(self):
+        update = self.body(self.pencil(), 'func updateUIView(_ host: Host, context: Context)')
+        line = [l for l in update.splitlines() if 'let cardsWanted =' in l]
+        self.assertEqual(len(line), 1)
+        for term in ('seeThrough', 'controller.boardFit != nil', 'PadPenGestures.fingersScroll(policy: policy)'):
+            self.assertIn(term, line[0])
+        self.assertIn('if card.isEnabled != cardsWanted', update, 'a real toggle cancels a drag: only on a change')
+
+    def test_never_during_a_stroke_and_cancelled_when_the_pencil_writes(self):
+        code = self.pencil()
+        should = self.body(code, 'func gestureRecognizerShouldBegin(')
+        branch = should.split('if gesture === boardCardRecognizer {', 1)[1].split('}', 1)[0]
+        self.assertIn('!strokeUnderWay', branch)
+        self.assertIn('controller.boardCardDragged != nil', branch)
+        began = self.body(code, 'func canvasViewDidBeginUsingTool(')
+        self.assertIn('cancelCard()', began)
+        gesture = self.body(code, 'final class BoardCardGesture: UIGestureRecognizer')
+        self.assertIn('override func reset()', gesture, 'a drag that never ended puts its card back')
+
+    def test_the_pencil_clock_cannot_be_prevented_and_notes_the_lift(self):
+        code = self.pencil()
+        clock = self.body(code, 'final class PencilClock: UIGestureRecognizer')
+        self.assertIn('override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }', clock)
+        self.assertIn('override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }', clock)
+        for phase in ('touchesBegan', 'touchesMoved', 'touchesEnded', 'touchesCancelled'):
+            self.assertIn('stamp(', clock.split(f'override func {phase}(', 1)[1].split('override func', 1)[0], phase)
+        self.assertNotIn('state = .began', clock, 'it never begins')
+        install = self.install()
+        self.assertIn('[NSNumber(value: UITouch.TouchType.pencil.rawValue)]', install.split('PencilClock(', 1)[1].split('addGestureRecognizer', 1)[0])
+        self.assertIn('controller.cancelHeldCard()', install, 'its touch-down cancels a held card on both paths')
+        self.assertIn('UIHoverGestureRecognizer', install)
+        controller = (SOURCES / 'App/DrawingController.swift').read_text()
+        cancel = self.body(controller, 'func cancelHeldCard(')
+        self.assertIn('boardCardCancel?()', cancel)
+        self.assertIn('cardGestureCancel?()', cancel)
+
+    def test_path_b_reads_the_pencil_the_count_and_the_radius(self):
+        writing = (SOURCES / 'Views/StudyBoardWriting.swift').read_text()
+        send = self.body(writing, 'private func send(')
+        for read in ('t.majorRadius', 'pencilDown:', 'fingers:', 'token:'):
+            self.assertIn(read, send)
+        self.assertIn('event.allTouches', send)
+        reset = self.body(writing, 'override func reset()')
+        self.assertIn('send(.cancelled', reset, 'a touch the catcher loses still ends: its ink kept, its card put back')
+
+    def test_no_hit_test_reads_a_touchs_type(self):
+        files = list((SOURCES / 'iOS').glob('*.swift')) + [SOURCES / 'Views/StudyBoardWriting.swift']
+        for f in files:
+            code = f.read_text()
+            for head in ('func point(inside', 'func hitTest('):
+                start = 0
+                while (at := code.find(head, start)) != -1:
+                    # The function's braces matched from its first `{` (one-line bodies included).
+                    o = code.index('{', at)
+                    depth, k = 0, o
+                    while True:
+                        depth += {'{': 1, '}': -1}.get(code[k], 0)
+                        if depth == 0:
+                            break
+                        k += 1
+                    self.assertNotIn('.type', code[o:k], f'{f.name}: a hit test can\'t tell the Pencil from a finger (N1)')
+                    start = at + len(head)
+
+    def test_the_card_path_never_touches_ink(self):
+        board = self.board()
+        for head in ('private func fingerOnCard(', 'private func finishCardMove(', 'private func cardTouch(', 'private func cardsOnScreen('):
+            body = self.body(board, head)
+            for ink in ('writeAt(', 'writeOnBoard(', 'setDrawing', 'addStrokes', 'surface', 'firstInk'):
+                self.assertNotIn(ink, body, f'{head} {ink}')
+
+    def test_one_move_write_and_it_skips_a_tiny_move(self):
+        board = self.board()
+        self.assertEqual(len(re.findall(r'\bmoveStudyBoardCard\(', board)), 1, 'one move write (removeStudyBoardCard aside)')
+        move = self.body(board, 'private func finishCardMove(')
+        self.assertIn('moveStudyBoardCard(', move)
+        self.assertIn('BoardCardTouch.moved(', move, 'the 0.5-unit rule, before rounding')
+        self.assertIn('boardError = error.localizedDescription', move, 'failures said, never a silent try?')
+        card = board.split('private func boardCardView(', 1)[1].split('// MARK: - Writing on the board', 1)[0]
+        self.assertIn('finishCardMove(', card, 'the Pen-off drag writes through the same function')
+        self.assertNotIn('try? model.actions.moveStudyBoardCard', board)
+        finger = self.body(board, 'private func fingerOnCard(')
+        self.assertIn('finishCardMove(', finger)
+        self.assertIn('finishCardSize(', finger)
+        self.assertIn('FeatureUse.count(.boardCardMovedPenOn)', finger)
+        self.assertIn('lastPencilAt', finger, 'a lift after the Pencil touched writes nothing')
+
+    def test_only_book_notes_hands_the_canvas_its_cards(self):
+        board = self.board()
+        self.assertEqual(board.count('cardAt: {'), 1)
+        host = board.split('private func boxHost(', 1)[1].split('// MARK:', 1)[0]
+        book = host.rsplit('return BoardBoxHost(', 1)[1]
+        self.assertIn('seeThrough: true', book)
+        self.assertIn('cardAt: {', book)
+        self.assertIn('cardDragged: {', book)
+        sheet = (SOURCES / 'Views/DrawingSheet.swift').read_text()
+        self.assertIn('controller.boardCardAt = host.cardAt', sheet)
+        self.assertIn('controller.boardCardDragged = host.cardDragged', sheet)
+        gone = sheet.split('.onDisappear { controller.boardPanBy = nil', 1)[1].split('\n', 1)[0]
+        self.assertIn('controller.boardCardAt = nil', gone)
+
+    def test_one_rule_and_one_finger_rule(self):
+        pad = (SOURCES / 'iOS/PenGesturesPad.swift').read_text()
+        self.assertIn('static func fingersScroll(policy: PKCanvasViewDrawingPolicy) -> Bool', pad)
+        code = self.pencil()
+        should = self.body(code, 'func gestureRecognizerShouldBegin(')
+        self.assertIn('PadPenGestures.fingersScroll(policy: canvas.drawingPolicy)', should)
+        self.assertNotIn('UIPencilInteraction.prefersPencilOnlyDrawing', should)
+        board = self.board()
+        inks = board.split('private var fingerInks: Bool {', 1)[1].split('\n    }', 1)[0]
+        self.assertIn('!PadPenGestures.fingersScroll(policy:', inks)
+        self.assertIn('BoardCardTouch.mayTake(', self.body(code, 'final class BoardCardGesture: UIGestureRecognizer'))
+        self.assertIn('BoardCardTouch.mayTake(', board.split('private func zoneTouched(', 1)[1].split('private func follow(', 1)[0])
+        self.assertIn('BoardCardTouch.hit(', self.body(board, 'private func cardTouch('))
+
+    def test_the_zone_catchers_route_by_touch(self):
+        board = self.board()
+        touched = board.split('private func zoneTouched(', 1)[1].split('private func follow(', 1)[0]
+        self.assertIn('touchRouter.route(', touched)
+        self.assertNotIn('movedThisTouch', board, 'one ink owner by token, not one flag for every catcher')
+        self.assertIn('touchRouter.cancelFinger()', board)
+        changed = board.split('.onChange(of: model.drawing?.id) { _, _ in', 1)[1].split('\n        }', 1)[0]
+        self.assertIn('clearCardPreviews()', changed, 'no stuck preview when the writing moves or the box closes')
+
+
+
+class BoardFingerCardsReviewSourceTests(unittest.TestCase):
+    """Lane board-finger-cards, branch review 2026-12-10: three findings. (1) A palm first, then the Pencil on the same
+    zone's catcher dropped the whole stroke (the catcher heard one touch only). (2) The hover guard worked only over Book
+    notes' canvas (hover is hit-tested), so with the tip over a catcher a palm could take a card. (3) A card dragged under
+    Book notes snapped back when the finger passed over a text box, photo, verse card, tape, lasso box or loop."""
+
+    def writing(self):
+        return (SOURCES / 'Views/StudyBoardWriting.swift').read_text()
+
+    def pencil(self):
+        return (SOURCES / 'iOS/PencilCanvas.swift').read_text()
+
+    def board(self):
+        return (SOURCES / 'Views/StudyBoardViews.swift').read_text()
+
+    def body(self, code, head):
+        return TrialCountersSourceTests.body(code, head)
+
+    def test_the_catcher_hears_several_touches_and_follows_the_pencil(self):
+        catcher = self.body(self.writing(), 'final class Catcher: UIView')
+        self.assertIn('isMultipleTouchEnabled = true', catcher, 'a palm resting first must not keep the Pencil off the catcher')
+        self.assertNotIn('isMultipleTouchEnabled = false', catcher)
+        stroke = self.body(self.writing(), 'final class Stroke: UIGestureRecognizer')
+        self.assertIn('requiresExclusiveTouchType = false', stroke,
+                      'UIKit must hand the Pencil over while a palm rests: by default a recognizer hears only its first touch\'s type')
+        began = self.body(stroke, 'override func touchesBegan(')
+        self.assertIn('followed.began(', began, 'the catcher decides by CatcherTouches (Model, unit-tested)')
+        self.assertNotIn('guard tracking == nil, let t = touches.first', stroke)
+        self.assertIn('followed.moved(', self.body(stroke, 'override func touchesMoved('))
+        self.assertIn('followed.ended(', self.body(stroke, 'override func touchesEnded('))
+        self.assertIn('followed.ended(', self.body(stroke, 'override func touchesCancelled('))
+        self.assertIn('followed.reset()', self.body(self.writing().split('final class Stroke', 1)[1], 'override func reset('))
+
+    def test_hover_is_heard_over_every_catcher_and_read_as_one(self):
+        catcher = self.body(self.writing(), 'final class Catcher: UIView')
+        self.assertIn('UIHoverGestureRecognizer(', catcher, 'each catcher hears the Pencil hovering over it')
+        self.assertIn('UITouch.TouchType.pencil.rawValue', catcher)
+        self.assertIn('BoardPencilHover.shared.catcher(', self.writing())
+        self.assertIn('BoardPencilHover.shared.canvas(ObjectIdentifier(', self.pencil(), 'each canvas keeps its own flag')
+        self.assertIn('hovering: BoardPencilHover.shared.anywhere', self.pencil(), 'Book notes\' card recognizer reads hover anywhere')
+        self.assertIn('hovering: BoardPencilHover.shared.anywhere', self.board(), 'the catchers\' cards read hover anywhere')
+        for code in (self.pencil(), self.board()):
+            self.assertNotIn('.pencilHovering', code, 'no guard reads the canvas-only flag')
+
+    def test_a_view_that_leaves_its_window_takes_its_hover_with_it(self):
+        # UIKit may never send the end of a hover to a view that's gone: a flag left on would keep every finger off every
+        # card until the Pencil next hovered.
+        canvas = self.body(self.pencil(), 'final class QuietCanvas: PKCanvasView')
+        catcher = self.body(self.writing(), 'final class Catcher: UIView')
+        for view, call in ((canvas, 'BoardPencilHover.shared.canvas('), (catcher, 'BoardPencilHover.shared.catcher(')):
+            self.assertIn('override func willMove(toWindow newWindow: UIWindow?)', view)
+            leaves = self.body(view + '\n', 'override func willMove(toWindow newWindow: UIWindow?)')
+            self.assertIn('super.willMove(toWindow: newWindow)', leaves)
+            self.assertIn('if newWindow == nil { ' + call + 'ObjectIdentifier(self).hashValue, false) }', leaves)
+
+    def test_the_object_on_top_counts_only_at_touch_down(self):
+        gesture = self.body(self.pencil(), 'final class BoardCardGesture: UIGestureRecognizer')
+        self.assertIn('private func allowed(_ t: UITouch, _ event: UIEvent, down: Bool)', gesture)
+        self.assertIn('objectOnTop: c.objectOnTop, down: down', gesture)
+        self.assertIn('allowed(t, event, down: true)', self.body(gesture, 'override func touchesBegan('))
+        self.assertIn('allowed(t, event, down: false)', self.body(gesture, 'override func touchesMoved('))
+
+    def test_a_watcher_for_the_pencil_hears_only_the_pencil(self):
+        # A recognizer that took a resting palm first would not be handed the Pencil (requiresExclusiveTouchType's default).
+        code = self.pencil()
+        self.assertIn('allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]', self.body(code, 'final class PencilWatcher: UIGestureRecognizer'))
+
+    def test_a_fingers_stroke_the_pencil_took_over_is_set_aside_never_moving_the_writing(self):
+        board = self.board()
+        touched = board.split('private func zoneTouched(', 1)[1].split('private func boardFingerPan(', 1)[0]
+        aside = self.body(touched, 'func setInkAside()')
+        self.assertIn('model.boardStrokesAside.append(', aside)
+        self.assertIn('StudyBoards.isInk(', aside, 'a resting palm is dropped')
+        for moves in ('writeAt(', 'writeOnBoard(', 'landingTapped(', 'keepBoardStrokesAside', 'keepFirstBoardStroke'):
+            self.assertNotIn(moves, aside, 'the Pencil is down: nothing moves the writing, nothing is saved')
+        self.assertIn('case .setInkAside: setInkAside()', touched)
+        self.assertIn('StudyBoards.isInk(', self.body(touched, 'func inkEnded(lost: Bool)'), 'one rule for what a stroke is')
+        # Kept when the Pencil lifts (on a catcher, or on the canvas by its clock), and on every way the board closes.
+        self.assertIn('if !t.pencilDown { model.keepBoardStrokesAside() }', touched)
+        self.assertIn('pencilLifted: { model.keepBoardStrokesAside() }', board)
+        self.assertEqual(board.count('pencilLifted: { model.keepBoardStrokesAside() }'), 2, 'a zone and Book notes')
+        self.assertIn('controller.boardPencilLifted = host.pencilLifted', (SOURCES / 'Views/DrawingSheet.swift').read_text())
+        self.assertIn('boardPencilLifted?()', self.pencil())
+        self.assertIn('keepBoardStrokesAside()', self.body(board, 'private func leaveWriting('))
+        self.assertIn('if phase != .active { model.keepBoardStrokesAside() }', board)
+        self.assertIn('keepBoardStrokesAside()', board.split('.onChange(of: model.drawing?.id) { _, _ in', 1)[1].split('}', 1)[0])
+        gone = board.split('.onDisappear {', 1)[1].split('model.boardOnScreen = nil', 1)[0]
+        self.assertIn('keepBoardStrokesAside()', gone)
+        writing = (SOURCES / 'Model/BoardWriting.swift').read_text()
+        for head in ('func writeOnBoard(', 'func saveAndCloseOpenBox(', 'func leaveBoardWriting('):
+            self.assertIn('keepBoardStrokesAside()', self.body(writing, head), head)
+        # And drawn meanwhile.
+        self.assertIn('model.boardStrokesAside', self.body(board, 'private func boxHost('))
+
+    def test_a_finished_pan_never_leaves_the_board_moving(self):
+        pan = self.body(self.board(), 'private func boardFingerPan(')
+        self.assertIn('if ended { dragPan = .zero }', pan, 'a pan opened in a zone may close once Book notes is written in')
+
+
+class GateCausesSourceTests(unittest.TestCase):
+    """Lane gate-causes: the mended causes of the gate's false failures, kept mended."""
+    UI = SOURCES.parent / 'UITests'
+
+    def ui(self, name):
+        return (self.UI / (name + '.swift')).read_text()
+
+    def test_every_class_the_gate_runs_lets_the_keyboard_notice_pass(self):
+        # A new simulator's first key brings "... Keyboard Detected", and XCUITest's own handler fails looking for its
+        # Cancel. One helper answers for that notice alone and taps nothing.
+        helper = self.ui('KeyboardPrompt')
+        self.assertIn('alert.label.contains("Keyboard Detected")', helper)
+        code = '\n'.join(line for line in helper.split('\n') if not line.strip().startswith('//'))
+        self.assertNotIn('.tap', code)
+        self.assertNotIn('return true', code)
+        gate = (SOURCES.parent / 'tools/release-gate.sh').read_text()
+        run = set(re.findall(r'^\s*add \w+ \w+ (\w+UITests)', gate, re.M))
+        self.assertGreater(len(run), 30, "the gate's items are found")
+        pressing = 0
+        for file in self.UI.glob('*.swift'):
+            source = file.read_text()
+            if file.name != 'KeyboardPrompt.swift':
+                self.assertNotIn('Keyboard Detected")', source, file.name + ': its own copy of the helper')
+            if 'typeKey(' in source and run & set(re.findall(r'class (\w+): XCTestCase', source)):
+                pressing += 1
+                self.assertIn('letKeyboardPromptPass()', source, file.name + ' presses a key in the gate')
+        self.assertGreater(pressing, 15)
+
+    def test_the_stack_check_reads_the_installed_app_and_never_forgives_a_wrong_size(self):
+        gate = self.ui('ReleaseGate')
+        check = swift_member(gate, 'static func checkIPadStack(')
+        self.assertLess(check.index('$0 != oneMegabyte'), check.index('Thread.sleep'), 'a wrong size fails before any wait')
+        self.assertIn('static let oneMegabyte: UInt64 = 0x100000', gate)
+        self.assertIn('within seconds: TimeInterval = 30', check)
+        stacks = swift_member(gate, 'private static func appMainStacks()')
+        self.assertIn('deviceData()', stacks, "from the device's own data folder, not folders up from the runner")
+        self.assertIn('info["CFBundleIdentifier"] as? String == AppIdentity.bundleID', stacks)
+        self.assertNotIn('Build/Products', gate, 'never the built product')
+        self.assertIn('if isRunning { try checkIPadStack() }', gate)
+        self.assertIn('try ReleaseGate.checkIPadStack()', self.ui('ReleaseGateUITests'))
+
+    def test_the_today_test_says_whether_barnes_is_beside_it(self):
+        today = self.ui('TodayNavigationUITests')
+        self.assertIn('for commentary in ["NO", "YES"]', today)
+        self.assertIn('"-columnBroughtIntoTiles", commentary == "YES" ? "NO" : "YES"', today)
+        self.assertIn('static let columnsBroughtKey = "columnBroughtIntoTiles"', (SOURCES / 'App/ColumnTabs.swift').read_text())
+        self.assertIn('if commentary == "NO", orientation == .landscapeLeft {', today)
+        barnes = today.split('if commentary == "YES" {', 1)[1].split('}', 1)[0]
+        self.assertIn('XCTAssertTrue(app.descendants(matching: .any)["tab.page:column/barnes"]', barnes)
+
+    def test_the_speed_tests_touch_the_screen_without_xcuitest_reading_the_page(self):
+        # Before a touch XCUITest looks for alerts in every app in front, which reads every stroke on the canvas: 4 s
+        # before each stroke on the journal's full day, measured as the app's freeze (2026-12-13).
+        speed = self.ui('SpeedUITests')
+        self.assertEqual(speed.count('"com.apple.springboard"'), 1, 'one way to the screen')
+        quiet = swift_member(speed, 'private func quietScreen(')
+        self.assertIn('"com.apple.springboard"', quiet)
+        self.assertIn('screen.setValue(true, forKey: "doesNotHandleUIInterruptions")', quiet)
+        self.assertIn('XCTFail(', quiet)
+        self.assertEqual(speed.count('quietScreen().coordinate('), 4)
+
+    def test_the_timing_log_reads_one_clock(self):
+        log = (SOURCES / 'Model/TimingLog.swift').read_text()
+        self.assertEqual(log.count('systemUptime'), 1)
+        clock = swift_member(log, 'private static var uptime: TimeInterval {')
+        self.assertRegex(clock, r'(?s)#if DEBUG\n\s*if let clockForTest.*?#endif\n\s*return ProcessInfo')
+        self.assertIn('nonisolated static let felt: TimeInterval = 0.05', log)
+        debug = log.split('static var clockForTest: TimeInterval?', 1)
+        self.assertGreater(debug[0].rindex('#if DEBUG'), debug[0].rindex('#endif'), 'a debug build only')
+
+    def test_reading_handwriting_stops_before_it_looks_for_what_waits(self):
+        index = swift_member((SOURCES / 'Model/HandwritingIndex.swift').read_text(), 'func catchUp(')
+        last = index.split('places = nextPlaces\n', 1)[1].split('for next in waiting(model) {', 1)[0]
+        self.assertIn('guard !Task.isCancelled, !paused else { return }', last)
 
 
 if __name__ == '__main__':

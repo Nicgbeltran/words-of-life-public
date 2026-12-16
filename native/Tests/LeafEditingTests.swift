@@ -607,6 +607,115 @@ import XCTest
         _ = container
     }
 
+    /// After each drawing-box save, and at its open, the page's marks get their leases (what a reading or a
+    /// word correction is checked against). They used to read the leaf, its pieces and the page's elements
+    /// once per mark: 94 ms after each save of his Galatians 2 sermon page, 4 marks (lane leases-speed,
+    /// 2026-12-07). Now the pieces are fetched once a call. The values are checked against geometry worked
+    /// out here (where each mark's writing is now), not against the one-flag form, so they hold on the old
+    /// code too; only the fetch count fails there.
+    func testLeasesAfterASaveReadTheLeafOnceAndMatchEachMarksOwn() throws {
+        let (container, actions, leaf, controller, store, ids) = try boxStudy()
+        let context = container.mainContext
+        let blue = store.strokesList[1]
+        func flag(_ uid: String, _ elements: [String], words: String, page: String = "page", leafUID: String? = nil) -> QuestionFlag {
+            let flag = QuestionFlag(uid: uid); flag.leafUID = leafUID ?? leaf.uid; flag.pageUID = page
+            flag.elementIDsJSON = WritingRule.json(elements); flag.label = words; flag.labelOrigin = "user"
+            context.insert(flag); return flag
+        }
+        let moved = flag("moved", [ids[0]], words: "Moved words")
+        moved.region = CGRect(x: 96, y: 96, width: 78, height: 28)  // the red stroke as drawn, before the lasso
+        moved.outline = Questions.outlineText([96, 96, 174, 96, 174, 124, 96, 124])
+        let still = flag("still", [ids[1]], words: "Still words")
+        let part = flag("part", [ids[1], "erased-elsewhere"], words: "Part words")  // half its writing gone
+        _ = flag("gone", ["erased-elsewhere"], words: "Gone words")                 // all of it gone: no region
+        let removed = flag("removed", [ids[1]], words: "Removed words"); removed.removedAt = .now
+        _ = flag("other-page", [ids[1]], words: "Other page", page: "other")
+        _ = flag("other-leaf", [ids[1]], words: "Other leaf", leafUID: "leaf/elsewhere")
+        try context.save()
+        // The lasso moves the red stroke 100 points right and down; the box saves.
+        var tools = DrawingTools(); tools.select(.lasso); tools.lassoStyle = .rectangle
+        drag(store, from: (50, 50), to: (220, 160), tools: tools)
+        drag(store, from: (135, 110), to: (235, 210), tools: tools)
+        try saveBox(actions, leaf, controller, store)
+
+        let movedBox = CGRect(x: 196, y: 196, width: 78, height: 28), blueBox = try XCTUnwrap(DrawingSelection.bounds([blue]))
+        let expected: [String: (box: CGRect, words: String)] = [
+            "moved": (movedBox, "Moved words"), "still": (blueBox, "Still words"), "part": (blueBox, "Part words")]
+        func check(_ leases: [String: MarkLabel.Lease], on leaf: WritingLeaf, removedAt: Date? = nil, _ when: String) {
+            XCTAssertEqual(Set(leases.keys), Set(expected.keys), "\(when): the page's live marks with writing left, no other")
+            let shown = actions.leafElements(leaf, page: "page").map(\.id)
+            XCTAssertEqual(shown.count, 2, when)
+            for (uid, want) in expected {
+                guard let lease = leases[uid] else { continue }
+                XCTAssertEqual(CGRect(x: lease.mark.x, y: lease.mark.y, width: lease.mark.width, height: lease.mark.height), want.box, "\(when) \(uid): where its writing is now")
+                XCTAssertEqual(lease.mark.label, want.words, "\(when) \(uid): its own words, never another mark's")
+                XCTAssertEqual(lease.leafUID, leaf.uid, when); XCTAssertEqual(lease.pageUID, "page", when)
+                XCTAssertEqual(lease.drawingUID, "leaf-page/\(leaf.uid)/page", when)
+                XCTAssertEqual(lease.elements?.map(\.id), shown, "\(when) \(uid): the page's shown writing")
+                XCTAssertEqual(lease.removedAt, removedAt, "\(when) \(uid)")
+                XCTAssertEqual(lease, actions.markLease(actions.questionFlag(uid)!), "\(when) \(uid): the one-flag lease")
+            }
+            XCTAssertEqual(leases["moved"]?.mark.outline, [196, 196, 274, 196, 274, 224, 196, 224], "\(when): the loop moved with its writing")
+        }
+        func count(_ name: String) -> Int { ReaderWork.count(of: name) }
+
+        // Cold, as after a save (the cache's regions dropped): the leaf's pieces fetched once, not once per mark.
+        XCTAssertFalse(context.hasChanges)
+        let fetches = count("placePieceFetches"), reads = count("leafLeaseReads")
+        let afterSave = actions.questionLeases(onLeaf: leaf, page: "page")
+        XCTAssertEqual(count("placePieceFetches") - fetches, 1, "one fetch of the leaf's pieces for all the marks, not one per mark")
+        XCTAssertEqual(count("leafLeaseReads") - reads, 1)
+        check(afterSave, on: leaf, "after the save")
+        check(actions.questionLeases(onLeaf: leaf, page: "page"), on: leaf, "warm")
+        // A page with no marks reads none of the writing.
+        let empty = count("placePieceFetches")
+        XCTAssertEqual(actions.questionLeases(onLeaf: leaf, page: "no-marks"), [:])
+        XCTAssertEqual(count("placePieceFetches") - empty, 0, "a page with no marks fetches no pieces")
+        // An unsaved change in the context (nothing cached): the leaf in Trash, then its note.
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        leaf.removedAt = day
+        XCTAssertTrue(context.hasChanges)
+        check(actions.questionLeases(onLeaf: leaf, page: "page"), on: leaf, removedAt: day, "the leaf in Trash")
+        leaf.removedAt = nil
+        let note = try XCTUnwrap(actions.note("box-note")); note.deletedAt = day
+        check(actions.questionLeases(onLeaf: leaf, page: "page"), on: leaf, removedAt: day, "its note in Trash")
+        note.deletedAt = nil; try context.save()
+        // Two copies of the leaf (CloudKit): the stale one passed in, the leases follow the copy that wins.
+        let stale = WritingLeaf(uid: leaf.uid, anchor: leaf.anchor, noteUID: leaf.noteUID)
+        stale.updatedAt = .distantPast; stale.removedAt = day; context.insert(stale); try context.save()
+        XCTAssertTrue(actions.leaf(leaf.uid) === leaf)
+        check(actions.questionLeases(onLeaf: stale, page: "page"), on: leaf, "a stale copy passed in")
+
+        // Opening the box asks for the same leases.
+        let model = AppModel(library: try Library.inMemory(), context: context,
+                             defaults: UserDefaults(suiteName: "wol-leases-\(UUID().uuidString)")!, keepsArchive: false)
+        let opened = DrawingController()
+        model.prepareMarkReading(opened, replacing: nil, leafUID: leaf.uid, pageUID: "page")
+        check(opened.savedMarkLeases, on: leaf, "the box opened")
+        XCTAssertEqual(still.uid, "still"); XCTAssertEqual(part.uid, "part")
+    }
+
+    /// A leaf whose note hasn't arrived yet (CloudKit can bring the leaf first) and a sermon's leaf, with no
+    /// note: both still get the whole lease, as the one-flag form gives it.
+    func testLeasesOnALeafWithoutItsNoteRowOrWithNoNote() throws {
+        let container = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let actions = StudyActions(context: container.mainContext), context = container.mainContext
+        let anchor = Anchor(book: "Example", chapter: 1, start: 1, end: 1, sourceHash: "h", quote: "example", startOffset: 0, endOffset: 7)
+        for noteUID in ["note-not-arrived", nil] as [String?] {
+            let leaf = try actions.addLeaf(anchor, noteUID: noteUID)
+            let stroke = DrawingData.Stroke(tool: "pen", color: "red", size: 6, points: [[40, 40, 0.5], [140, 90, 0.5]])
+            let kept = try actions.writeLeaf(leaf, page: "p", baseline: [], drawing: DrawingData(height: 400, paper: "plain", strokes: [stroke]))
+            let flag = QuestionFlag(uid: "mark-\(noteUID ?? "sermon")"); flag.leafUID = leaf.uid; flag.pageUID = "p"
+            flag.elementIDsJSON = WritingRule.json([kept[0].id]); flag.label = "Words"; context.insert(flag); try context.save()
+            let lease = try XCTUnwrap(actions.questionLeases(onLeaf: leaf, page: "p")[flag.uid], noteUID ?? "sermon")
+            XCTAssertEqual(lease.leafUID, leaf.uid, noteUID ?? "sermon")
+            XCTAssertEqual(lease.elements?.map(\.id), [kept[0].id], noteUID ?? "sermon")
+            XCTAssertEqual(CGRect(x: lease.mark.x, y: lease.mark.y, width: lease.mark.width, height: lease.mark.height),
+                           DrawingSelection.bounds([stroke]), noteUID ?? "sermon")
+            XCTAssertEqual(lease, actions.markLease(flag), noteUID ?? "sermon")
+        }
+    }
+
     private func boxStudy() throws -> (ModelContainer, StudyActions, WritingLeaf, DrawingController, StrokeStore, [String]) {
         let container = try ModelContainer(for: Schema(StudySchema.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let actions = StudyActions(context: container.mainContext)

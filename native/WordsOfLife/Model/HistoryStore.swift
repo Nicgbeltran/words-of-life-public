@@ -60,8 +60,38 @@ extension StudyActions {
     /// are left out, and a day's page has no Earlier Versions or Bring Back (its writing is all there: the
     /// eraser and Undo are its way back, and nothing is ever deleted). True reads them as a sermon's are.
     static let historyHoldsJournal = false
+    /// Whether History holds this accepted piece: one it can draw, or a leaf's named page it can't (said so there).
+    static func historyHolds(_ piece: WritingPiece, missing: Set<String>) -> Bool {
+        !missing.contains(piece.uid) && WritingRule.drawable(piece) || piece.placeKind == "leaf" && piece.pageUID != nil
+    }
 
-    func historySnapshot() -> History.Snapshot {
+    /// The chapter's ink groups holding a verse that have more than one moment, in the study's order: what "Earlier
+    /// Versions…" in the words' menu offers. The snapshot's own answer (`data.places` of the words, `placeMoments`),
+    /// asked of those groups' rows alone: the menu is worked out at every selection, and the whole study's snapshot,
+    /// built for it after any change, froze the iPad 4.6-5.9 s (0.180.0's timing log, 2026-12-12; lane ipad-2x).
+    /// Not `historyPlacesWithEarlier`: that counts pieces no one can read and writing from before the move, which
+    /// the snapshot leaves out, so the menu would offer versions History hasn't got.
+    func inkGroupsWithEarlier(on reference: History.Reference) -> [String] {
+        let resource = reference.resource, book = reference.book, chapter = reference.chapter
+        let groups = fetch(ScriptureInk.self, #Predicate { $0.resource == resource && $0.book == book && $0.chapter == chapter })
+            .filter { reference.contains($0.anchor) }
+        guard !groups.isEmpty else { return [] }
+        let ids = Array(Set(groups.map(\.uid)))
+        let rows = fetch(WritingPiece.self, #Predicate { ids.contains($0.placeUID) })
+        let missing = rows.isEmpty ? [] : DrawingFiles.missingPieces(in: context)
+        var moments: [String: Set<String>] = [:]
+        for piece in acceptedLeafPieces(Self.historyHoldsJournal ? rows : rows.filter { !$0.isJournalDays }) where Self.historyHolds(piece, missing: missing) {
+            moments[piece.placeUID, default: []].insert(piece.uid)
+        }
+        for change in acceptedLeafChanges(fetch(WritingChange.self, #Predicate { ids.contains($0.placeUID) })) {
+            moments[change.placeUID, default: []].insert(change.uid)
+        }
+        return groups.map(\.uid).filter { (moments[$0]?.count ?? 0) > 1 }
+    }
+
+    func historySnapshot() -> History.Snapshot { TimingWork.span(.history) { readHistory() } }
+    private func readHistory() -> History.Snapshot {
+        ReaderWork.count("historySnapshots")
         var data = History.Snapshot()
         let missing = DrawingFiles.missingPieces(in: context)
         let pieces = acceptedLeafPieces(Self.historyHoldsJournal ? fetch(WritingPiece.self) : studyWritingPieces())
@@ -71,7 +101,7 @@ extension StudyActions {
             guard let source, source.hasPrefix("leaf-revision/") else { continue }
             migrationDates[source] = max(migrationDates[source] ?? .distantPast,at)
         }
-        data.pieces = pieces.filter { !missing.contains($0.uid) && WritingRule.drawable($0) || $0.placeKind == "leaf" && $0.pageUID != nil }.map { p in
+        data.pieces = pieces.filter { Self.historyHolds($0, missing: missing) }.map { p in
             History.Piece(row: missing.contains(p.uid) ? WritingRule.Piece(uid: p.uid, elements: [], replaces: [:], createdAt: p.createdAt, noteUID: p.noteUID) : WritingRule.piece(p), place: p.placeUID, kind: p.placeKind,
                 anchor: Anchor(resource: p.resource, book: p.book, chapter: p.chapter, start: p.start, end: p.end, sourceHash: p.sourceHash,
                     quote: p.quote, startOffset: p.startOffset, endOffset: p.endOffset, contextBefore: p.contextBefore, contextAfter: p.contextAfter), space: p.space,
@@ -187,8 +217,7 @@ extension StudyActions {
                 append(row, on: attachment.anchor)
             }
         }
-        for v in data.marks {
-            let state = History.markState(v, graph: data.marks.filter { $0.at <= v.at }, meanings: data.meanings)
+        for (v, state) in zip(data.marks, History.markStates(data.marks, meanings: data.meanings)) {
             let row = History.StoryRow(id: "highlight/" + v.id, kind: "highlight", item: v.mark, version: v.id, at: v.at,
                 title: v.removed ? "Highlight removed" : state.meaning ?? "Highlight", detail: v.snapshot.anchor.quote, reference: reference(v.snapshot.anchor))
             append(row, on: v.snapshot.anchor)

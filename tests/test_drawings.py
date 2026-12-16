@@ -305,6 +305,26 @@ class DrawingTests(unittest.TestCase):
                   '"crop":[0.1,0.2,0.9,0.2,0.9,0.8,0.1,0.8]}]}')
         self.assertEqual(json.dumps(check_drawing(json.loads(native)), separators=(',', ':')), native)
 
+    def test_photo_handles(self):
+        # A photo's handles (the native app's TextBoxes.swift, lane photo-handles, 2026-12-06): a side
+        # crops that edge with a Rectangle crop whose untouched edges are 0 and 1, and Rotate turns
+        # the box. The native archive writes it as check_drawing does (PhotoHandlesTests).
+        native = ('{"v":1,"width":1000,"height":800,"paper":"plain","strokes":[],"texts":[{"x":160.0,"y":100.0,"width":240.0,'
+                  '"size":24.0,"color":"ink","text":"","padding":0.0,"angle":90.0,"height":200.0,'
+                  '"photo":"0b5c3f1e-1111-4222-8333-c40900000077","crop":[0.2,0.0,1.0,0.0,1.0,1.0,0.2,1.0]}]}')
+        self.assertEqual(json.dumps(check_drawing(json.loads(native)), separators=(',', ':')), native)
+        photo = {'x': 100, 'y': 100, 'width': 300, 'size': 24, 'color': 'ink', 'text': '', 'padding': 0, 'height': 200,
+                 'photo': '0b5c3f1e-1111-4222-8333-c40900000077'}
+        # The edges a side handle can leave: exactly 2% kept, the top 5% of a tall screenshot, a turn
+        # come round past 180, a box at the page's top left and one far down a grown page.
+        for box in ({**photo, 'crop': [0, 0, 0.02, 0, 0.02, 1, 0, 1]}, {**photo, 'crop': [0, 0, 1, 0, 1, 0.05, 0, 0.05]},
+                    {**photo, 'angle': -170}, {**photo, 'angle': 180}, {**photo, 'x': 0, 'y': 0},
+                    {**photo, 'y': 23600, 'crop': [0, 0, 1, 0, 1, 0.8, 0, 0.8]}):
+            with self.subTest(box=box):
+                check_drawing({**sketch(), 'height': 24000, 'strokes': [], 'texts': [box]})
+        with self.assertRaises(ValueError):
+            check_drawing({**sketch(), 'strokes': [], 'texts': [{**photo, 'angle': 190}]})
+
     def test_text_box_styles(self):
         # GoodNotes' formatting for text boxes (2026-10-06): each key only when it isn't the default.
         base = {'x': 40, 'y': 60, 'width': 500, 'size': 28, 'color': 'blue', 'text': 'Grace and peace'}

@@ -24,7 +24,8 @@ import SwiftData
 /// its pages and everything in it stay.
 @Model
 final class SermonSession {
-    var uid: String = ""
+    #Index<SermonSession>([\.uid], [\.deletedAt])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     @Attribute(.allowsCloudEncryption) var title: String = ""
     @Attribute(.allowsCloudEncryption) var speaker: String = ""
     /// The day it was preached, a local calendar day "yyyy-MM-dd" (as Daily's days); nil when not given.
@@ -78,7 +79,8 @@ final class SermonSession {
 /// A passage a sermon cited (idea 29), in the sermon's order. Removing one tombstones it.
 @Model
 final class SermonPassage {
-    var uid: String = ""
+    #Index<SermonPassage>([\.sermonUID], [\.uid])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var sermonUID: String = ""
     /// PassageRef's fields.
     var book: String = ""
@@ -115,7 +117,8 @@ final class SermonPassage {
 /// Filing's). Taking it out tombstones the entry; the note is untouched.
 @Model
 final class SermonEntry {
-    var uid: String = ""
+    #Index<SermonEntry>([\.sermonUID], [\.noteUID], [\.uid])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var sermonUID: String = ""
     var noteUID: String = ""
     /// "capture" (Sermon capture), "study" (My study) or "discussion" (Discussion): idea 35.
@@ -162,12 +165,30 @@ enum SermonRecord {
     static let titleLimit = 200, speakerLimit = 120, translationLimit = 60
     static let mostPassages = 300
 
-    static func untitled(_ day: String?) -> String {
-        guard let day, let date = Day.date(day) else { return "Sermon" }
+    private static let formatterLock = NSLock()
+    private static let untitledFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_GB")
         f.dateFormat = "d MMMM yyyy"
-        return "Sermon, " + f.string(from: date)
+        return f
+    }()
+    private static let shortDayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "EEE d MMM yyyy"
+        return f
+    }()
+    private static let longDayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "EEEE d MMMM yyyy"
+        return f
+    }()
+
+    static func untitled(_ day: String?) -> String {
+        guard let day, let date = Day.date(day) else { return "Sermon" }
+        formatterLock.lock(); defer { formatterLock.unlock() }
+        return "Sermon, " + untitledFormatter.string(from: date)
     }
 
     /// A day as the app keeps days ("2026-10-05"), checked: nil for anything else.
@@ -180,10 +201,8 @@ enum SermonRecord {
     /// October 2026" when `long`; nil without a day.
     static func dayLabel(_ day: String?, long: Bool = false) -> String? {
         guard let day, let date = Day.date(day) else { return nil }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_GB")
-        f.dateFormat = long ? "EEEE d MMMM yyyy" : "EEE d MMM yyyy"
-        return f.string(from: date)
+        formatterLock.lock(); defer { formatterLock.unlock() }
+        return (long ? longDayFormatter : shortDayFormatter).string(from: date)
     }
 
     /// Everything a day can be searched by (idea 53): "2026-10-05", "Sunday 5 October 2026", "Sun 5 Oct 2026".
@@ -386,18 +405,19 @@ extension StudyActions {
 
     /// The passages a sermon cited, in order; the same passage once (two devices may each have
     /// cited it before they synced: the first stays).
-    func passages(of sermon: SermonSession, removed: Bool = false) -> [SermonPassage] {
+    func passages(of sermon: SermonSession, removed: Bool = false, among supplied: [SermonPassage]? = nil) -> [SermonPassage] {
         let uid = sermon.uid
         var seen = Set<String>()
-        return fetch(SermonPassage.self, #Predicate { $0.sermonUID == uid })
+        let rows = supplied ?? fetch(SermonPassage.self, #Predicate { $0.sermonUID == uid })
+        return rows
             .filter { ($0.removedAt != nil) == removed }
             .sorted { ($0.position, $0.createdAt, $0.uid) < ($1.position, $1.createdAt, $1.uid) }
             .filter { seen.insert($0.label).inserted }
     }
 
     /// Every entry of a sermon, taken out ones too, one per uid (the newest of any copies).
-    private func allEntries(of sermonUID: String) -> [SermonEntry] {
-        let all = fetch(SermonEntry.self, #Predicate { $0.sermonUID == sermonUID })
+    private func allEntries(of sermonUID: String, among supplied: [SermonEntry]? = nil) -> [SermonEntry] {
+        let all = supplied ?? fetch(SermonEntry.self, #Predicate { $0.sermonUID == sermonUID })
         return Array(Dictionary(all.map { ($0.uid, $0) }, uniquingKeysWith: { $0.updatedAt >= $1.updatedAt ? $0 : $1 }).values)
     }
 
@@ -414,14 +434,16 @@ extension StudyActions {
     /// What's in a sermon, part by part (capture, study, discussion), each in order: the notes put
     /// in it and its own pages (a page whose entry hasn't arrived yet goes at the end of the capture).
     /// Notes in Trash only with `trashed`.
-    func items(in sermon: SermonSession, trashed: Bool = false, among every: [Note]? = nil) -> [SermonItem] {
+    func items(in sermon: SermonSession, trashed: Bool = false, among every: [Note]? = nil,
+               entries suppliedEntries: [SermonEntry]? = nil,
+               notesByUID: [String: Note]? = nil, notesByResource: [String: [Note]]? = nil) -> [SermonItem] {
         let resource = sermon.resource
-        let entries = allEntries(of: sermon.uid).filter { $0.removedAt == nil }
+        let entries = allEntries(of: sermon.uid, among: suppliedEntries).filter { $0.removedAt == nil }
         // `among`: every note, read once by a caller going through many sermons (the sidebar's cards,
         // lane speed-audit): a note fetch resolves every note's copies, so one per sermon was 20 of them.
-        let pages = every.map { $0.filter { $0.resource == resource } } ?? fetch(Note.self, #Predicate { $0.resource == resource })
+        let pages = notesByResource?[resource] ?? every.map { $0.filter { $0.resource == resource } } ?? fetch(Note.self, #Predicate { $0.resource == resource })
         var notes = Dictionary(pages.map { ($0.uid, $0) }, uniquingKeysWith: { a, _ in a })
-        let known = every.map { Dictionary($0.map { ($0.uid, $0) }, uniquingKeysWith: { a, _ in a }) }
+        let known = notesByUID ?? every.map { Dictionary($0.map { ($0.uid, $0) }, uniquingKeysWith: { a, _ in a }) }
         for e in entries where notes[e.noteUID] == nil { if let n = known?[e.noteUID] ?? note(e.noteUID) { notes[n.uid] = n } }
         let byNote = Dictionary(entries.map { ($0.noteUID, $0) }, uniquingKeysWith: { a, _ in a })
         func rank(_ part: String) -> Int { SermonRecord.parts.firstIndex(of: part) ?? SermonRecord.parts.count }

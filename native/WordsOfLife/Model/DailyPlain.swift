@@ -87,7 +87,7 @@ enum StudyImportNames {
         "drawings": "Handwritten pages", "scripture_ink": "Ink on the Bible", "ink": "Ink", "page_writing": "Writing on the page",
         "note_attachments": "Notes attached to passages", "passage_links": "Passage links", "clippings": "Clippings",
         "saved_filters": "Saved filters", "places": "Reading places", "commentary_reads": "Commentary read",
-        "commentary_order": "Your works", "style_presets": "Highlight styles", "study_setups": "Study setups",
+        "commentary_order": "Commentary templates", "style_presets": "Highlight styles", "study_setups": "Study setups",
         "study_workflows": "Studies", "topic_studies": "Topic studies", "topic_study_items": "Topic study items", "study_boards": "Study boards", "book_outline": "Book outlines", "discourse_arcs": "Discourse arcs", "marked_words": "Words highlighted through a book" /* w1-inductive */,
         "outlines": "Outlines", "templates": "Templates", "corrections": "Handwriting corrections",
         "lessons": "Group lessons",  // Lane w1-lesson

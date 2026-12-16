@@ -30,6 +30,9 @@ final class AcrossDevicesTests: XCTestCase {
     func model(_ container: ModelContainer) -> AppModel {
         let model = AppModel(library: library, context: container.mainContext, defaults: UserDefaults(suiteName: "wol-across-\(UUID().uuidString)")!,
                              keepsArchive: false)
+        // Not the tabs another test (or an earlier run) saved: a window's tiles are kept in UserDefaults.standard
+        // whatever the model's own defaults are, and a saved tab in front changes what these tests read.
+        model.tiles = AppModel.startingTiles()
         model.location = .init(book: "Example", chapter: 1)
         model.continuity.folder = folder
         model.continuity.keepsWork = true

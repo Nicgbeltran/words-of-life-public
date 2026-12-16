@@ -55,6 +55,8 @@ struct TabPageView: View {
         case .lesson(let uid): LessonPage(lessonUID: uid)
         // Lane journal: the list of journal days (a day's own page is a `sermonScroll`, above).
         case .journal: JournalPage()
+        // Lane faster-stats: what the behaviours on his journal days show.
+        case .fasterStats: FasterStatsPage()
         case .facsimile(let id, let start):
             if let work = Facsimiles.shared.work(id) {
                 FacsimileReader(work: work, start: start, close: {})
@@ -107,6 +109,16 @@ struct ColumnTabPage: View {
             ObserveFirstGate {  // w1-inductive: Observe first
             VerseByVerseColumn(focus: linked ? model.readingVerse : model.selection?.start, oneWork: {
                 model.replaceColumnTab(id, with: AppModel.usualCommentary)
+            }, everything: {
+                // Everything alongside, in front in this tile: his works through the chapter stay a
+                // tab away (lane Everything beside; never in this tab's place).
+                FeatureUse.count(.everyWorkEverything)
+                AppModel.viewDefaults.set(EveryWork.Mode.everything.rawValue, forKey: "verseColumnModeBeside")
+                if model.tiles.contains(TabPage.column(EveryWork.columnID).id) {
+                    model.revealColumnTab(EveryWork.columnID)
+                } else if let tile = model.tiles.tile(holding: TabPage.column(id).id)?.id {
+                    model.openColumnTab(EveryWork.columnID, in: tile)
+                }
             }, accessory: AnyView(BesideAddMenu(adding: $adding)))
             }
         } else {
@@ -124,6 +136,12 @@ struct ColumnTabPage: View {
                 if model.tiles.contains(TabPage.column(EveryWork.columnID).id) { model.revealColumnTab(EveryWork.columnID) } else { model.replaceColumnTab(id, with: EveryWork.columnID) }
             }, verseByVerse: {
                 if model.tiles.contains(TabPage.column(VerseByVerse.columnID).id) { model.revealColumnTab(VerseByVerse.columnID) } else { model.replaceColumnTab(id, with: VerseByVerse.columnID) }
+            }, everything: {
+                // The whole library on these verses: Every Source's third mode, in this tab's place
+                // (or its own tab brought forward), as Every source's chip does (lane Everything beside).
+                FeatureUse.count(.everyWorkEverything)
+                AppModel.viewDefaults.set(EveryWork.Mode.everything.rawValue, forKey: "verseColumnModeBeside")
+                if model.tiles.contains(TabPage.column(EveryWork.columnID).id) { model.revealColumnTab(EveryWork.columnID) } else { model.replaceColumnTab(id, with: EveryWork.columnID) }
             })
             }
             }

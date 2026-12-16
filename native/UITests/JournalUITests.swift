@@ -18,6 +18,7 @@ final class JournalUITests: XCTestCase {
         guard ReleaseGate.isOn("WOL_JOURNAL") else { throw ReleaseGate.skip("Set TEST_RUNNER_WOL_JOURNAL=1") }
         try ReleaseGate.requireIPadStack()
         continueAfterFailure = false
+        letKeyboardPromptPass()
     }
 
     override func tearDown() {
@@ -369,6 +370,193 @@ final class JournalUITests: XCTestCase {
         XCTAssertEqual(Self.pieces(store, day: today).count, had, "a page only looked at was saved")
     }
 
+    /// The author, 2026-12-05: "build it as drawn, tap to add". A tap on a behaviour in a stage's list puts it on
+    /// the page under that stage, a text box of his; the list stays open and ticks it, a second tap on it adds
+    /// nothing, the next one tapped goes after it on its row, Undo takes the last off again, and the one left
+    /// is saved with the day and is where it was when the day is opened again. The behaviours are made up,
+    /// with a word of this run's so a page the class has used before still takes them. On a past day of its
+    /// own (the Journal page's calendar opens it): what it leaves on the page is that day's latest writing,
+    /// and on today's page the tests after it would open today scrolled down to it, not at its top.
+    func testATapOnABehaviourPutsItOnThePageUnderItsStage() throws {
+        guard let qa = ProcessInfo.processInfo.environment["WOL_QA_STORE"] else { throw ReleaseGate.skip("A scratch WOL_QA_STORE is required") }
+        let day = Self.day(back: 4)
+        let reference = qa + "/faster-reference"
+        try FileManager.default.createDirectory(atPath: reference, withIntermediateDirectories: true)
+        let run = String(UUID().uuidString.prefix(5)).lowercased()
+        let one = "made-up \(run) one", two = "made-up \(run) two"
+        let file = #"{"stages":[{"name":"Anxiety (A)","behaviours":[""# + one + #"",""# + two + #"","made-up three"]}]}"#
+        try Data(file.utf8).write(to: URL(fileURLWithPath: reference + "/faster-scale.json"))
+        turned(isPad ? .landscapeLeft : .portrait)
+        let (app, dump, store) = try launch(drawingOpen: "scroll=3200", reference: reference)
+        var showed = false
+        defer { putSidebarAway(app, showed: showed); app.terminate() }
+        let had = Self.pieces(store, day: day).count
+        openFromJournalPage(app, day, showed: &showed)
+        let before = box(dump)
+        let printed = (before["texts"] as? [[String: Any]] ?? []).count
+        func texts() -> [[String: Any]] { SermonBoxJourney.json(dump)["texts"] as? [[String: Any]] ?? [] }
+        func placed(_ words: String) -> (x: Double, y: Double)? {
+            texts().first { $0["text"] as? String == words }.flatMap { t in
+                guard let x = t["x"] as? Double, let y = t["y"] as? Double else { return nil }
+                return (x, y)
+            }
+        }
+
+        let anxiety = app.buttons["faster.stage.2"]
+        XCTAssertTrue(anxiety.waitForExistence(timeout: 30), "no dropdown beside Anxiety (A)")
+        let card = app.descendants(matching: .any)["faster.card.2"].firstMatch
+        anxiety.tap()
+        if !card.waitForExistence(timeout: 8), anxiety.exists, anxiety.isHittable { anxiety.tap() }  // a dropped first touch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the dropdown didn't open the stage's behaviours")
+
+        // The second behaviour, tapped: on the page, under Anxiety and above Speeding Up, where the stage's words begin.
+        let second = app.buttons["faster.behaviour.2.1"]
+        XCTAssertTrue(second.waitForExistence(timeout: 5), "the list's rows aren't buttons")
+        second.tap()
+        SermonBoxJourney.wait("the tapped behaviour on the page", timeout: 15) { placed(two) != nil }
+        guard let stage = placed("Anxiety (A)"), let below = placed("Speeding Up (S)"), let first = placed(two) else {
+            return XCTFail("the stage, the next stage or the tapped behaviour isn't on the page: \(texts().compactMap { $0["text"] as? String })")
+        }
+        XCTAssertEqual(texts().count, printed + 1)
+        XCTAssertGreaterThan(first.y, stage.y, "it isn't under its stage")
+        XCTAssertLessThan(first.y, below.y, "it is in the next stage's room")
+        XCTAssertEqual(first.x, stage.x, accuracy: 1, "its words don't begin where the stage's do")
+
+        // The list is still open and ticks it; a second tap on it adds nothing.
+        XCTAssertTrue(card.exists, "the list closed on the tap")
+        SermonBoxJourney.wait("the list ticking what was added", timeout: 10) { (second.value as? String) == "on the page" }
+        second.tap()
+        // The next one goes after it, on its row.
+        let firstRow = app.buttons["faster.behaviour.2.0"]
+        firstRow.tap()
+        SermonBoxJourney.wait("the next behaviour on the page", timeout: 15) { placed(one) != nil }
+        XCTAssertEqual(texts().count, printed + 2, "a tap on a ticked behaviour added it again")
+        if let next = placed(one) {
+            XCTAssertEqual(next.y, first.y, accuracy: 0.2, "the next isn't on the first's row")
+            XCTAssertGreaterThan(next.x, first.x + 40, "the next isn't after the first")
+        }
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "faster-tap-to-add"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        // Undo takes the last off again, as it does anything put on the page, and no more.
+        SermonBoxJourney.dismissPopover(app)
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "the list stayed open")
+        let undo = app.buttons["Undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 10), "no Undo in the box")
+        undo.tap()
+        SermonBoxJourney.wait("Undo taking the last one off", timeout: 10) { placed(one) == nil }
+        XCTAssertEqual(placed(two)?.x, first.x, "Undo took both off, or moved the first")
+        XCTAssertEqual(texts().count, printed + 1)
+
+        // The one left is the day's writing: saved with the page, and where it was when the day is opened again.
+        SermonBoxJourney.wait("the tapped behaviour in the study", timeout: 20) { Self.pieces(store, day: day).count > had }
+        let opened = request(dump)
+        done(app, day)
+        openFromJournalPage(app, day, showed: &showed)
+        box(dump, after: opened, "the page opened again")
+        SermonBoxJourney.wait("the tapped behaviour back on the page", timeout: 15) { placed(two) != nil }
+        if let back = placed(two) {
+            XCTAssertEqual(back.x, first.x, accuracy: 0.11, "it moved across the page over a save")
+            XCTAssertEqual(back.y, first.y, accuracy: 0.11, "it moved down the page over a save")
+        }
+        XCTAssertEqual(texts().count, printed + 1, "the page opened again with other words than it was saved with")
+        XCTAssertNil(placed(one), "the one Undo took off came back")
+        // And its list ticks it still.
+        anxiety.tap()
+        if !card.waitForExistence(timeout: 8), anxiety.exists, anxiety.isHittable { anxiety.tap() }
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the dropdown didn't open on the page opened again")
+        SermonBoxJourney.wait("the list ticking what the day holds", timeout: 10) { (app.buttons["faster.behaviour.2.1"].value as? String) == "on the page" }
+        SermonBoxJourney.dismissPopover(app)
+        done(app, day)
+    }
+
+    /// Lane faster-stats: a behaviour tapped on a day's page is counted on FASTER Scale Statistics, which
+    /// opens from its row on the Journal page; the day's row under Recent check-ins opens the day again.
+    /// On a past day of its own, as the test above (other tests' days may hold behaviours too, so the
+    /// figures are checked for this day, never as exact totals).
+    func testTheStatisticsCountABehaviourTappedOnADay() throws {
+        guard let qa = ProcessInfo.processInfo.environment["WOL_QA_STORE"] else { throw ReleaseGate.skip("A scratch WOL_QA_STORE is required") }
+        let day = Self.day(back: 5)
+        let reference = qa + "/faster-stats-reference"
+        try FileManager.default.createDirectory(atPath: reference, withIntermediateDirectories: true)
+        let run = String(UUID().uuidString.prefix(5)).lowercased()
+        let one = "made-up \(run) counted", again = "made-up \(run) again"
+        let file = #"{"stages":[{"name":"Anxiety (A)","behaviours":[""# + one + #"",""# + again + #""]}]}"#
+        try Data(file.utf8).write(to: URL(fileURLWithPath: reference + "/faster-scale.json"))
+        turned(isPad ? .landscapeLeft : .portrait)
+        let (app, dump, store) = try launch(drawingOpen: "scroll=3200", reference: reference)
+        var showed = false
+        defer { putSidebarAway(app, showed: showed); app.terminate() }
+        let had = Self.pieces(store, day: day).count
+        openFromJournalPage(app, day, showed: &showed)
+        box(dump)
+        func onPage() -> Bool { (SermonBoxJourney.json(dump)["texts"] as? [[String: Any]] ?? []).contains { $0["text"] as? String == one } }
+
+        let anxiety = app.buttons["faster.stage.2"]
+        XCTAssertTrue(anxiety.waitForExistence(timeout: 30), "no dropdown beside Anxiety (A)")
+        let card = app.descendants(matching: .any)["faster.card.2"].firstMatch
+        anxiety.tap()
+        if !card.waitForExistence(timeout: 8), anxiety.exists, anxiety.isHittable { anxiety.tap() }  // a dropped first touch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the dropdown didn't open the stage's behaviours")
+        app.buttons["faster.behaviour.2.0"].tap()
+        SermonBoxJourney.wait("the tapped behaviour on the page", timeout: 15) { onPage() }
+        SermonBoxJourney.dismissPopover(app)
+        SermonBoxJourney.wait("the tapped behaviour in the study", timeout: 20) { Self.pieces(store, day: day).count > had }
+        let opened = request(dump)
+        done(app, day)
+
+        // The Journal page's row, a plain row with no figure on it, opens the statistics.
+        showJournal(app, showed: &showed)
+        let row = app.buttons["journal.fasterStats"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "the Journal page has no FASTER Scale Statistics row")
+        XCTAssertEqual(row.label, "FASTER Scale Statistics")
+        row.tap()
+        let checkIns = app.descendants(matching: .any)["faster.stats.checkIns"].firstMatch
+        if !checkIns.waitForExistence(timeout: 10), row.exists, row.isHittable { row.tap() }
+        XCTAssertTrue(checkIns.waitForExistence(timeout: 30), "the statistics showed no figures")
+        XCTAssertGreaterThanOrEqual(Int(checkIns.value as? String ?? "") ?? 0, 1, "the day's check-in isn't counted")
+        let stage = app.descendants(matching: .any)["faster.stats.stage.2"].firstMatch
+        XCTAssertTrue(stage.waitForExistence(timeout: 10), "no count for Anxiety (A)")
+        XCTAssertGreaterThanOrEqual(Int(stage.value as? String ?? "") ?? 0, 1, "the behaviour isn't counted under its stage")
+        let top = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'faster.stats.top.' AND label == %@", one)).firstMatch
+        XCTAssertTrue(top.waitForExistence(timeout: 10), "the behaviour isn't among the most frequent")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "faster-stats"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        // Its day under Recent check-ins, by its stage; a tap opens that day's page.
+        let recent = app.buttons["faster.stats.recent." + day]
+        XCTAssertTrue(recent.waitForExistence(timeout: 10), "the day isn't under Recent check-ins")
+        XCTAssertTrue((recent.value as? String ?? "").hasPrefix("Anxiety (A), "), "the day's stage isn't the stage it was tapped under: \(recent.value ?? "")")
+        if !recent.isHittable { app.swipeUp() }
+        recent.tap()
+        XCTAssertTrue(app.buttons["saveAndClose"].waitForExistence(timeout: 20), "Recent check-ins didn't open the day's page")
+        box(dump, after: opened, "the day opened from the statistics")
+        SermonBoxJourney.wait("the day's page with its behaviour", timeout: 15) { onPage() }
+
+        // A second behaviour tapped on that day: back on the statistics the day is read again, by the rows made
+        // since the page last looked (`FasterCheckIns.touched`), in the build that ships.
+        let more = Self.pieces(store, day: day).count
+        anxiety.tap()
+        if !card.waitForExistence(timeout: 8), anxiety.exists, anxiety.isHittable { anxiety.tap() }
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "the dropdown didn't open a second time")
+        app.buttons["faster.behaviour.2.1"].tap()
+        SermonBoxJourney.wait("the second behaviour on the page", timeout: 15) {
+            (SermonBoxJourney.json(dump)["texts"] as? [[String: Any]] ?? []).contains { $0["text"] as? String == again }
+        }
+        SermonBoxJourney.dismissPopover(app)
+        SermonBoxJourney.wait("the second behaviour in the study", timeout: 20) { Self.pieces(store, day: day).count > more }
+        done(app, day)
+        let second = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'faster.stats.top.' AND label == %@", again)).firstMatch
+        let tab = app.descendants(matching: .any)["tab.page:faster"].firstMatch
+        if !second.waitForExistence(timeout: 10), tab.exists, tab.isHittable { tab.tap() }
+        XCTAssertTrue(second.waitForExistence(timeout: 30), "the statistics didn't count the behaviour tapped since they were last read")
+        XCTAssertTrue(top.exists, "the first behaviour is still counted")
+    }
+
     /// With Apple Pencil in use a stage's button lets every touch through, so the Pencil writes where it
     /// stands (the review's first finding: a tick begun on a button opened the list instead). A finger's tap
     /// there is the canvas's, which opens the list; it chooses no text box and writes nothing.
@@ -661,6 +849,9 @@ final class JournalUITests: XCTestCase {
         row.press(forDuration: 1.2)
         let move = app.buttons["Move to Trash"]
         XCTAssertTrue(move.waitForExistence(timeout: 5), "the row's menu has no Move to Trash")
+        // The menu opens with an animation, and a tap sent during it was dropped: the menu still stood open 13 s
+        // later (2026-12-02). One tap, once the item stands still; a second would hide a tap the app itself drops.
+        _ = settledFrame(of: move, "Move to Trash", within: 5)
         move.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "the day is still listed after Move to Trash")
         SermonBoxJourney.wait("the day in the Trash") { Self.inTrash(store, day: day) }

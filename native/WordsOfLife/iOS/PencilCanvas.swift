@@ -46,6 +46,13 @@ struct DrawingCanvas: UIViewRepresentable {
 
         override var canBecomeFirstResponder: Bool { !(keepsTyping?() ?? false) }
 
+        /// Gone with the Pencil still over it (the writing moved to another zone, the box or the board's tab closed): UIKit
+        /// may never send the hover's end, and a flag left on would keep every finger off the board's cards.
+        override func willMove(toWindow newWindow: UIWindow?) {
+            super.willMove(toWindow: newWindow)
+            if newWindow == nil { BoardPencilHover.shared.canvas(ObjectIdentifier(self).hashValue, false) }
+        }
+
         /// PencilKit's own selection interaction answers a finger's tap a moment later by making its
         /// tiled view first responder, which ended typing in a text box (2026-10-06, found by a UI
         /// test), and offers only the Select All / Insert Space menu refused above. The lasso and the
@@ -168,6 +175,18 @@ struct DrawingCanvas: UIViewRepresentable {
         c.gestures.install(on: canvas, extras: c.extras, setDrawing: { [weak c] in c?.setDrawing($0) })
         // A finger's double-tap on a text box types in it rather than zooming.
         if let fingers = c.extras.fingerRecognizer { c.zoomTapRecognizer?.require(toFail: fingers) }
+        // On a study board, writing in a zone (lane board-fill-pan): the zone's canvas has nothing of its own to
+        // scroll, so a finger's drag (two fingers where fingers draw) pans the board under it, as a finger scrolls
+        // a sermon's page. On only while a zone is written in (`updateUIView`).
+        let boardPan = UIPanGestureRecognizer(target: c, action: #selector(Coordinator.boardPanned(_:)))
+        boardPan.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        boardPan.maximumNumberOfTouches = 2
+        boardPan.delegate = c
+        boardPan.isEnabled = false
+        // A finger on a text box or a choice moves that, not the board.
+        if let fingers = c.extras.fingerRecognizer { boardPan.require(toFail: fingers) }
+        canvas.addGestureRecognizer(boardPan)
+        c.boardPanRecognizer = boardPan
         // A single tap waits to see it isn't the first of a double-tap (which zooms).
         if let zoomTap = c.zoomTapRecognizer { c.extras.pageTapRecognizer.require(toFail: zoomTap) }
         c.extras.setDrawingUndoing = { [weak c] in c?.setDrawing($0, undoTo: $1) }
@@ -200,6 +219,22 @@ struct DrawingCanvas: UIViewRepresentable {
         }
         // A new board fit (Book notes at another zoom) lays the page out again.
         if c.laidOutBoardFit != controller.boardFit { DispatchQueue.main.async { c.layout() } }
+        // On a study board (lane board-finger-cards): the card recognizer, the Pencil clock and hover, installed once, on
+        // a board's box only. A finger moves and sizes cards under Book notes only, and only where fingers scroll.
+        if controller.boardFit != nil, !c.boardCardsInstalled { c.installBoardCards(host: host, canvas: canvas) }
+        if let card = c.boardCardRecognizer {
+            let cardsWanted = seeThrough && controller.boardFit != nil && PadPenGestures.fingersScroll(policy: policy)
+            if card.isEnabled != cardsWanted { card.isEnabled = cardsWanted }
+        }
+        // A zone written in on a study board: a finger pans the board (lane board-fill-pan), and the canvas doesn't
+        // rubber-band under it.
+        let zoneOnBoard = controller.boardFit != nil && !seeThrough
+        if let pan = c.boardPanRecognizer {
+            if pan.isEnabled != zoneOnBoard { pan.isEnabled = zoneOnBoard }
+            let least = policy == .pencilOnly ? 1 : 2
+            if pan.minimumNumberOfTouches != least { pan.minimumNumberOfTouches = least }
+        }
+        if canvas.alwaysBounceVertical == zoneOnBoard { canvas.alwaysBounceVertical = !zoneOnBoard }
         let wantedStyle: UIUserInterfaceStyle = dim ? .dark : darkPaper ? .unspecified : .light
         if host.overrideUserInterfaceStyle != wantedStyle { host.overrideUserInterfaceStyle = wantedStyle }
         if !c.isLoaded || geometryChanged {
@@ -253,6 +288,13 @@ struct DrawingCanvas: UIViewRepresentable {
         weak var paper: PaperView?
         weak var zoomTapRecognizer: UITapGestureRecognizer?
         weak var pressRecognizer: UILongPressGestureRecognizer?
+        /// A finger's drag on a zone's canvas, panning the study board (lane board-fill-pan).
+        weak var boardPanRecognizer: UIPanGestureRecognizer?
+        /// A finger moving or sizing a Study Board card under Book notes (lane board-finger-cards), once installed.
+        weak var boardCardRecognizer: BoardCardGesture?
+        private(set) var boardCardsInstalled = false
+        /// A card drag under way that hasn't ended: a reset or a cancel puts its card back.
+        private var cardDragLive = false
         private weak var heldPicture: UIView?
         var menu: UIEditMenuInteraction?
         var tools = DrawingTools()
@@ -480,6 +522,8 @@ struct DrawingCanvas: UIViewRepresentable {
         func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
             TimingLog.action("drawing box.stroke")
             strokeUnderWay = true
+            // A palm that began moving a card puts it back as soon as the Pencil writes (lane board-finger-cards).
+            cancelCard()
             extras.commitEditing()
             gestures.began()
         }
@@ -740,6 +784,8 @@ struct DrawingCanvas: UIViewRepresentable {
         func pasteText(_ text: String, at: CGPoint?) { extras.pasteText(text, at: at) }
         func addText(_ text: String, style: TextStyle) { extras.pasteText(text, at: nil, style: style, atEnd: true) }
         func addPassage(_ passage: PagePassage, style: TextStyle) { extras.addPassage(passage, style: style) }
+        @discardableResult
+        func addBehaviour(_ words: String, stage: Int) -> Bool { extras.addBehaviour(words, stage: stage) }
         func addPhotos(_ photos: [PagePhotos.Placed]) { extras.addPhotos(photos) }
 
         /// The page's menu: what the responder chain offers (Paste, from QuietCanvas); should the
@@ -791,14 +837,141 @@ struct DrawingCanvas: UIViewRepresentable {
             }
         }
 
+        /// The study board pans by the drag, in the window's points (the canvas moves with the board under it).
+        @objc func boardPanned(_ g: UIPanGestureRecognizer) {
+            let t = g.translation(in: nil)
+            switch g.state {
+            case .began:
+                // Two fingers where fingers draw: the first finger's stroke is dropped, not left as a dot.
+                if let canvas, canvas.drawingPolicy != .pencilOnly {
+                    canvas.drawingGestureRecognizer.isEnabled = false
+                    canvas.drawingGestureRecognizer.isEnabled = true
+                }
+            case .changed: controller.boardPanBy?(CGSize(width: t.x, height: t.y), false)
+            case .ended, .cancelled, .failed: controller.boardPanBy?(CGSize(width: t.x, height: t.y), true)
+            default: break
+            }
+        }
+
+        // MARK: A finger on a Study Board card (lane board-finger-cards, decision 265)
+
+        /// The card recognizer, the Pencil clock and the Pencil's hover, on a board's box (once, from updateUIView).
+        /// The recognizer takes fingers only, so the Pencil writes over cards and grips exactly as before; the scroll and
+        /// the page's tap wait on it only over a card (it fails at once anywhere else).
+        func installBoardCards(host: Host, canvas: QuietCanvas) {
+            boardCardsInstalled = true
+            // The Pencil clock: when the Pencil last touched, any tool; its touch-down puts back a card a finger holds.
+            let clock = PencilClock(noted: { [weak self] time, down in
+                guard let self else { return }
+                self.controller.lastPencilAt = time
+                if down { self.controller.cancelHeldCard() }
+            })
+            // A turn later, so PencilKit has its stroke first.
+            clock.lifted = { [weak self] in DispatchQueue.main.async { self?.controller.boardPencilLifted?() } }
+            clock.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+            canvas.addGestureRecognizer(clock)
+            let hover = UIHoverGestureRecognizer(target: self, action: #selector(pencilHovered(_:)))
+            hover.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
+            hover.delegate = self
+            canvas.addGestureRecognizer(hover)
+            let card = BoardCardGesture(target: self, action: #selector(boardCardMoved(_:)))
+            card.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+            canvas.addGestureRecognizer(card)
+            card.cancelsTouchesInView = false
+            card.delegate = self
+            card.isEnabled = false
+            card.drawing = canvas.drawingGestureRecognizer
+            card.takes = { [weak self, weak canvas] at in canvas.flatMap { self?.boardCard(at: at, $0) } }
+            card.context = { [weak self, weak canvas] touch in
+                guard let self, let canvas else { return .init(hovering: false, lastPencilAt: nil, boardMoving: true, objectOnTop: true) }
+                let at = touch.location(in: canvas)
+                let unit = CGPoint(x: at.x / canvas.zoomScale, y: at.y / canvas.zoomScale)
+                return .init(hovering: BoardPencilHover.shared.anywhere, lastPencilAt: self.controller.lastPencilAt,
+                             boardMoving: canvas.isDecelerating || canvas.isZooming,
+                             objectOnTop: self.extras.ownsFinger(at: unit) || self.gestures.holdsLoop(at: at))
+            }
+            card.onReset = { [weak self] hit in self?.cardReset(hit) }
+            #if DEBUG
+            card.trace = { s in DrawingController.cardTrace = String((DrawingController.cardTrace + " " + s).suffix(400)) }
+            #endif
+            // A chosen text box, tape or lasso selection over a card keeps the finger.
+            if let fingers = extras.fingerRecognizer { card.require(toFail: fingers) }
+            canvas.panGestureRecognizer.require(toFail: card)
+            extras.pageTapRecognizer.require(toFail: card)
+            boardCardRecognizer = card
+            controller.cardGestureCancel = { [weak self] in self?.cancelCard() }
+        }
+
+        /// The card or grip under a point of the canvas (its content's points): Book notes' page is the board, so its
+        /// page point is in board units.
+        func boardCard(at point: CGPoint, _ canvas: UIScrollView) -> BoardCardTouch.Hit? {
+            let z = max(0.01, canvas.zoomScale)
+            return controller.boardCardAt?(CGPoint(x: point.x / z, y: point.y / z))
+        }
+
+        @objc func boardCardMoved(_ g: BoardCardGesture) {
+            guard let hit = g.hit else { return }
+            controller.lastFingerRadius = g.radius
+            #if DEBUG
+            if g.state != .changed { g.trace?("state\(g.state.rawValue)") }
+            #endif
+            switch g.state {
+            case .began, .changed:
+                cardDragLive = true
+                controller.boardCardDragged?(hit, g.translation, .changed)
+            case .ended:
+                cardDragLive = false
+                controller.boardCardDragged?(hit, g.translation, .ended)
+            case .cancelled, .failed:
+                guard cardDragLive else { return }
+                cardDragLive = false
+                controller.boardCardDragged?(hit, .zero, .cancelled)
+            default: break
+            }
+        }
+
+        /// The recognizer reset with a drag that never ended: its card goes back, nothing written.
+        private func cardReset(_ hit: BoardCardTouch.Hit?) {
+            guard cardDragLive else { return }
+            cardDragLive = false
+            if let hit { controller.boardCardDragged?(hit, .zero, .cancelled) }
+        }
+
+        /// Puts back a card a finger holds on the canvas (the Pencil wrote, or touched down): the recognizer is
+        /// cancelled, so its action hears `.cancelled` and nothing is written.
+        func cancelCard() {
+            guard let g = boardCardRecognizer, g.isEnabled, g.state != .possible || g.hit != nil else { return }
+            g.isEnabled = false
+            g.isEnabled = true
+        }
+
+        @objc func pencilHovered(_ g: UIHoverGestureRecognizer) {
+            guard let canvas = g.view else { return }
+            BoardPencilHover.shared.canvas(ObjectIdentifier(canvas).hashValue, g.state == .began || g.state == .changed)
+        }
+
         @objc func undoTap() { undo() }
         @objc func redoTap() { redo() }
 
         func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
             guard let canvas else { return true }
-            let fingersScroll = canvas.drawingPolicy == .pencilOnly || (canvas.drawingPolicy == .default && UIPencilInteraction.prefersPencilOnlyDrawing)
+            // The board's pan: not while a stroke is under way, and not on a later page taller than the zone, which
+            // scrolls itself.
+            if gesture === boardPanRecognizer {
+                return controller.boardPanBy != nil && !strokeUnderWay && canvas.contentSize.height <= canvas.bounds.height + 1
+            }
+            // A finger on a card under Book notes (lane board-finger-cards): not while a stroke is under way (a palm).
+            if gesture === boardCardRecognizer {
+                #if DEBUG
+                boardCardRecognizer?.trace?("begin? dragged=\(controller.boardCardDragged != nil) stroke=\(strokeUnderWay)")
+                #endif
+                return controller.boardCardDragged != nil && !strokeUnderWay
+            }
+            let fingersScroll = PadPenGestures.fingersScroll(policy: canvas.drawingPolicy)
             // A finger's long press brings up the menu where it doesn't write (or with the lasso).
             if gesture === pressRecognizer {
+                // Not on a card under Book notes: a finger held there moves it, as on a text box (lane board-finger-cards).
+                if boardCardRecognizer?.isEnabled == true, boardCard(at: gesture.location(in: canvas), canvas) != nil { return false }
                 // Not on a text box: a finger held there is choosing or moving it.
                 let at = gesture.location(in: canvas)
                 guard !extras.hasText(at: CGPoint(x: at.x / canvas.zoomScale, y: at.y / canvas.zoomScale)) else { return false }
@@ -850,6 +1023,8 @@ struct DrawingCanvas: UIViewRepresentable {
         init(seen: @escaping () -> Void) {
             self.seen = seen
             super.init(target: nil, action: nil)
+            // Only the Pencil: failed by a resting palm, it missed a Pencil landing after it.
+            allowedTouchTypes = [NSNumber(value: UITouch.TouchType.pencil.rawValue)]
             cancelsTouchesInView = false
             delaysTouchesBegan = false
             delaysTouchesEnded = false
@@ -859,6 +1034,135 @@ struct DrawingCanvas: UIViewRepresentable {
             state = .failed
         }
         override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    }
+
+    /// The Pencil clock (lane board-finger-cards): notes when Apple Pencil touches down, moves and lifts, every tool,
+    /// without taking part. It never begins and can't prevent or be prevented, as `StrokeTracker`, so PencilKit's or
+    /// the app's own ink recognizing doesn't fail it before the lift (a palm slide just after a long stroke is still
+    /// within the second).
+    final class PencilClock: UIGestureRecognizer {
+        let noted: (TimeInterval, Bool) -> Void
+        /// It lifted, or the system took it.
+        var lifted: () -> Void = {}
+        init(noted: @escaping (TimeInterval, Bool) -> Void) {
+            self.noted = noted
+            super.init(target: nil, action: nil)
+            cancelsTouchesInView = false
+            delaysTouchesBegan = false
+            delaysTouchesEnded = false
+        }
+        private func stamp(_ touches: Set<UITouch>, down: Bool) {
+            guard let t = touches.first(where: { $0.type == .pencil }) else { return }
+            noted(t.timestamp, down)
+        }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { stamp(touches, down: true) }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { stamp(touches, down: false) }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+            stamp(touches, down: false)
+            lifted()
+            if numberOfTouches <= touches.count { state = .failed }
+        }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            stamp(touches, down: false)
+            lifted()
+            if numberOfTouches <= touches.count { state = .failed }
+        }
+        override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+        override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    }
+
+    /// A finger moving or sizing a Study Board card under Book notes (lane board-finger-cards, decision 265). Fingers
+    /// only (`allowedTouchTypes`, set where it's made), so the Pencil never reaches it. At touch-down it asks once for
+    /// the card under the finger (in the canvas's host, the board's view points) and fails at once off a card; it
+    /// begins only past the card's slop (10 points, a grip's 4), and the one rule (`BoardCardTouch.mayTake`) is asked
+    /// at touch-down and on every move: a second finger, a palm, the Pencil, or the page's own object on top fails it
+    /// before it begins, or cancels it after (the card goes back, nothing written). A tap fails it, so the page's tap
+    /// sets the landing point as before.
+    final class BoardCardGesture: UIGestureRecognizer {
+        struct Context {
+            var hovering: Bool
+            var lastPencilAt: TimeInterval?
+            var boardMoving: Bool
+            var objectOnTop: Bool
+        }
+        /// The card under a point of the canvas (its content's points), asked once at touch-down; what the rule needs
+        /// besides the touches; and a reset with a card held (it goes back).
+        var takes: ((CGPoint) -> BoardCardTouch.Hit?)?
+        var context: ((UITouch) -> Context)?
+        var onReset: ((BoardCardTouch.Hit?) -> Void)?
+        #if DEBUG
+        var trace: ((String) -> Void)?
+        #endif
+        /// PencilKit's drawing recognizer, which this never prevents.
+        weak var drawing: UIGestureRecognizer?
+        private(set) var hit: BoardCardTouch.Hit?
+        /// The finger's move from where it touched down, in the window's points; and its contact size.
+        private(set) var translation: CGSize = .zero
+        private(set) var radius: CGFloat = 0
+        private weak var tracking: UITouch?
+        private var start: CGPoint = .zero
+
+        /// `down`: at touch-down, where the page's own object on top counts; later moves pass over objects freely.
+        private func allowed(_ t: UITouch, _ event: UIEvent, down: Bool) -> Bool {
+            let contacts = (event.allTouches ?? [t]).map {
+                BoardCardTouch.Contact(kind: $0.type == .pencil ? .pencil : .finger, live: $0.phase != .ended && $0.phase != .cancelled)
+            }
+            let live = BoardCardTouch.live(contacts)
+            radius = t.majorRadius
+            let c = context?(t) ?? Context(hovering: false, lastPencilAt: nil, boardMoving: true, objectOnTop: true)
+            #if DEBUG
+            trace?("rule f\(live.fingers) p\(live.pencilDown) r\(Int(t.majorRadius)) h\(c.hovering) m\(c.boardMoving) o\(c.objectOnTop)")
+            #endif
+            return BoardCardTouch.mayTake(fingers: live.fingers, pencilDown: live.pencilDown, radius: t.majorRadius, hovering: c.hovering,
+                                          lastPencilAt: c.lastPencilAt, now: t.timestamp, boardMoving: c.boardMoving, objectOnTop: c.objectOnTop, down: down)
+        }
+
+        private var under: Bool { state == .began || state == .changed }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard tracking == nil, touches.count == 1, let t = touches.first else {
+                // A second finger: before the card moved, two fingers pan or pinch the board; after, the card goes back.
+                state = under ? .cancelled : .failed
+                return
+            }
+            let found = takes?(t.location(in: view))
+            #if DEBUG
+            trace?("down@\(Int(t.location(in: view).x)),\(Int(t.location(in: view).y)) hit=\(found.map { "\($0.id.prefix(4))/\($0.part)" } ?? "nil")")
+            #endif
+            guard let found, allowed(t, event, down: true) else { state = .failed; return }
+            tracking = t
+            hit = found
+            start = t.location(in: nil)
+            translation = .zero
+        }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let t = tracking, touches.contains(t), let hit else { return }
+            guard allowed(t, event, down: false) else { state = under ? .cancelled : .failed; return }
+            let at = t.location(in: nil)
+            translation = CGSize(width: at.x - start.x, height: at.y - start.y)
+            if under {
+                state = .changed
+            } else if hypot(translation.width, translation.height) >= BoardCardTouch.slop(hit.part) {
+                state = .began
+            }
+        }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let t = tracking, touches.contains(t) else { return }
+            state = under ? .ended : .failed
+        }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            state = under ? .cancelled : .failed
+        }
+        override func reset() {
+            onReset?(hit)
+            tracking = nil
+            hit = nil
+            translation = .zero
+            super.reset()
+        }
+        override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool {
+            preventedGestureRecognizer !== drawing && super.canPrevent(preventedGestureRecognizer)
+        }
     }
 
     /// The paper behind the ink: a single O(1) tiled pattern image per (paper, zoom, appearance)

@@ -487,14 +487,25 @@ def nice_title(text):
     # In capitals, or mostly ("ON PROVIDENCE (Fragment I)", "BOOK IV BEYOND PERSONALITY: or FIRST
     # STEPS"): each word in capitals as a title's, the others as they are.
     if letters and len(capitals) >= 0.6 * len(letters) and len(capitals) > 3:
-        text = re.sub(r'^(\d{1,3})\s+(?=[A-Z])', r'\1. ', text)  # "1 THE LAW OF HUMAN NATURE"
+        # "1 THE LAW OF HUMAN NATURE", but not "2 SAMUEL XXIII. 1-7".
+        text = re.sub(r'^(?![1-3]\s+(?:SAMUEL|KINGS|CHRONICLES|CORINTHIANS|THESSALONIANS|TIMOTHY|PETER|JOHN)\s+[IVXLC\d])'
+                      r'(\d{1,3})\s+(?=[A-Z])', r'\1. ', text)
         out, after_stop = [], True
-        for word in text.split(' '):
+        words_ = text.split(' ')
+        # A chapter's numerals as they are, a range too ("CHAP. III.-V.", "LII. 13-LIII. 12").
+        numeral = lambda bare: bool(re.fullmatch(r'(?:[IVXLC]+|\d+)(?:[.\-–—,]+(?:[IVXLC]+|\d+))*', bare)
+                                    and re.search(r'[IVXLC]', bare) and (re.search(r'[.\-–—,\d]', bare) or bare != 'I'))
+        for k, word in enumerate(words_):
             bare = word.strip('.,:;!?()[]“”"‘’\'—–-')
             low = word.lower()
             if re.search(r'[a-z]', word) or re.fullmatch(r'[IVXLC]+', bare) and bare != 'I' \
+                    or numeral(bare) and re.search(r'[.\-–—,]', bare) \
                     or (len(bare) == 1 and out and out[-1].lower().rstrip('.') in ('appendix', 'part', 'fragment')):
                 out.append(word)
+            elif bare == 'AND' and out and re.fullmatch(r'(?:[IVXLC]+|\d+)(?:[.\-–—,]+(?:[IVXLC]+|\d+))*\.', out[-1].strip(',:;()')) \
+                    and k + 1 < len(words_) \
+                    and numeral(words_[k + 1].strip('.,:;()')) and (words_[k + 1].strip('(),:;') != 'I'):
+                out.append(low)  # "CHAP. I. AND II."
             elif not after_stop and bare.lower() in SMALL:
                 out.append(low)
             else:

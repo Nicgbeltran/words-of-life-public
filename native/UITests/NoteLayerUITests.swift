@@ -11,6 +11,7 @@ final class NoteLayerUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        letKeyboardPromptPass()
         guard let base = ProcessInfo.processInfo.environment["WOL_QA_STORE"] else {
             throw XCTSkip("Set TEST_RUNNER_WOL_QA_STORE to a scratch store folder")
         }

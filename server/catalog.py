@@ -256,6 +256,14 @@ AUTHORS.update({
     'Vern S. Poythress': 'modern', 'Third Millennium Ministries': 'modern',
     'Biblica': 'modern', 'SIL International': 'modern', 'Martin H. Manser': 'modern',
 })
+AUTHORS.update({  # lane content-free-classics (2026-12-07): the writers of its commentaries and books
+    'B. F. Westcott': 'c18-19', 'T. V. Moore': 'c18-19',
+    'George Lawson': 'c18-19', 'John Lillie': 'c18-19', 'Patrick Fairbairn': 'c18-19', 'Robert Baker Girdlestone': 'c18-19',
+    'E. W. Hengstenberg': 'c18-19',
+    'A. E. Brooke': 'modern', 'Walter Lock': 'modern', 'James Everett Frame': 'modern', 'David Baron': 'modern', 'J. B. Mayor': 'modern',
+    'George Hutcheson': 'puritans', 'James Durham': 'puritans', 'William Jenkyn': 'puritans',
+    'Jean Daillé': 'reformation',
+})
 COMMENTARIES.update({
     'rossier': ('H. L. Rossier', 'brethren', '1880s–1920s'), 'dennett': ('Edward Dennett', 'brethren', '1883–1919'),
     'macdonald-ot-digest': ('William MacDonald', 'brethren', '1981'),
@@ -266,8 +274,34 @@ COMMENTARIES.update({
     'leighton-1-peter': ('Robert Leighton', 'puritans', '1693'), 'bonar-leviticus': ('Andrew A. Bonar', 'c18-19', '1846'),
     'bonar-psalms': ('Andrew A. Bonar', 'c18-19', '1859'), 'plumer-psalms': ('William S. Plumer', 'c18-19', '1867'),
     'fairbairn-ezekiel': ('Patrick Fairbairn', 'c18-19', '1851'), 'alexander-acts': ('Joseph Addison Alexander', 'c18-19', '1857'),
+    # Lane content-free-classics: SermonIndex's commentary pages and the TCP's Hutcheson.
+    'westcott-epistles-of-john': ('B. F. Westcott', 'c18-19', '1883'), 'fairbairn-pastorals': ('Patrick Fairbairn', 'c18-19', '1874'),
+    'fairbairn-jonah': ('Patrick Fairbairn', 'c18-19', '1849'), 'icc-brooke-johannine': ('A. E. Brooke', 'modern', '1912'),
+    'icc-lock-pastorals': ('Walter Lock', 'modern', '1924'), 'icc-frame-thessalonians': ('James Everett Frame', 'modern', '1912'),
+    'icc-vincent-philippians': ('Marvin R. Vincent', 'c18-19', '1897'),
+    'hutcheson-minor-prophets': ('George Hutcheson', 'puritans', '1654–1655'),
+    'eadie-thessalonians': ('John Eadie', 'c18-19', '1877'), 'lightfoot-notes': ('J. B. Lightfoot', 'c18-19', '1895'),
+    'moore-restoration': ('T. V. Moore', 'c18-19', '1856'), 'baron-zechariah': ('David Baron', 'modern', '1918'),
+    'burroughs-hosea': ('Jeremiah Burroughs', 'puritans', '1643–1652'), 'lawson-ruth-esther': ('George Lawson', 'c18-19', '1804–1805'),
+    'durham-song': ('James Durham', 'puritans', '1668'), 'jenkyn-jude': ('William Jenkyn', 'puritans', '1652–1654'),
+    'daille-philippians-colossians': ('Jean Daillé', 'reformation', '1639–1662'),
+    'lillie-peter': ('John Lillie', 'c18-19', '1869'), 'mayor-jude-2-peter': ('J. B. Mayor', 'modern', '1907'),
 })
 SOURCES.update({'garland-topics': ('Tony Garland', 'modern', ''), 'manser': ('Martin H. Manser', 'modern', '1999')})
+# His own copies added 2026-11-27 to 12-07 (each private: scripts/public_library.py NEVER).
+AUTHORS.update({'G. K. Beale and D. A. Carson (eds.)': 'modern', 'Earl D. Radmacher (ed.)': 'modern'})
+COMMENTARIES.update({
+    'keller-romans': ('Timothy Keller', 'modern', '2014–2015'),
+    'beale-carson': ('G. K. Beale and D. A. Carson (eds.)', 'modern', '2007'),
+    'macdonald-bbc': ('William MacDonald', 'brethren', '1989–1995'),
+    'nkjv-notes': ('Earl D. Radmacher (ed.)', 'modern', '1997–2014'),
+})
+SOURCES.update({
+    'keller-romans-appendices': ('Timothy Keller', 'modern', '2014–2015'),
+    'macdonald-bbc-articles': ('William MacDonald', 'brethren', '1989–1995'),
+    'nkjv-articles': ('', 'modern', '1997–2014'), 'nkjv-culture': ('', 'modern', '1997–2014'),
+    'nkjv-words': ('', 'modern', '1997–2014'),
+})
 
 # Confessions by their era (creeds.year in library.sqlite3 gives "when"). Left out: the Waldensian
 # Confession (medieval, its date disputed).

@@ -96,14 +96,17 @@ final class TilesSlimUITests: XCTestCase {
         XCTAssertTrue(any("reader.head").buttons["Show the chapter map down the side"].firstMatch.exists, "Show down the side stays in the slim head")
         XCTAssertFalse(app.staticTexts["Just colour"].exists, "the colours are on the row, not stacked under a caption")
         // Every work's own mode shows its filters: two slim rows.
-        require(any("every-work-every"), "Every work's mode").tap()
+        XCTAssertTrue(app.showEveryWorkMode("every"), "Every source's mode, by its button or the head's menu")
         require(any("every-work-tier-verse"), "the filters")
         Thread.sleep(forTimeInterval: 0.5)
         say("every in its own mode \(every.frame.height)")
         XCTAssertLessThanOrEqual(every.frame.height, Self.everyHeadMost, "Every work's head is two slim rows")
-        for tool in ["every-work-glance", "every-work-order", "every-work-lines"] {
+        for tool in ["every-work-order", "every-work-lines"] {
             XCTAssertTrue(any(tool).exists, "\(tool) in Every work's head")
         }
+        // The modes stay in the head: their row, or one menu named for the mode showing (lane
+        // Everything beside retired the row of short names).
+        XCTAssertTrue(app.everyWorkModesShow(timeout: 2), "the modes in Every work's head")
     }
 
     func testASermonBelow() throws {

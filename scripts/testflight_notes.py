@@ -10,6 +10,9 @@ This is what native/tools/testflight.sh calls. A person asks through that script
                                                                 # tag the sent commit (testflight.sh does this)
     python3 scripts/testflight_notes.py preflight               # the checks before a send (testflight.sh asks)
     python3 scripts/testflight_notes.py left <version> <build>  # what is left for a person in App Store Connect
+    python3 scripts/testflight_notes.py fields [--ref <ref>] [--new]
+                                                                # each kind of record's stored fields (testflight.sh
+                                                                #   --fields), or only those not yet deployed
 
 A send is recorded as an annotated git tag, `testflight-<version>-b<build>`, on the commit that was
 built: the tag is the record. The build is the whole number App Store Connect shows
@@ -23,10 +26,12 @@ What it counts, and what it doesn't:
 - A landing changed the app when its merge touched what the apps are built from: native/ (not
   native/tools, not *.md), shared/, and the files outside native/ that native/project.yml names.
   The same paths land.sh compares for "same apps".
-- The study's models are read from main and compared, by name, with shared/public-cloudkit-models.txt.
-  New ones block a send until the public container's schema is deployed (docs/testflight.md). Names
-  are all it compares: a new attribute on a model that is already deployed also needs a deploy, and
-  this can't see it.
+- The study's models are read from main and compared, by name, with shared/public-cloudkit-models.txt,
+  and their stored fields (each @Model class's stored properties, `Model.field`) with
+  native/tools/public-cloudkit-fields.txt. New ones block a send until the public container's schema is
+  deployed (docs/testflight.md). Fields were added on 2026-12-06, after five reached main unseen.
+  The fields are read from the Swift text, not a build: a stored property is a `var` or `let` in the
+  class's own body that isn't computed, static or @Transient.
 - Whether the BSB's chapters still match shared/public-bible-manifest.txt is NOT checked: that
   needs the chapters built, which testflight.sh does.
 - A TestFlight build expires 90 days after its upload.
@@ -87,7 +92,8 @@ PRIVATE_NAMES, CHURCHES = _listed_names(NAMES_FILE)
 # (docs/testflight.md › "What testers have, and don't").
 HIS_ONLY_WORDS = ('NASB95', 'NASB', 'MacArthur', 'IVP', 'Reformation Heritage', 'NIV', 'ESV', 'Life Application',
                   'Quest', 'Obsidian', 'vault', 'Spurgeon', 'BibleProject', 'Claude', 'search by meaning', 'widget',
-                  'Piper', 'Tripp', 'Keller', 'Beale', 'Carson', 'Poythress', 'Sproul')
+                  'Piper', 'Tripp', 'Keller', 'Beale', 'Carson', 'Poythress', 'Sproul', 'NKJV', 'Believer’s Bible',
+                  "Believer's Bible")
 # Folders whose paths are taken out of a testers' line ("Mac/iPad", "PDF/EPUB" and "A/B" are words and stay).
 CODE_FOLDERS = ('docs', 'native', 'scripts', 'server', 'shared', 'tests', 'Views', 'Model', 'App')
 
@@ -272,6 +278,120 @@ def model_changes(root, ref):
     return sorted(set(study) - deployed), sorted(deployed - set(study))
 
 
+# The fields a kind of record carries: each @Model class's stored properties (attributes and
+# relationships), which Core Data mirrors into CloudKit as CD_<name>. Production's schema gets new
+# fields only from a deploy, so a build whose models have a field it lacks can't save those records
+# there. native/tools/public-cloudkit-fields.txt is the list written when the schema was last deployed.
+FIELDS_FILE = 'native/tools/public-cloudkit-fields.txt'
+MODEL_SOURCES = 'native/WordsOfLife'
+_STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+_MODIFIERS = re.compile(r'^(?:(?:private|fileprivate|internal|public|open|package)(?:\(set\))?\s+|final\s+|nonisolated\s+|lazy\s+)*')
+_DECLARATION = re.compile(r'^(var|let)\s+([A-Za-z_][A-Za-z0-9_]*)\b(.*)$')
+
+
+def _strip_attributes(text):
+    """A line without its leading @attributes (arguments in balanced parentheses): (rest, any @Transient, complete)."""
+    transient = False
+    while text.startswith('@'):
+        found = re.match(r'@([A-Za-z_][A-Za-z0-9_.]*)', text)
+        if not found:
+            break
+        transient = transient or found.group(1) == 'Transient'
+        end = found.end()
+        if text[end:end + 1] == '(':
+            depth = 0
+            for i in range(end, len(text)):
+                depth += {'(': 1, ')': -1}.get(text[i], 0)
+                if depth == 0:
+                    end = i + 1
+                    break
+            else:
+                return '', transient, False  # its arguments go on past this line
+        text = text[end:].lstrip()
+    return text, transient, True
+
+
+def stored_fields(swift):
+    """{model: {field, ...}} for each @Model class in this Swift text: its stored properties."""
+    found, model, depth, opened, waiting, transient_next = {}, None, 0, False, False, False
+    for raw in swift.splitlines():
+        line = _STRING.sub('""', raw).split('//', 1)[0].strip()
+        if model is None:
+            if line.startswith('@Model'):
+                waiting = True
+            named = re.search(r'\bclass\s+([A-Za-z_][A-Za-z0-9_]*)', line) if waiting else None
+            if not named:
+                continue
+            model, waiting, depth, opened, transient_next = named.group(1), False, 0, False, False
+            found.setdefault(model, set())
+        elif depth == 1 and line:
+            rest, transient, complete = _strip_attributes(line)
+            if not rest:
+                transient_next = transient_next or transient or not complete
+            else:
+                rest = _MODIFIERS.sub('', rest)
+                declared = _DECLARATION.match(rest)
+                if declared and not (transient or transient_next):
+                    after = declared.group(3)
+                    equals, brace = after.find('='), after.find('{')
+                    if brace == -1 or (equals != -1 and equals < brace):  # not a computed property
+                        found[model].add(declared.group(2))
+                transient_next = False
+        depth += line.count('{') - line.count('}')
+        opened = opened or depth > 0
+        if opened and depth <= 0:
+            model = None
+    return found
+
+
+def _model_texts(root, ref):
+    """The Swift files under native/WordsOfLife that declare an @Model, from the checkout (ref None) or a commit."""
+    if ref is None:
+        folder = Path(root) / MODEL_SOURCES
+        texts = (path.read_text(errors='replace') for path in sorted(folder.rglob('*.swift'))) if folder.is_dir() else ()
+        return [text for text in texts if '@Model' in text]
+    listed = git(root, 'grep', '-l', '-e', '@Model', ref, '--', MODEL_SOURCES, check=False)
+    paths = [line.split(':', 1)[1] for line in listed.splitlines() if ':' in line and line.endswith('.swift')]
+    return [text for text in (show(root, ref, path) for path in paths) if text]
+
+
+def fields_at(root, ref=None):
+    """Sorted `Model.field` lines for StudySchema.models, or None when Models.swift can't be read."""
+    if ref is None:
+        path = Path(root) / 'native/WordsOfLife/Model/Models.swift'
+        models = models_in(path.read_text() if path.exists() else None)
+    else:
+        models = models_in(show(root, ref, 'native/WordsOfLife/Model/Models.swift'))
+    if models is None:
+        return None
+    fields = {}
+    for text in _model_texts(root, ref):
+        for model, names in stored_fields(text).items():
+            fields.setdefault(model, set()).update(names)
+    return sorted(f'{model}.{name}' for model in models for name in fields.get(model, ()))
+
+
+def deployed_fields(root, ref=None):
+    """The lines of native/tools/public-cloudkit-fields.txt, or None when it isn't there."""
+    if ref is None:
+        path = Path(root) / FIELDS_FILE
+        text = path.read_text() if path.exists() else None
+    else:
+        text = show(root, ref, FIELDS_FILE)
+    return None if text is None else set(text.split())
+
+
+def field_changes(root, ref):
+    """Fields on kinds of record already deployed that the deployed list hasn't got, or None when unreadable.
+    A new kind of record's fields aren't repeated here: the kind itself is named."""
+    study, deployed = fields_at(root, ref), deployed_fields(root, ref)
+    known = show(root, ref, 'shared/public-cloudkit-models.txt')
+    if study is None or deployed is None:
+        return None
+    kinds = set(known.split()) if known is not None else None
+    return [f for f in study if f not in deployed and (kinds is None or f.split('.', 1)[0] in kinds)]
+
+
 # MARK: Status
 
 def landings(root, since, ref):
@@ -296,6 +416,7 @@ def status(root=ROOT, ref=None, today=None):
     version, build = project_version(root, ref)
     out = {'ref': ref, 'head': head, 'main': f'{version} ({build})' if version else '', 'last': last_send(root),
            'sends': sends(root), 'behind': None, 'app': None, 'why_not_counted': '', 'models': model_changes(root, ref),
+           'fields': field_changes(root, ref),
            'expires': None, 'days': None}
     last = out['last']
     if last is None:
@@ -337,6 +458,12 @@ def _new_kinds(new, most=4):
             f'the public iCloud schema deployed first ({_some(new, most)})')
 
 
+def _new_fields(new, most=4):
+    """New fields, in words a person reads: fields the public iCloud schema hasn't got."""
+    return (f"{len(new)} new field{'' if len(new) == 1 else 's'} need{'s' if len(new) == 1 else ''} "
+            f'the public iCloud schema deployed first ({_some(new, most)})')
+
+
 def short_line(s):
     last = s['last']
     if last is None:
@@ -350,6 +477,8 @@ def short_line(s):
         parts.append(f"{_count(s['behind'], 'landing')} behind ({s['app']} changed the app)")
     if s['models'] and s['models'][0]:
         parts.append(_new_kinds(s['models'][0]))
+    if s.get('fields'):
+        parts.append(_new_fields(s['fields']))
     parts.append(_expiry_words(s['days']))
     line = ', '.join(parts)
     # The send from before the tags: its commit was worked out afterwards, so the count rests on that.
@@ -393,9 +522,6 @@ def long_text(s):
     else:
         lines.append(f"  {_count(s['behind'], 'landing')} since the send (merges named \"Land … on main\" on main's own line); "
                      f"{s['app']} of them changed what the apps are built from.")
-    # Names only: the list written at the last deploy holds each kind of record's name, not its fields.
-    names_only = ('Names are all this compares: a new field on a kind of record that is already there also '
-                  "needs a deploy, and this can't see it.")
     if s['models'] is None:
         lines.append("  Kinds of record: couldn't be read here (Models.swift or shared/public-cloudkit-models.txt is missing).")
     else:
@@ -408,7 +534,14 @@ def long_text(s):
                          'grows, so the study must keep them.')
         if not new and not gone:
             lines.append("  Kinds of record: the study's names match the list written when the public iCloud schema was last deployed.")
-        lines.append(f'  {names_only}')
+    fields = s.get('fields')
+    if fields is None:
+        lines.append(f"  Fields: couldn't be read here (Models.swift or {FIELDS_FILE} is missing).")
+    elif fields:
+        lines.append(f'  {_new_fields(fields, len(fields)).replace(" (", ": ").rstrip(")")}.')
+        lines.append('  A send is refused until that is done (docs/testflight.md › "A model change after the first upload").')
+    else:
+        lines.append("  Fields: every stored field of a kind of record already deployed is on the list written at that deploy.")
     if s['expires']:
         lines.append(f"  The sent build {_expiry_words(s['days'])}, on {s['expires']}.")
     else:
@@ -635,7 +768,7 @@ def green_build_for(root, green, paths):
 # The two scripts that decide what text ships inside the public apps (the free library and the BSB's
 # chapters). They aren't built into the apps, so no gate covers them, but a send with either changed
 # and uncommitted would ship text no commit holds.
-SHIPPED_TEXT = ('scripts/public_library.py', 'scripts/bsb_chapters.py')
+SHIPPED_TEXT = ('scripts/public_library.py', 'scripts/public_book_edits.py', 'scripts/bsb_chapters.py')
 # Each check's short name, as the send's tag keeps it when --anyway went past it.
 CHECKS = {'github': "GitHub couldn't be reached", 'main': 'not on main', 'uncommitted': 'uncommitted changes',
           'gate': 'no build that passed the gate'}
@@ -734,6 +867,9 @@ def main(argv=None):
     p.add_argument('--green', help='the folder of green builds (default: the main checkout\'s .local/green)')
     p.add_argument('--no-fetch', action='store_true')
     p.add_argument('--failed-to', help='write the name of each failed check to this file, one a line')
+    f = sub.add_parser('fields', help="each kind of record's stored fields, as Model.field lines")
+    f.add_argument('--ref', help='read them at this commit (default: the checkout as it is)')
+    f.add_argument('--new', action='store_true', help=f'only those not in {FIELDS_FILE}; exit 1 when there are any')
     w = sub.add_parser('left', help='what is left for a person in App Store Connect')
     w.add_argument('version')
     w.add_argument('build')
@@ -775,6 +911,16 @@ def main(argv=None):
                 Path(args.failed_to).write_text(''.join(f'{CHECKS[check]}\n' for check, _ in problems))
             # 3: uncommitted changes are among them, which nothing passes on an upload.
             return 0 if not problems else 3 if any(check == 'uncommitted' for check, _ in problems) else 1
+        elif args.command == 'fields':
+            study = fields_at(root, args.ref)
+            if study is None:
+                raise Problem("the study's kinds of record couldn't be read (native/WordsOfLife/Model/Models.swift)")
+            if args.new:
+                deployed = deployed_fields(root, args.ref) or set()
+                study = [line for line in study if line not in deployed]
+            for line in study:
+                print(line)
+            return 1 if args.new and study else 0
         elif args.command == 'left':
             print(left_for_a_person(root, args.version, args.build, tuple(args.platforms)))
     except Problem as error:

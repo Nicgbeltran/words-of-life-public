@@ -2,6 +2,8 @@
 # Build the Mac app (Release), install it to ~/Applications/Words of Life.app and open it.
 # Its data lives in ~/Library/Application Support/Words of Life/Native, apart from the web app's.
 set -euo pipefail
+# One toolchain everywhere: the gate builds with this Xcode (release-gate.sh), whatever xcode-select says.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 cd "$(dirname "$0")/.."
 bash tools/fetch-llama.sh  # llama.cpp's framework for search by meaning, once (not in git)
 bash tools/fetch-phonon.sh  # Phonon's core and model, the voice that reads aloud, once (not in git)

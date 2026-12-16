@@ -183,6 +183,14 @@ final class Books {
         return found
     }
 
+    /// A section's paragraphs from the block a reference names (lane Everything blurbs): only that
+    /// section's body is read. A footnote's reference names the paragraph the note hangs on.
+    func paragraphs(section id: Int, from para: Int, most: Int = 3) -> [String] {
+        var body = Data()
+        reader(section: id)?.query("SELECT body FROM sections WHERE id=?", [id]) { body = $0.blob(0) }
+        return body.isEmpty ? [] : Sermons.paragraphs(Sermons.blocks(body), from: para, most: most)
+    }
+
     /// Bounded plain-text excerpt from a section's body paragraphs (preferring a paragraph matching `query`).
     func sectionExcerpt(book: String, ord: Int, matching query: String = "", maxChars: Int = 420) -> (title: String, excerpt: String)? {
         guard let db = reader(book: book) else { return nil }

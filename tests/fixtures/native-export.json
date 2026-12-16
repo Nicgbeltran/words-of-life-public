@@ -494,7 +494,33 @@
   },
   "commentary_order" : {
     "orders" : [
+      {
+        "created_at" : "1970-01-01T00:33:20.000Z",
+        "deleted_at" : "1970-01-01T00:50:00.000Z",
+        "id" : "fixture-template",
+        "name" : "Gospels",
+        "others" : [
 
+        ],
+        "updated_at" : "1970-01-01T00:50:00.000Z",
+        "works" : [
+          "fixture-work-b"
+        ]
+      },
+      {
+        "created_at" : "1970-01-01T00:33:20.000Z",
+        "deleted_at" : null,
+        "id" : "mine",
+        "name" : "Your order",
+        "others" : [
+          "fixture-work-c",
+          "fixture-work-b"
+        ],
+        "updated_at" : "1970-01-01T00:33:20.000Z",
+        "works" : [
+          "fixture-work-a"
+        ]
+      }
     ],
     "version" : 1
   },
@@ -1913,7 +1939,7 @@
     {
       "arrows_json" : "[]",
       "book" : "Matthew",
-      "cards_json" : "[]",
+      "cards_json" : "[{\"body\":\"Blessed are **the poor**\",\"color\":\"gold\",\"height\":220,\"id\":\"fixture-text-card\",\"kind\":\"text\",\"title\":\"\",\"updatedAt\":819058659.9268041,\"width\":240,\"wordsAt\":819058659.926541,\"wordsPast\":[800000000],\"x\":600,\"y\":100}]",
       "created_at" : "2026-12-01T13:40:53.892Z",
       "deleted_at" : null,
       "id" : "af66183a-d090-4728-b203-097c3243d637",

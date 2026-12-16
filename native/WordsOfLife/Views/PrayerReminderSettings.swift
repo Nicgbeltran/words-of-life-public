@@ -153,6 +153,9 @@ struct PrayerReminderSettings: View {
                 }
                 let actions = model.studyActions(in: ModelContext(model.context.container))
                 try actions.saveReviewedPrayerReminder(value, observed: versions, resolving: resolves)
+                // Saved in a context of its own, which no save watcher hears.
+                model.changedForSync()
+                if model.keepsArchive { model.pulse.ledger.write(in: Store.folder) }
                 model.changed(); model.refreshPrayerReminders(); load(); saved = true
             } catch { problem = error.localizedDescription }
         }

@@ -70,7 +70,9 @@ struct StudyActions {
     /// Resolve all copies before a live/deleted/filing predicate can hide the winning row.
     func fetch(_ type: Note.Type, _ predicate: Predicate<Note>? = nil) -> [Note] {
         do {
-            let notes = NoteRows.resolved(try context.fetch(FetchDescriptor<Note>()))
+            let notes = try LeafMigrationCache.of(context).resolvedNotes(in: context) {
+                NoteRows.resolved(try context.fetch(FetchDescriptor<Note>()))
+            }
             guard let predicate else { return notes }
             return try notes.filter { try predicate.evaluate($0) }
         } catch { Self.prayerReadFailures[ObjectIdentifier(context)] = error; return [] }

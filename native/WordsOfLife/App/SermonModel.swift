@@ -518,9 +518,14 @@ extension AppModel {
         defer { LaunchPhases.end(phase) }
         let words = lookup().words
         let everyNote = actions.fetch(Note.self)
+        let notesByUID = Dictionary(everyNote.map { ($0.uid, $0) }, uniquingKeysWith: { a, _ in a })
+        let notesByResource = Dictionary(grouping: everyNote, by: \.resource)
+        let entriesBySermon = Dictionary(grouping: actions.fetch(SermonEntry.self), by: \.sermonUID)
+        let passagesBySermon = Dictionary(grouping: actions.fetch(SermonPassage.self), by: \.sermonUID)
         let cards = actions.sermons().map { s -> SermonCard in
-            let items = actions.items(in: s, among: everyNote)
-            let cited = actions.passages(of: s).map(\.passage)
+            let items = actions.items(in: s, among: everyNote, entries: entriesBySermon[s.uid] ?? [],
+                                      notesByUID: notesByUID, notesByResource: notesByResource)
+            let cited = actions.passages(of: s, among: passagesBySermon[s.uid] ?? []).map(\.passage)
             let bodies = items.map { words[$0.note.uid]?.body ?? "" }
             let thumbnail = bodies.lazy.compactMap { DrawingFormat.references(in: $0).first }.first
             let about = [s.displayTitle, s.speaker, SermonRecord.dayWords(s.heldOn), s.speakerReads, s.mainPassage?.formatted ?? ""]
@@ -548,9 +553,11 @@ extension AppModel {
         let stamp = self.stamp(of: ["SermonSession", "SermonPassage"]), clean = !actions.context.hasChanges
         if clean, let memo = sermonRailMemo, memo.stamp == stamp { return memo.cards }
         // Only what the rows show: each sermon's pages and their words aren't read for the rail (lane speed-audit-13).
+        let passagesBySermon = Dictionary(grouping: actions.fetch(SermonPassage.self), by: \.sermonUID)
         let cards = actions.sermons().map { s in
             SermonCard(id: s.uid, title: s.displayTitle, untitled: s.title.isEmpty, speaker: s.speaker, day: s.heldOn,
-                       dayLabel: SermonRecord.dayLabel(s.heldOn), passage: s.mainPassage, cited: actions.passages(of: s).map(\.passage),
+                       dayLabel: SermonRecord.dayLabel(s.heldOn), passage: s.mainPassage,
+                       cited: actions.passages(of: s, among: passagesBySermon[s.uid] ?? []).map(\.passage),
                        speakerReads: s.speakerReads, notes: [], thumbnail: nil, about: "", words: "", updatedAt: s.updatedAt)
         }
         if clean { sermonRailMemo = (stamp, cards) }

@@ -22,17 +22,30 @@ are here because the two editions are one code base, and they will not run usefu
 data.
 
 1. Install Xcode and XcodeGen (`brew install xcodegen`).
-2. `bash native/tools/fetch-llama.sh` and `bash native/tools/fetch-phonon.sh` fetch the two things
-   git does not hold: llama.cpp's framework (search by meaning, about 290 MB) and the voice that
-   reads aloud (about 150 MB), each checked by SHA-256. The project file names both, so fetch
-   them before the next step.
+2. Fetch the three things git does not hold, each checked by SHA-256, before the next step:
+   - `bash native/tools/fetch-llama.sh`: llama.cpp's framework (search by meaning, about 290 MB);
+   - `bash native/tools/fetch-phonon.sh`: the voice that reads aloud (about 150 MB);
+   - `python3 scripts/fetch_library.py`: the library and the Bible's text (below).
 3. `cd native && xcodegen generate`, then open `WordsOfLife.xcodeproj` and run `WordsOfLifePublic`
    in a simulator, or `WordsOfLifePublicMac`.
-4. The app builds and opens without a library. `scripts/bsb_chapters.py` and
-   `scripts/public_library.py` make the Bible's chapter files and the library's reference files
-   from source files you fetch yourself (README sections below and docs/architecture.md name each
-   source and its licence); `native/build/public-bible` and `native/build/public-library` are
-   bundled when they exist.
+
+The library is in step 2: without it the app still builds and opens, but with nothing to read.
+
+## The library
+
+`scripts/fetch_library.py` downloads every Bible, commentary, dictionary, sermon and book the
+public edition carries: about 950 MB to download and 2.5 GB on disk, each file checked by SHA-256.
+They are SQLite files, so other programs can read them too. docs/library.md lists every work with
+its author, where its text came from and its terms.
+
+- Everything in it may be shared for free. Much of it is in the public domain in the United
+  States; other countries' terms can be longer, so check your own.
+- **Some of it may not be sold**: works under a non-commercial Creative Commons licence, and old
+  books whose typed or scanned text came from a site that asks this. Each work's line says so.
+- Think something is in there that should not be? Open an issue and it will be looked at.
+
+`scripts/public_library.py` holds the rule for what goes in, and made these files from the
+author's own copy of the sources (README sections below and docs/architecture.md name each).
 
 ## Your own team and bundle prefix
 
@@ -50,8 +63,8 @@ The public tree carries placeholders where the author's identifiers were: the bu
 
 ## Licence
 
-The code is under the MIT licence (LICENSE). The books, commentaries and translations the app can
-read are not part of this repository and keep their own terms; `native/Packages/Phonon` carries its
+The code is under the MIT licence (LICENSE). The books, commentaries and translations are not:
+each keeps its own terms, listed in docs/library.md; `native/Packages/Phonon` carries its
 own licence files. Scripture in the public edition is from the Berean Standard Bible. NOTICE names
 the third-party pieces the public edition uses and their terms.
 
@@ -537,6 +550,26 @@ python3 -m server.library "$HOME/Downloads/Words of Life data"
 ```
 
 The notes and articles are © 2014 Reformation Heritage Books, all rights reserved: on your own devices only, out of Git, exports and anything published.
+
+### The NKJV Study Bible
+
+*The NKJV Study Bible* (Thomas Nelson, Full Color Edition, 1997, 2007, 2014; Earl D. Radmacher, general editor, with Ronald B. Allen and H. Wayne House; the PDF in your Downloads) is in the library, each part where the app already shows its kind:
+
+- **Study notes**, as the commentary **NKJV Study Bible** among the study notes: 15,391 notes on the verses each one's blue label names ("19:29, 30" one passage, "10:1—11:32" over chapters, "5" in a one-chapter book; 150 on whole psalms), the words a note explains in bold as printed, a note running over a column or a page joined again.
+- **Introductions** to all 66 books (Author and Date, Historical Setting, Theology, Christ in the Scriptures, …), each with its outline a line an item.
+- **Articles** in the Dictionary tab: its 114 articles (God as Creator, The Abrahamic Covenant, …) and the front matter's Foreword, Preface to the New King James Version and How to Understand What the Bible Means By What It Says. Its 153 **Bible Times & Culture Notes** (Ur, Cuneiform, …) are a second dictionary. Each article or note is on every verse it cites (a reference without a book, "1:1, 26", is its own book's) and on the verses whose notes are printed on its page.
+- **Word Focus**, a third dictionary: its 347 word studies (360 words; 11 boxes explain two or three words together, "Peter; rock"), each titled with its word and the Hebrew or Greek word it explains ("God (’elohim)"), with its Strong's numbers in its text and on 376 Strong's numbers, so a word study of that Hebrew or Greek word lists it.
+
+Left out: its NKJV text with its footnotes and centre-column references (told apart by font, not read; the library has the KJV), the charts, maps and pictures, the introductions' time lines, the harmony of the Gospels and the other tables, the concordance and the front and back matter's lists.
+
+To build it again: `scripts/nkjv_pdf.py extract` reads the PDF (it needs PyMuPDF; it reads the notes by font, size and colour and the boxes by the fill drawn behind them, never by guessed wording) into `~/Downloads/Words of Life data/NKJV/` (`nkjv.json`, outside Git), and `server.library` loads it (`server/nkjv.py`):
+
+```sh
+uv run --with pymupdf python -I scripts/nkjv_pdf.py extract
+python3 -m server.library "$HOME/Downloads/Words of Life data"
+```
+
+The notes and helps are © 1997, 2007, 2014 Thomas Nelson, all rights reserved: on your own devices only, out of Git, exports and anything published.
 
 ### Facsimiles and the WEB read aloud
 

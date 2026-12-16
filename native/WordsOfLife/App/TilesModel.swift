@@ -52,6 +52,9 @@ extension AppModel {
             tiles.open(page)
         } else if tiles.activeFront == page {
             showReading()
+        } else {
+            forgetPrayerRouteIfHidden()
+            return
         }
         forgetPrayerRouteIfHidden()
         saveTabs()

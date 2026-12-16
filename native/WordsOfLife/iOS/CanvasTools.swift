@@ -201,15 +201,17 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
         overlay.lasso = lassoLoop.map(onScreen)
         overlay.textBox = nil
         if let i = singleText, texts.indices.contains(i), editing == nil {
-            // A box chosen with a tap: GoodNotes' thin outline and its left and right pills (none
-            // while it's dragged, or when it's locked).
+            // A box chosen with a tap: GoodNotes' thin outline and its left and right pills; a photo's
+            // corners, sides and Rotate (lane photo-handles). None while it's dragged, or locked.
             let t = texts[i]
-            let pills = draggingText || t.locked ? [] : TextBoxes.pills(t).map { onScreen($0.1) }
+            let handles = draggingText || t.locked ? [] : TextBoxes.handles(t, lift: handleLift, sides: showsSides(t)).map { ($0.0, onScreen($0.1)) }
+            let stem = t.isPhoto && !handles.isEmpty ? TextBoxes.rotateStem(t, lift: handleLift) : nil
             overlay.selection = nil
-            overlay.textBox = (DrawingTexts.corners(t).map(onScreen), pills, t.angle * .pi / 180, t.locked)
+            overlay.textBox = (DrawingTexts.corners(t).map(onScreen), handles, stem.map { (onScreen($0.0), onScreen($0.1)) },
+                               t.angle * .pi / 180, t.locked, t.isPhoto)
         } else if let i = editing, texts.indices.contains(i) {
             overlay.selection = nil
-            overlay.textBox = (DrawingTexts.corners(texts[i]).map(onScreen), [], 0, false)
+            overlay.textBox = (DrawingTexts.corners(texts[i]).map(onScreen), [], nil, 0, false, false)
         } else if let box = selectionBox {
             // A lasso selection: a dashed box; with Resize, a solid one with corners and Rotate below.
             let corners = DrawingSelection.corners(box).map { CGPoint(x: $0.x, y: $0.y).applying(live) }
@@ -1091,11 +1093,25 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
             makeText(at: p, width: nil)
         } else if hasSelection, !(selectionBox?.insetBy(dx: -12 / zoom, dy: -12 / zoom).contains(p) ?? false) {
             deselect()
+        } else if !hasSelection {
+            // A tap that meant nothing else on the page: on the study board's Book notes it is where the next card
+            // goes (lane board-add-verses); nil anywhere else.
+            controller.boardTapped?(p)
         }
         refresh()
     }
 
     func hasText(at p: CGPoint) -> Bool { hitText(p) != nil }
+
+    /// Whether the page's own things lie at a page point for a finger: a text box (a photo and a verse card are text
+    /// boxes), tape, or a lasso selection's box. They are drawn over a study board's cards, so a finger there is theirs
+    /// (the canvas scrolls, as before), never the card's underneath (lane board-finger-cards).
+    func ownsFinger(at p: CGPoint) -> Bool {
+        if hitText(p) != nil { return true }
+        if DrawingTape.hit(tapes, at: .init(p.x, p.y), slop: 6 / zoom) != nil { return true }
+        if let box = selectionBox, box.insetBy(dx: -12 / zoom, dy: -12 / zoom).contains(p) { return true }
+        return false
+    }
 
     /// The text box under a page point: front ones first, the last drawn of each layer first.
     private func hitText(_ p: CGPoint) -> Int? {
@@ -1103,10 +1119,26 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
         return order.first { DrawingTexts.contains(texts[$0], p, slop: 6 / zoom) }
     }
 
+    /// A chosen photo's picture size, for its side handles (nil while it's coming from iCloud).
+    private func photoPixels(_ t: DrawingData.Text) -> CGSize? {
+        guard let uid = t.photo, let image = PagePhotos.image(uid) else { return nil }
+        return CGSize(width: image.width, height: image.height)
+    }
+
+    /// Whether a chosen photo shows its side handles at this zoom (TextBoxes.photoSides).
+    private func showsSides(_ t: DrawingData.Text) -> Bool {
+        t.isPhoto && TextBoxes.photoSides(t, pixels: photoPixels(t), scale: zoom)
+    }
+
+    /// The chosen box's handle under a page point, as its overlay shows them.
+    private func boxHandle(at p: CGPoint, of t: DrawingData.Text) -> TextBoxes.Handle? {
+        TextBoxes.handle(at: p, of: t, reach: 24 / zoom, lift: handleLift, sides: showsSides(t))
+    }
+
     /// Whether a finger's drag is for what's chosen (a box's pills, the box itself, a lasso
     /// selection), rather than scrolling the page. A box that isn't chosen scrolls under a finger.
     private func fingerTakes(_ p: CGPoint) -> Bool {
-        let handle = singleText.flatMap { i in texts.indices.contains(i) ? TextBoxes.handle(at: p, of: texts[i], reach: 24 / zoom) : nil }
+        let handle = singleText.flatMap { i in texts.indices.contains(i) ? boxHandle(at: p, of: texts[i]) : nil }
         // On tape, a finger's tap is the tape's (pageTapped lifts it), all but a chosen box's side
         // pills and a lasso selection's box, which a finger drags.
         let inLassoBox = singleText == nil && (selectionBox?.insetBy(dx: -12 / zoom, dy: -12 / zoom).contains(p) ?? false)
@@ -1131,7 +1163,7 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
             textPress = .consumed
             return true
         }
-        let handle = singleText.flatMap { i in texts.indices.contains(i) ? TextBoxes.handle(at: p, of: texts[i], reach: 24 / zoom) : nil }
+        let handle = singleText.flatMap { i in texts.indices.contains(i) ? boxHandle(at: p, of: texts[i]) : nil }
         // Tape lies over everything: a touch on it is the tape's (a tap lifts it, finishLasso), even
         // over a chosen text box, all but the box's side pills.
         if tools.mode != .text, handle == nil || handle == .inside, DrawingTape.hit(tapes, at: .init(p.x, p.y), slop: 6 / zoom) != nil {
@@ -1163,7 +1195,7 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
             case .handle(let h, let i, let t0, let start):
                 pressMoved = true
                 draggingText = true
-                texts[i] = TextBoxes.dragged(t0, h, from: start, to: p, centred: false, page: reach)
+                texts[i] = TextBoxes.dragged(t0, h, from: start, to: p, centred: false, page: reach, pixels: photoPixels(t0))
             case .box(let i, let t0, let start, _):
                 if !pressMoved, hypot(p.x - start.x, p.y - start.y) * zoom < 8 { return }
                 if !pressMoved, singleText != i { choose(i) }
@@ -1181,7 +1213,8 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
             textPress = nil
             draggingText = false
             switch press {
-            case .handle(_, let i, let t0, _):
+            case .handle(let h, let i, let t0, _):
+                if pressMoved, texts.indices.contains(i), texts[i] != t0, t0.isPhoto { PhotoHandlesUse.count(h) }
                 keepTextChange(i, from: t0)
             case .box(let i, let t0, _, let chosen):
                 if pressMoved {
@@ -1435,6 +1468,25 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
         controller.pasted?(boxes.map(\.text).joined(separator: "\n\n"))
     }
 
+    /// A FASTER stage's behaviour, tapped in its list, under its stage (lane journal, `FasterScale.added`):
+    /// one step to undo, and not chosen, so the list stays open for the next one. Its place keeps clear of
+    /// the ink about the stage, by the strokes' outlines: none is converted.
+    @discardableResult
+    func addBehaviour(_ words: String, stage: Int) -> Bool {
+        guard let canvas, controller.journalPage else { return false }
+        cancelDrag()
+        commitEditing()
+        guard texts.count < DrawingFormat.maxTexts,
+              let under = FasterScale.placed(savedTexts, stages: FasterScale.stages).first(where: { $0.id == stage }) else { return false }
+        let about = CGFloat(under.bottom - 40)...CGFloat(under.bottom + JournalDays.stageRoom)
+        let ink = canvas.drawing.strokes.map(\.renderBounds).filter { $0.maxY >= about.lowerBound && $0.minY <= about.upperBound }
+            + shapes.map { DrawingShapes.bounds($0) } + tapes.map { DrawingTape.bounds($0) }
+        guard let box = FasterScale.added(words, under: under, texts: texts, ink: ink, pageWidth: Double(page.width)) else { return false }
+        setTexts(texts + [box])
+        grow(for: [box])
+        return true
+    }
+
     /// Photos where the view shows, fanned out, all chosen so a drag moves them (PagePhotos.swift).
     func addPhotos(_ photos: [PagePhotos.Placed]) {
         guard let canvas else { return }
@@ -1531,8 +1583,13 @@ final class CanvasTools: NSObject, PKCanvasViewDelegate {
                 let b = DrawingTexts.bounds(texts[i])
                 menu = .init(rect: CGRect(origin: onScreen(b.origin), size: CGSize(width: b.width * zoom, height: b.height * zoom)),
                              strokes: 0, texts: 1, style: TextStyle(texts[i]), locked: texts[i].locked, front: texts[i].front, editing: true)
-            } else if hasSelection, let box = selectionBox {
+            } else if hasSelection, var box = selectionBox {
                 let chosen = selectedTexts.filter { texts.indices.contains($0) }
+                if let i = singleText, texts.indices.contains(i), texts[i].isPhoto, !texts[i].locked,
+                   let r = TextBoxes.handles(texts[i], lift: handleLift, sides: false).first(where: { $0.0 == .rotate })?.1 {
+                    // The bar keeps clear of a chosen photo's Rotate handle (lane photo-handles).
+                    box = box.union(CGRect(x: r.x - 14 / zoom, y: r.y - 14 / zoom, width: 28 / zoom, height: 28 / zoom))
+                }
                 let shape = selectedShapes.first { shapes.indices.contains($0) }.map { shapes[$0] }
                 menu = .init(rect: CGRect(origin: onScreen(box.origin), size: CGSize(width: box.width * zoom, height: box.height * zoom)),
                              strokes: selected.count, texts: chosen.count, style: chosen.first { !texts[$0].isPhoto }.map { TextStyle(texts[$0]) },
@@ -2499,7 +2556,7 @@ final class ToolOverlay: UIView {
     var selection: (corners: [CGPoint], rotate: CGPoint, transforming: Bool)?
     /// One text box chosen with a tap: its turned outline and its left and right pills (turned by
     /// `angle`); dashed when it's locked.
-    var textBox: (corners: [CGPoint], pills: [CGPoint], angle: CGFloat, locked: Bool)?
+    var textBox: (corners: [CGPoint], handles: [(TextBoxes.Handle, CGPoint)], stem: (CGPoint, CGPoint)?, angle: CGFloat, locked: Bool, photo: Bool)?
     private let textFrameLayer = CAShapeLayer(), squaresLayer = CAShapeLayer(), circlesLayer = CAShapeLayer()
     var eraser: (CGPoint, CGFloat)?
     var zoomBox: CGRect?
@@ -2559,8 +2616,10 @@ final class ToolOverlay: UIView {
             elements.append(e)
         }
         if let textBox, textBox.corners.count == 4 {
-            for (i, c) in textBox.pills.enumerated() where i < 2 { element(["Resize left", "Resize right"][i], at: c) }
-            whole("Chosen text box", textBox.corners)
+            for (h, c) in textBox.handles {
+                if let label = TextBoxes.label(h, photo: textBox.photo) { element(label, at: c) }
+            }
+            whole(textBox.photo ? "Chosen photo" : "Chosen text box", textBox.corners)
         } else if let selection, selection.corners.count == 4 {
             if selection.transforming {
                 for (i, c) in selection.corners.enumerated() {
@@ -2582,12 +2641,43 @@ final class ToolOverlay: UIView {
             frame.move(to: first)
             for c in textBox.corners.dropFirst() { frame.addLine(to: c) }
             frame.close()
-            // GoodNotes' pills: upright capsules on the left and right sides, turned with the box.
-            for c in textBox.pills {
-                let pill = UIBezierPath(roundedRect: CGRect(x: -4.5, y: -13, width: 9, height: 26), cornerRadius: 4.5)
-                pill.apply(CGAffineTransform(rotationAngle: textBox.angle))
-                pill.apply(CGAffineTransform(translationX: c.x, y: c.y))
-                circles.append(pill)
+            if textBox.photo {
+                // A photo's handles, as Goodnotes draws a picture's: white corner squares turned with
+                // it, blue side circles, and Rotate on its stem under the bottom edge.
+                if let (from, to) = textBox.stem {
+                    frame.move(to: from)
+                    frame.addLine(to: CGPoint(x: to.x + (from.x - to.x) * 12 / max(hypot(from.x - to.x, from.y - to.y), 1),
+                                              y: to.y + (from.y - to.y) * 12 / max(hypot(from.x - to.x, from.y - to.y), 1)))
+                }
+                for (h, c) in textBox.handles {
+                    switch h {
+                    case .corner:
+                        let square = UIBezierPath(rect: CGRect(x: -5.5, y: -5.5, width: 11, height: 11))
+                        square.apply(CGAffineTransform(rotationAngle: textBox.angle))
+                        square.apply(CGAffineTransform(translationX: c.x, y: c.y))
+                        squares.append(square)
+                    case .rotate:
+                        squares.append(UIBezierPath(ovalIn: CGRect(x: c.x - 12, y: c.y - 12, width: 24, height: 24)))
+                        let arrow = UIBezierPath(arcCenter: c, radius: 6.5, startAngle: -.pi * 0.35, endAngle: .pi * 1.35, clockwise: true)
+                        let tip = CGPoint(x: c.x + 6.5 * cos(-.pi * 0.35), y: c.y + 6.5 * sin(-.pi * 0.35))
+                        arrow.move(to: CGPoint(x: tip.x - 4, y: tip.y - 1.5))
+                        arrow.addLine(to: tip)
+                        arrow.addLine(to: CGPoint(x: tip.x + 0.5, y: tip.y + 4))
+                        // In the circle's own layer, so its blue stroke lands over the white fill (in
+                        // the frame's layer, under it, the arrow didn't show), as the lasso's Rotate.
+                        squares.append(arrow)
+                    default:
+                        circles.append(UIBezierPath(ovalIn: CGRect(x: c.x - 6.5, y: c.y - 6.5, width: 13, height: 13)))
+                    }
+                }
+            } else {
+                // GoodNotes' pills: upright capsules on the left and right sides, turned with the box.
+                for (_, c) in textBox.handles {
+                    let pill = UIBezierPath(roundedRect: CGRect(x: -4.5, y: -13, width: 9, height: 26), cornerRadius: 4.5)
+                    pill.apply(CGAffineTransform(rotationAngle: textBox.angle))
+                    pill.apply(CGAffineTransform(translationX: c.x, y: c.y))
+                    circles.append(pill)
+                }
             }
         }
         textFrameLayer.lineWidth = 1

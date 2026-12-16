@@ -85,7 +85,12 @@
 #   WOL_TIMING_MAX_LOAD     the one-minute load a timing step by itself waits to get under (default 25)
 #   WOL_TIMING_WAIT         how long it waits for that, in seconds (default 600)
 #   WOL_GATE_FLAKY          the ledger of second-try passes and failures (default
-#                           <main checkout>/.local/release-gate/flaky.tsv; gate-flaky.py)
+#                           <ledgers>/flaky.tsv; gate-flaky.py)
+#   WOL_GATE_LEDGERS        the folder of durations.tsv and flaky.tsv (default <main checkout>/.local/release-gate;
+#                           a WOL_GATE_ONLY run from another checkout: that checkout's .local/release-gate)
+#   WOL_GATE_FAILURES       where each failed try says why (default <ledgers>/failures.tsv): when, run, commit,
+#                           build, item, try, how it ended, the Mac's load, an error line. It quotes tests, so it
+#                           stays out of Git, and nothing of SpeedUITests' (his real study) goes in
 #   DEVELOPER_DIR           default /Applications/Xcode.app, whatever xcode-select says
 #
 # Never point it at the real study: the simulators get scratch copies only. Every compile runs in
@@ -119,8 +124,17 @@ SHIP_MAC_APP="$SHIP_MAC_DD/Build/Products/Release/Words of Life.app"
 SHIP_IPAD_APP="$SHIP_IPAD_DD/Build/Products/Release-iphoneos/WordsOfLife.app"
 LOCK=/tmp/wol-xcodebuild.lock
 GREEN="${WOL_GREEN:-$MAIN/.local/green}"
-DURATIONS="$MAIN/.local/release-gate/durations.tsv"
-FLAKY="${WOL_GATE_FLAKY:-$MAIN/.local/release-gate/flaky.tsv}"
+# The team's ledgers (each item's last time, which orders the queue; the second-try passes gate-flaky.py counts) take
+# what landings and the gates run for them find. A run that picks its items by hand (WOL_GATE_ONLY) from a checkout
+# other than the main one is someone's experiment on code that may be slower or broken: it keeps its own ledgers in
+# its checkout's .local, so it can't reorder the real queue or skew the flake counts. WOL_GATE_LEDGERS says where.
+HERE="$(cd "$NATIVE/.." && pwd)"
+if [ -n "${WOL_GATE_ONLY:-}" ] && [ "$HERE" != "$MAIN" ]; then LEDGERS="${WOL_GATE_LEDGERS:-$HERE/.local/release-gate}"
+else LEDGERS="${WOL_GATE_LEDGERS:-$MAIN/.local/release-gate}"; fi
+DURATIONS="$LEDGERS/durations.tsv"
+FLAKY="${WOL_GATE_FLAKY:-$LEDGERS/flaky.tsv}"
+# Why each try failed (keep_failure), beside the ledgers because land.sh deletes all but the newest gate folders.
+FAILURES="${WOL_GATE_FAILURES:-$LEDGERS/failures.tsv}"
 TIMING_MAX_LOAD="${WOL_TIMING_MAX_LOAD:-25}"
 TIMING_WAIT="${WOL_TIMING_WAIT:-600}"
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
@@ -154,6 +168,12 @@ gate_run() { want build && want mac && want release && want hooks && [ -z "${WOL
 simulators_wanted() { want release || want hooks || want timing; }
 timing_alone() { want timing && ! want mac && ! want release && ! want hooks; }
 load_now() { sysctl -n vm.loadavg | awk '{print $2}'; }
+# A line quoted from a test or from simctl: short, in quotes, and without the capitals land.sh and
+# team_metrics.py read as a verdict of the gate's own.
+quoted() {
+    LC_ALL=C sed -E $'s/[\t\r]/ /g; s/RELEASE GATE/Release gate/g; s/GATE STOPPED/Gate stopped/g; s/PARTIAL RUN/Partial run/g; s/FAIL/Fail/g; s/GREEN/Green/g' \
+        | LC_ALL=C cut -c1-300 | LC_ALL=C sed 's/^/"/; s/$/"/'
+}
 TIER="${WOL_GATE_TIER:-full}"
 timing_alone && TIER=full # the timing step's own items aren't a tier's
 case "$TIER" in smoke|area|full) ;; *) die "WOL_GATE_TIER is '$TIER': smoke, area or full" ;; esac
@@ -241,29 +261,106 @@ check_stack() { # the iPad's 1 MB main stack in a built app
 
 # MARK: Simulators
 
-make_simulator() { # prints the new simulator's UDID; runs in $(...), so it returns failure rather than die
+# simctl, never waited on for longer than it is given; what it says on stderr is kept in simctl.log
+# (stdout carries the UDID).
+sim() { # seconds, then simctl's arguments
+    local limit="$1"; shift
+    printf '%s simctl %s\n' "$(date +%H:%M:%S)" "$*" >> "$OUT/simctl.log"
+    timeout "$limit" xcrun simctl "$@" 2>> "$OUT/simctl.log"
+}
+simctl_said() { # simctl's own last words, quoted (nothing when it said nothing)
+    grep -v -E '^[0-9:]{8} simctl ' "$OUT/simctl.log" 2>/dev/null | grep . | tail -1 | quoted
+}
+
+# Where the simulators are written down: sims/<letter> from the moment one exists (what cleanup
+# deletes), ready/<letter> once it can run a test.
+BOOT_LIMIT=300
+SIM_FAILED=""  # what went wrong with the last simulator, in words
+FRESH_UDID=""  # the simulator refresh_simulator left ready: the one it was given, or its replacement
+
+# Booted, with WOL_LOCAL_ONLY set and read back as 1: a Release build would start CloudKit without it
+# (apps XCUITest launches inherit it). Up to 2026-12-12 a boot that ran past its 300 s went on to its
+# test anyway, with the setting never made, and the note said it "couldn't be erased".
+ready_simulator() { # udid: or SIM_FAILED
+    sim 120 boot "$1" >/dev/null # (one that is booted already says so and fails: bootstatus decides)
+    if ! sim "$BOOT_LIMIT" bootstatus "$1" -b >/dev/null; then SIM_FAILED="it didn't finish booting in $BOOT_LIMIT s"; return 1; fi
+    sim 60 spawn "$1" launchctl setenv WOL_LOCAL_ONLY 1 >/dev/null
+    if [ "$(sim 60 spawn "$1" launchctl getenv WOL_LOCAL_ONLY)" != 1 ]; then SIM_FAILED="WOL_LOCAL_ONLY couldn't be set in it"; return 1; fi
+    screen_up "$1"
+}
+
+# Its screen past the start-up logo. bootstatus can say "booted" while the display is stuck on it: on
+# 2026-12-13 a test began 35 s after that, the logo stayed up to its end, and its tap found the tab
+# "not hittable". Four booted at once were past it in 5 s at the most, at a load of 450. A screen that
+# was never photographed is let through, and the log says so: only a picture of the logo is a fault.
+SCREEN_LIMIT=60
+screen_up() { # udid: or SIM_FAILED
+    local shot="$OUT/screen-$1.bmp" dark="" seen="" until=$((SECONDS + SCREEN_LIMIT))
+    while :; do
+        rm -f "$shot"
+        sim 20 io "$1" screenshot --type=bmp "$shot" >/dev/null
+        dark="$(python3 "$NATIVE/tools/screen-dark.py" "$shot" 2>/dev/null)"
+        if [ -n "$dark" ] && awk -v d="$dark" 'BEGIN { exit !(d < 0.5) }'; then rm -f "$shot"; return 0; fi
+        [ -z "$dark" ] || seen=1
+        [ "$SECONDS" -lt "$until" ] || break
+        sleep 1
+    done
+    rm -f "$shot"
+    if [ -z "$seen" ]; then log "[$1] its screen couldn't be photographed in $SCREEN_LIMIT s: going on"; return 0; fi
+    SIM_FAILED="its screen still showed the start-up logo after $SCREEN_LIMIT s"
+    return 1
+}
+
+delete_simulator() { # letter: its simulator gone, or still written down for cleanup to delete
     local udid
-    udid="$(xcrun simctl create "WOL gate $1 $STAMP" "$DEVICE_TYPE" "$RUNTIME")" || return 1
-    xcrun simctl boot "$udid" >/dev/null 2>&1
-    if ! timeout 300 xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1; then
-        xcrun simctl delete "$udid" >/dev/null 2>&1
-        return 1
-    fi
-    # Release builds would start CloudKit without this; apps XCUITest launches inherit it.
-    xcrun simctl spawn "$udid" launchctl setenv WOL_LOCAL_ONLY 1
-    echo "$udid"
+    udid="$(cat "$OUT/sims/$1" 2>/dev/null)"
+    rm -f "$OUT/ready/$1"
+    [ -n "$udid" ] || return 0
+    mv "$OUT/sims/$1" "$OUT/sims/$1-$udid"
+    sim 120 shutdown "$udid" >/dev/null
+    if sim 120 delete "$udid" >/dev/null; then rm -f "$OUT/sims/$1-$udid"; fi
+}
+
+make_simulator() { # letter: made, written down before it boots, and ready; or SIM_FAILED
+    local udid
+    udid="$(sim 120 create "WOL gate $1 $STAMP" "$DEVICE_TYPE" "$RUNTIME")" && [ -n "$udid" ] || { SIM_FAILED="simctl couldn't create it"; return 1; }
+    # No folder to write it in: the run ended meanwhile, and nothing would ever delete it.
+    if ! printf '%s\n' "$udid" 2>/dev/null > "$OUT/sims/$1"; then sim 120 delete "$udid" >/dev/null; SIM_FAILED="the run ended"; return 1; fi
+    if ! ready_simulator "$udid"; then delete_simulator "$1"; return 1; fi
+    printf '%s\n' "$udid" > "$OUT/ready/.$1" && mv "$OUT/ready/.$1" "$OUT/ready/$1"
+}
+
+letter_of() { # udid
+    local file
+    for file in "$OUT"/sims/[A-H]; do [ "$(cat "$file" 2>/dev/null)" = "$1" ] && { basename "$file"; return; }; done
+    return 1
 }
 
 # A failed item runs again on its simulator erased (its settings, Windowed Apps' remembered window
 # sizes and every app gone) and booted afresh, so what earlier items left there can't fail it twice:
 # on 2026-10-17 testMemoryAnswersInEachInputModeWideTurnedAndNarrow failed both tries on a simulator
 # that had run window sweeps all afternoon, and passed on another.
-refresh_simulator() {
-    xcrun simctl shutdown "$1" >/dev/null 2>&1
-    xcrun simctl erase "$1" >/dev/null 2>&1 || return 1
-    xcrun simctl boot "$1" >/dev/null 2>&1
-    timeout 300 xcrun simctl bootstatus "$1" -b >/dev/null 2>&1 || return 1
-    xcrun simctl spawn "$1" launchctl setenv WOL_LOCAL_ONLY 1
+# A boot that runs out of time is waited for once more (the erase is done); a simulator that still
+# won't boot, or can't be erased, is deleted and another made in its place. FRESH_UDID says which one is
+# ready. With none, SIM_FAILED says why, and nothing may run: 11 of the 21 reruns started on a
+# simulator still booting failed (2026-11-28 to 12-12).
+refresh_simulator() { # udid
+    local letter why
+    FRESH_UDID="$1"
+    sim 120 shutdown "$1" >/dev/null
+    if sim 120 erase "$1" >/dev/null; then
+        ready_simulator "$1" && return 0
+        log "[$1] erased, but $SIM_FAILED: waiting once more"
+        ready_simulator "$1" && return 0
+        why="$SIM_FAILED"
+    else why="it couldn't be erased"; fi
+    letter="$(letter_of "$1")" || { SIM_FAILED="$why"; return 1; }
+    log "[$1] $why: making another simulator in its place"
+    delete_simulator "$letter"
+    boot_one "$letter" & wait $! # (its own process, as in boot_simulators: this worker stopped, it still deletes what it made)
+    if [ -s "$OUT/ready/$letter" ]; then FRESH_UDID="$(cat "$OUT/ready/$letter")"; return 0; fi
+    SIM_FAILED="$why, and another in its place didn't come up"
+    return 1
 }
 
 simulator_count() { # as many as free memory holds at about 5 GB each, keeping 8 GB spare: 2 to 4
@@ -282,14 +379,26 @@ simulator_count() { # as many as free memory holds at about 5 GB each, keeping 8
     echo $n
 }
 
-# Boots the simulators in the background (while the builds run); each UDID lands in sims/<letter>.
-boot_simulators() {
-    local n="$1" letters=(A B C D E F G H) i
-    mkdir -p "$OUT/sims"
+# Boots the simulators, all together (while the builds run) or one at a time. It waits for the boots
+# it started and nothing else: a bare `wait` in the main shell waited for the Mac suite as well, so
+# the second go of 2026-12-08 sat 9 and 13 minutes with nothing to boot.
+boot_simulators() { # how many, then `one` for one at a time
+    local n="$1" how="${2:-together}" letters=(A B C D E F G H) i pids=()
+    mkdir -p "$OUT/sims" "$OUT/ready"
     for ((i = 0; i < n; i++)); do
-        (make_simulator "${letters[$i]}" > "$OUT/sims/${letters[$i]}" 2>/dev/null || rm -f "$OUT/sims/${letters[$i]}") &
+        if [ "$how" = one ] && [ "$i" -gt 0 ] && queue_done; then break; fi
+        boot_one "${letters[$i]}" & pids+=($!) # (always its own process: stopped mid-boot, it still deletes what it made)
+        if [ "$how" = one ]; then wait "${pids[$i]}"; fi
     done
-    wait
+    for i in ${pids[@]+"${pids[@]}"}; do wait "$i"; done
+}
+boot_one() { make_simulator "$1" || log "simulator $1: $SIM_FAILED; simctl said $(simctl_said)"; }
+
+read_sims() { # SIMS: the simulators that are ready now, replacements included
+    local file
+    SIMS=()
+    for file in "$OUT"/ready/*; do [ -s "$file" ] && SIMS+=("$(cat "$file")"); done
+    return 0
 }
 
 container() { xcrun simctl get_app_container "$1" "$BUNDLE" data; }
@@ -316,23 +425,70 @@ add_import() { # NASB95 for a study that starts empty
     cp -cR "$NASB95" "$import/"
 }
 
-copy_study() { # destination folder, source (default the QA study): a consistent scratch copy
-    local from="${2:-$QA_STORE}" db open
+COPY_FAILED=75 # copy_study's own answer when sqlite couldn't copy a store: the one failure tried again for nothing
+
+copy_study() { # destination folder, source (default the QA study's snapshot): a consistent scratch copy
+    local from="${2:-$QA_SNAPSHOT}" db open
     mkdir -p "$1"
     for db in Study.store Library.sqlite; do
         # With the app quit a store has no -wal, and mode=ro alone can't open it ("unable to open database file").
+        # (His real study comes this way too, from speed_attempt: never immutable while a -wal is there, even an
+        # empty one, because the running app may be writing it.)
         open="mode=ro"; [ -e "$from/$db-wal" ] || open="immutable=1"
-        sqlite3 "file:$from/$db?$open" ".backup '$1/$db'" || return 1
+        sqlite3 "file:$from/$db?$open" ".backup '$1/$db'" || return "$COPY_FAILED"
     done
     if [ -d "$from/.Study_SUPPORT" ]; then cp -cR "$from/.Study_SUPPORT" "$1/" || return 1; fi
     if [ -f "$from/Study.schema" ]; then cp "$from/Study.schema" "$1/" || return 1; fi
     return 0
 }
 
+# The QA study is copied once, before any item runs, and the items copy that: plain files with no
+# -wal, which copy_study opens without a lock. The store itself keeps empty -wal files, and four
+# copies opening it in the same moment fought over its recovery lock: "database is locked" spent the
+# first try of 24 items between 2026-11-28 and 12-12 (tests/test_gate_tools.py does it with real stores).
+# Only the QA study is ever opened this way.
+QA_SNAPSHOT="$OUT/qa-study"
+snapshot_study() {
+    local try db open good
+    for try in 1 2 3; do
+        [ "$try" = 1 ] || sleep 5
+        rm -rf "$QA_SNAPSHOT"
+        mkdir -p "$QA_SNAPSHOT"
+        good=1
+        for db in Study.store Library.sqlite; do
+            open="immutable=1"; [ ! -s "$QA_STORE/$db-wal" ] || open="mode=ro" # something in its -wal: read with it, and wait for the lock
+            sqlite3 -cmd '.timeout 30000' "file:$QA_STORE/$db?$open" ".backup '$QA_SNAPSHOT/$db'" || { good=0; break; }
+            [ "$(sqlite3 "file:$QA_SNAPSHOT/$db?immutable=1" 'PRAGMA quick_check' 2>&1)" = ok ] || { good=0; break; }
+        done
+        [ "$good" = 1 ] || { log "the QA study's copy failed or isn't sound (try $try of 3)"; continue; }
+        if [ -d "$QA_STORE/.Study_SUPPORT" ]; then cp -cR "$QA_STORE/.Study_SUPPORT" "$QA_SNAPSHOT/" || continue; fi
+        if [ -f "$QA_STORE/Study.schema" ]; then cp "$QA_STORE/Study.schema" "$QA_SNAPSHOT/" || continue; fi
+        return 0
+    done
+    return 1
+}
+
+# An item's copy of the QA study. sqlite failing to copy it says nothing about the app, so it is tried
+# three times and costs the item none of its own tries; the half-made copy goes before each one.
+# (Only for an item's scratch folder or a simulator's fresh container: it deletes the destination, so it
+# refuses his own data folder, and a container simctl couldn't name.)
+copy_qa_study() { # destination folder
+    local try rc=0
+    case "$1" in "$HOME/Library/Application Support"*|"/Library/"*|"") log "not a scratch folder: '$1'"; return 1 ;; esac
+    for try in 1 2 3; do
+        [ "$try" = 1 ] || { log "the QA study's copy failed (try $((try - 1)) of 3): again"; sleep 2; }
+        rm -rf "$1"
+        copy_study "$1"; rc=$?
+        if [ "$rc" = 0 ]; then [ "$try" = 1 ] || note+="the study's copy took $try tries; "; return 0; fi
+        [ "$rc" = "$COPY_FAILED" ] || return "$rc"
+    done
+    return "$rc"
+}
+
 populate() { # udid: the scratch study in the app's own Native folder, opened once (migrated)
     local native waited=0
     native="$(container "$1")/Library/Application Support/Words of Life/Native"
-    copy_study "$native" || return 1
+    copy_qa_study "$native" || return $?
     rm -f "$native/Study.schema"
     xcrun simctl launch "$1" "$BUNDLE" >/dev/null 2>&1
     # The app records the store's schema once it has opened (and migrated) it.
@@ -342,15 +498,24 @@ populate() { # udid: the scratch study in the app's own Native folder, opened on
     [ -s "$native/Study.schema" ] || { log "[$1] the scratch study didn't open within 180 s"; return 1; }
 }
 
-# prepare kind udid derived-data: a fresh install set up as the item needs
+# prepare kind udid derived-data: a fresh install set up as the item needs. When it can't, SETUP_FAILED
+# says what failed, and it returns COPY_FAILED only for sqlite's copy of the study.
+SETUP_FAILED=""
 prepare() {
+    local rc=0
+    SETUP_FAILED="the app wasn't installed"
     fresh_install "$2" "$3" || return 1
+    SETUP_FAILED="its files weren't put in place"
     case "$1" in
-        populated) add_reference "$2"; populate "$2" || return 1 ;;
+        populated) add_reference "$2"
+                   populate "$2" || { rc=$?
+                       if [ "$rc" = "$COPY_FAILED" ]; then SETUP_FAILED="the study's copy failed"; else SETUP_FAILED="the app didn't open the study"; fi
+                       return "$rc"; } ;;
         empty) add_import "$2"; add_reference "$2" ;;
         responsiveness) add_import "$2"; mkdir -p "$(container "$2")/Documents/Reference"
                         cp -c "$DATA_HOME/library.sqlite3" "$(container "$2")/Documents/Reference/" ;;
-        seeded) (cd "$NATIVE" && python3 tools/seed-drawing-launch.py "$2") >/dev/null || return 1 ;;
+        seeded) SETUP_FAILED="the drawing seed failed"
+                (cd "$NATIVE" && python3 tools/seed-drawing-launch.py "$2") >/dev/null || return 1 ;;
     esac
 }
 
@@ -383,15 +548,91 @@ none_ran() { # log name: true, and says so, when the run executed no tests
 }
 NONE_RAN="no tests ran: run xcodegen generate in native/ (or check the name)"
 
-took() { # key seconds: this run's time for an item, for the next run's order
+# key seconds: an item's own test run, for the next run's order and its stall limit (limit_for). Never
+# the erasing, booting and copying before it: a slow set-up would raise the limit for a test that stalls.
+took() {
     printf '%s\t%s\n' "$1" "$2" >> "$OUT/durations.tsv"
+}
+
+# xcodebuild killed from outside before any test began (SIGKILL within seconds of starting: 2026-12-02
+# the Mac suite, 2026-12-08 ReaderTypeUITests; who sent it isn't known) is started once more, as
+# nothing was tested. All of it must hold: killed, soon, no test begun in its log, no results, and that
+# xcodebuild really gone. Its log is written as it goes (NSUnbufferedIO=YES), or a kill in mid-test could
+# leave a log as short. The gate's own stall limit (124), a crash, a bootstrap failure, or a kill after
+# a test began is a failure like any other.
+KILLED_WITHIN=30
+killed_before_a_test() { # status seconds results-name
+    [ "$1" = 137 ] && [ "$2" -le "$KILLED_WITHIN" ] || return 1
+    local file="$OUT/results/$3"
+    [ -f "$file.log" ] || return 1
+    if grep -q -E "Test Suite|Test Case|Testing started" "$file.log"; then return 1; fi
+    if has_results "$file.xcresult"; then return 1; fi
+    if pgrep -f -- "-resultBundlePath $file.xcresult" >/dev/null 2>&1; then return 1; fi
+}
+has_results() { # a result bundle that was finished, or that can be read
+    [ -e "$1" ] || return 1
+    [ ! -e "$1/Info.plist" ] || return 0
+    xcrun xcresulttool get test-results summary --path "$1" --compact 2>/dev/null | python3 -c 'import json, sys; json.load(sys.stdin)' 2>/dev/null
+}
+KILLED_NOTE="xcodebuild was killed before any test began, and started once more; "
+set_killed_aside() { # results-name: the killed run's log kept, its half-made results gone
+    mv "$OUT/results/$1.log" "$OUT/results/$1-killed.log"
+    rm -rf "$OUT/results/$1.xcresult"
+}
+
+how_it_ended() { # status seconds limit results-name
+    case "$1" in
+        124) echo "stopped at its $3 s limit" ;;
+        137) echo "xcodebuild was killed (status 137) after $2 s" ;;
+        *) if grep -q -E 'Restarting after unexpected exit|crashed with signal' "$OUT/results/$4.log" 2>/dev/null; then echo "a crash (status $1) after $2 s"
+           elif ! grep -q -E 'Test Suite|Test Case' "$OUT/results/$4.log" 2>/dev/null; then echo "no test began (status $1) after $2 s"
+           else echo "its tests ended (status $1) after $2 s"; fi ;;
+    esac
+}
+
+result_failures() { # bundle: Class/test<TAB>what it said, for each failure in a result bundle
+    xcrun xcresulttool get test-results summary --path "$1" --compact 2>/dev/null | python3 -c '
+import json, sys
+try:
+    failures = json.load(sys.stdin).get("testFailures", [])
+except Exception:
+    failures = []
+for failure in failures:
+    name = str(failure.get("testIdentifierString") or failure.get("testName") or "?").split("(")[0]
+    print(name + "\t" + " ".join(str(failure.get("failureText") or "").split()))'
+}
+
+error_lines() { # results-name [mac]: what its tests said as they failed, twelve lines at most
+    local file="$OUT/results/$1" said="" what='error: -\[|-\[[^]]*\] : Test skipped' # (the gate fails an iPad item's skip)
+    if [ "${2:-}" = mac ]; then # its results first: a crash is named nowhere else; its skips are optional
+        said="$(result_failures "$file.xcresult" | tr '\t' ' ' | sort -u)" what='error: -\['
+    fi
+    [ -n "$said" ] || said="$(LC_ALL=C grep -h -E "$what" "$file.log" 2>/dev/null | LC_ALL=C sed -E 's/^.*(error: |: )-\[[A-Za-z0-9_]+\.([^]]*)\] : /\2: /' | LC_ALL=C sort -u)"
+    [ -n "$said" ] || said="$(result_failures "$file.xcresult" | tr '\t' ' ' | sort -u)"
+    # Nothing from a test: the log's last words (a run that never got to one).
+    [ -n "$said" ] || said="$(LC_ALL=C grep . "$file.log" 2>/dev/null | tail -2)"
+    LC_ALL=C grep . <<< "$said" | head -12 | quoted
+}
+
+# Why a try failed: how it ended, the Mac's load and the tests' own lines, in gate.log and in
+# $FAILURES, which outlives the gate's folder (up to 2026-12-12 most causes were lost with it). Never
+# in report.tsv: landing_record.py commits its notes, and an assertion can quote a study. Never for SpeedUITests.
+keep_failure() { # item build try how [results-name [mac]]
+    local item="$1" build="$2" try="$3" how="$4" load line
+    load="$(load_now)"
+    log "why: $build $item, try $try: $how; load $load"
+    while IFS= read -r line; do
+        [ -z "$line" ] || log "why:     $line"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$(basename "$(dirname "$OUT")")/$(basename "$OUT")" \
+            "$(cut -c1-7 "$OUT/commit" 2>/dev/null)" "$build" "$item" "$try" "$how" "$load" "$line" >> "$FAILURES"
+    done <<< "$([ -z "${5:-}" ] || error_lines "$5" "${6:-}")"
 }
 
 # MARK: The Mac
 
 mac_test() { # name, then -only-testing/-skip-testing: one run of the Mac logic suite
     local name="$1"; shift
-    (cd "$NATIVE" && TEST_RUNNER_WOL_RELEASE_GATE=1 xcodebuild test-without-building -collect-test-diagnostics never -project WordsOfLife.xcodeproj \
+    (cd "$NATIVE" && NSUnbufferedIO=YES TEST_RUNNER_WOL_RELEASE_GATE=1 xcodebuild test-without-building -collect-test-diagnostics never -project WordsOfLife.xcodeproj \
         -scheme WordsOfLifeTests -destination 'platform=macOS,arch=arm64' -derivedDataPath "$MAC_DD" "$@" \
         -resultBundlePath "$OUT/results/$name.xcresult" > "$OUT/results/$name.log" 2>&1)
 }
@@ -401,15 +642,27 @@ mac_test() { # name, then -only-testing/-skip-testing: one run of the Mac logic 
 # The suite keeps its private-fixture probes (export samples, real chapters, the copied-study audit,
 # the mark and handwriting benchmarks) optional.
 mac_suite() {
-    local began=$SECONDS passed failed skipped result note
+    local began=$SECONDS passed failed skipped result note killed="" ran_at rc
     if resumed "Mac logic suite"; then return 0; fi
-    log "Mac logic suite with the gate on (its timing baselines are the timing step's)"
-    mac_test mac -skip-testing:WordsOfLifeTests/PerformanceBaselineTests
+    log "Mac logic suite with the gate on (its timing baselines are the timing step's), load $(load_now)"
+    touch "$OUT/results/mac.began"
+    ran_at=$SECONDS
+    mac_test mac -skip-testing:WordsOfLifeTests/PerformanceBaselineTests; rc=$?
+    if killed_before_a_test "$rc" $((SECONDS - ran_at)) mac; then
+        log "Mac: $KILLED_NOTE"
+        killed="$KILLED_NOTE"
+        set_killed_aside mac
+        ran_at=$SECONDS
+        mac_test mac -skip-testing:WordsOfLifeTests/PerformanceBaselineTests; rc=$?
+    fi
     read -r passed failed skipped <<< "$(summary "$OUT/results/mac.xcresult")"
     result=$([ "$failed" = 0 ] && [ "$passed" -gt 0 ] && echo PASS || echo FAIL)
     note=""; none_ran "$OUT/results/mac.log" "Mac logic suite" && result=FAIL note="$NONE_RAN"
-    if [ "$result" = FAIL ] && [ -z "$note" ] && [ "$failed" -gt 0 ]; then mac_rerun; fi
-    printf 'Mac logic suite\tDebug\t%s\t%s\t%s\t%s\t%s\t%s\n' "$result" "$passed" "$failed" "$skipped" $((SECONDS - began)) "$note" >> "$REPORT"
+    if [ "$result" = FAIL ] && [ -z "$note" ]; then
+        keep_failure "Mac logic suite" Debug 1 "$(how_it_ended "$rc" $((SECONDS - ran_at)) - mac)" mac mac
+        if [ "$failed" -gt 0 ]; then mac_rerun; fi
+    fi
+    printf 'Mac logic suite\tDebug\t%s\t%s\t%s\t%s\t%s\t%s\n' "$result" "$passed" "$failed" "$skipped" $((SECONDS - began)) "$killed$note" >> "$REPORT"
     log "Mac: $result ($passed passed, $failed failed, $skipped optional skips)"
     [ "$result" != FAIL ]
 }
@@ -419,17 +672,42 @@ mac_failed_tests() { # log: Class/test for each test xcodebuild said failed, one
         | sed -E "s/.*WordsOfLifeTests\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\].*/\1\/\2/" | sort -u
 }
 
+# The failed tests by the suite's results, or by the list its log ends with: a crash is named in both
+# and in none of the "Test Case … failed" lines mac_failed_tests reads.
+mac_named_failures() {
+    local names
+    names="$(result_failures "$OUT/results/mac.xcresult" | cut -f1 | grep -E '^[A-Za-z0-9_]+/[A-Za-z0-9_]+$' | sort -u)"
+    [ -n "$names" ] || names="$(sed -n '/^Failing tests:/,/^$/p' "$OUT/results/mac.log" | sed -n -E 's/^[[:space:]]+(WordsOfLifeTests[.\/])?([A-Za-z0-9_]+)[.\/]([A-Za-z0-9_]+)(\(\))?$/\2\/\3/p' | sort -u)"
+    [ -z "$names" ] || printf '%s\n' "$names"
+}
+
+# A suite that isn't run again says which tests failed, and a crash's report is named while it is
+# still where macOS wrote it. Four crashes up to 2026-12-08 read only "4056 passed, 2 failed".
+mac_failure_note() { # why it isn't run again; sets note
+    local names report
+    names="$(mac_named_failures)"
+    note="first run: $failed failed"
+    [ -z "$names" ] || note+=" ($(head -"$MAC_RERUN_MOST" <<< "$names" | tr '\n' ' ' | sed 's/ $//'))"
+    note+=", $1: not run again; "
+    log "Mac: $note"
+    # Written while this suite ran; another checkout's tests can crash in those minutes too, so it says no more.
+    while IFS= read -r report; do
+        [ -z "$report" ] || log "Mac: a crash report written while the suite ran: $report"
+    done < <(find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name 'xctest-*.ips' -newer "$OUT/results/mac.began" 2>/dev/null | sort | tail -3)
+}
+
 # The Mac suite's failed tests, once more and alone, as an iPad item gets a second try. It runs
 # beside the simulators, and up to 2026-12-02 it failed 50 gates on one to three tests of about
 # 3,700, different ones each time, the same branch passing on its next landing (26 of those gates
 # failed on nothing else). More than MAC_RERUN_MOST failures, or a count the log's names don't
-# match (a crash), is no flake: it stays failed. Sets mac_suite's result, counts and note.
+# match (a crash), is no flake: it stays failed, with its tests named. Sets mac_suite's result, counts and note.
 MAC_RERUN_MOST=10
 mac_rerun() {
     local names count only=() name rp rf rs
     names="$(mac_failed_tests "$OUT/results/mac.log")"
     count="$(grep -c . <<< "$names")"
-    if [ "$count" != "$failed" ] || [ "$count" -gt "$MAC_RERUN_MOST" ]; then return; fi
+    if [ "$count" != "$failed" ]; then mac_failure_note "the log names $count of them as ordinary failures (a crash, or a run cut short)"; return; fi
+    if [ "$count" -gt "$MAC_RERUN_MOST" ]; then mac_failure_note "more than $MAC_RERUN_MOST"; return; fi
     while IFS= read -r name; do only+=("-only-testing:WordsOfLifeTests/$name"); done <<< "$names"
     note="first run: $failed failed ($(tr '\n' ' ' <<< "$names" | sed 's/ $//')); "
     log "Mac: $failed failed of $((passed + failed)); once more, alone: $(tr '\n' ' ' <<< "$names")"
@@ -440,6 +718,7 @@ mac_rerun() {
         result="PASS on rerun"; passed=$((passed + rp)); failed=0
     else
         note+="rerun: $rp passed, $rf failed; "
+        keep_failure "Mac logic suite" Debug 2 "the failed tests alone" mac-rerun mac
     fi
 }
 
@@ -462,86 +741,128 @@ mac_baselines() {
 
 # WOL_GATE_RESUME=<an earlier run's folder>, given by land.sh only when that run tested the same app
 # inputs: an item it passed isn't run again; its row is copied with a note.
-resumed() { # shown [build]
-    local row
+passed_row() { # shown [build]: that run's row, only read
     [ -n "${WOL_GATE_RESUME:-}" ] && [ -f "$WOL_GATE_RESUME/report.tsv" ] || return 1
-    row="$(awk -F'\t' -v c="$1" -v b="${2:-}" '$1 == c && (b == "" || $2 == b) && $3 ~ /^PASS/' "$WOL_GATE_RESUME/report.tsv" | head -1)"
-    [ -n "$row" ] || return 1
+    awk -F'\t' -v c="$1" -v b="${2:-}" '$1 == c && (b == "" || $2 == b) && $3 ~ /^PASS/ {print; found = 1; exit} END {exit !found}' "$WOL_GATE_RESUME/report.tsv"
+}
+resumed() { # shown [build]: its row copied into this report
+    local row
+    row="$(passed_row "$@")" || return 1
     printf '%s passed in %s\n' "$row" "$(basename "$WOL_GATE_RESUME")" >> "$REPORT"
     log "passed before (same app inputs): $1"
 }
 
 # run build kind udid class [extra TEST_RUNNER_ assignments...]
+# Two tries at most, and each runs its tests once. What isn't a try: sqlite failing to copy the study
+# (copy_qa_study), and one xcodebuild killed before a test began. What is: an install, a seed or a study
+# that doesn't open (that can be the app), a stall, a crash, a kill in mid-test. A second try needs a
+# simulator that is ready; with none, the item fails and its worker stops (WORKER_UDID empty).
 run_class() {
     local build="$1" kind="$2" udid="$3" class="$4"; shift 4
-    if [ $# -gt 0 ]; then resumed "$class ($*)" "$build" && return 0; else resumed "$class" "$build" && return 0; fi
     local dd="$RELEASE_DD"; [ "$build" = hooks ] && dd="$HOOKS_DD"
-    local attempt name store began passed failed skipped note="" shown="$class" tag=""
+    local attempt name store began passed=0 failed=1 skipped=0 note="" shown="$class" tag="" ran=0 killed=0 limit rc ran_at test_took=""
     if [ $# -gt 0 ]; then # the same class with other settings gets its own row and results
         shown="$class ($*)"
         tag="-$(printf '%s' "$*" | sed 's/TEST_RUNNER_WOL_//g' | tr -c 'A-Za-z0-9' '-' | cut -c1-40)"
     fi
+    if resumed "$shown" "$build"; then return 0; fi
+    began=$SECONDS
     for attempt in 1 2; do
-        began=$SECONDS
         if [ "$attempt" = 2 ]; then
-            if refresh_simulator "$udid"; then log "[$udid] erased and booted afresh for the rerun"
-            else note+="the simulator couldn't be erased for the rerun; "; fi
+            began=$SECONDS
+            if ! refresh_simulator "$udid"; then
+                note+="attempt 2: never started (no simulator: $SIM_FAILED); "
+                WORKER_UDID=""
+                keep_failure "$shown" "$build" 2 "never started, no simulator: $SIM_FAILED"
+                break
+            fi
+            if [ "$FRESH_UDID" = "$udid" ]; then log "[$udid] erased and booted afresh for the rerun"
+            else log "[$FRESH_UDID] takes over from $udid for the rerun"; fi
+            udid="$FRESH_UDID" WORKER_UDID="$FRESH_UDID"
         fi
         name="$build-${class//\//-}$tag-$attempt"
         store="$OUT/stores/$name"
-        rm -rf "$store" "$OUT/results/$name.xcresult"
-        if { [ "$build" = hooks ] && ! copy_study "$store"; } || ! prepare "$kind" "$udid" "$dd"; then
-            note+="attempt $attempt: the simulator copy couldn't be prepared; "
-            passed=0 failed=1 skipped=0
-            continue
-        fi
-        log "[$udid] $build $shown (attempt $attempt)"
-        # A run that stalls (the 2026-10-17 landing: XCUITest stopped mid-test for 26 minutes while
-        # the app sat idle) is stopped at three times its last time, ten minutes at least, and
-        # counts as a failed attempt.
-        (cd "$NATIVE" && env TEST_RUNNER_WOL_RELEASE_GATE=1 TEST_RUNNER_WOL_QA_STORE="$store" \
-            TEST_RUNNER_WOL_BASELINE_REPORT="$OUT/baselines" "$@" \
-            timeout "$(limit_for "$build|$class|$*")" xcodebuild test-without-building -collect-test-diagnostics never -project WordsOfLife.xcodeproj -scheme WordsOfLifeUITests -configuration Release \
-            -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$dd" -parallel-testing-enabled NO \
-            -resultBundlePath "$OUT/results/$name.xcresult" -only-testing:"WordsOfLifeUITests/$class" \
-            > "$OUT/results/$name.log" 2>&1)
+        while :; do # once, and once more for an xcodebuild killed before any test began
+            rm -rf "$store" "$OUT/results/$name.xcresult"
+            rc=0
+            if [ "$build" = hooks ]; then copy_qa_study "$store" || { rc=$?; SETUP_FAILED="the study's copy failed"; }; fi
+            if [ "$rc" != 0 ] || ! prepare "$kind" "$udid" "$dd"; then
+                note+="attempt $attempt: never started ($SETUP_FAILED); "
+                log "[$udid] not started: $build $shown: $SETUP_FAILED"
+                keep_failure "$shown" "$build" "$attempt" "never started: $SETUP_FAILED"
+                continue 2
+            fi
+            limit="$(limit_for "$build|$class|$*")"
+            log "[$udid] $build $shown (attempt $attempt), load $(load_now)"
+            ran_at=$SECONDS
+            # A run that stalls (the 2026-10-17 landing: XCUITest stopped mid-test for 26 minutes while
+            # the app sat idle) is stopped at three times its last time, ten minutes at least, and
+            # counts as a failed attempt.
+            (cd "$NATIVE" && env NSUnbufferedIO=YES TEST_RUNNER_WOL_RELEASE_GATE=1 TEST_RUNNER_WOL_QA_STORE="$store" \
+                TEST_RUNNER_WOL_BASELINE_REPORT="$OUT/baselines" "$@" \
+                timeout "$limit" xcodebuild test-without-building -collect-test-diagnostics never -project WordsOfLife.xcodeproj -scheme WordsOfLifeUITests -configuration Release \
+                -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$dd" -parallel-testing-enabled NO \
+                -resultBundlePath "$OUT/results/$name.xcresult" -only-testing:"WordsOfLifeUITests/$class" \
+                > "$OUT/results/$name.log" 2>&1); rc=$?
+            test_took=$((SECONDS - ran_at))
+            [ "$killed" = 0 ] && killed_before_a_test "$rc" "$test_took" "$name" || break
+            killed=1 test_took=""
+            note+="$KILLED_NOTE"
+            log "[$udid] $build $shown: $KILLED_NOTE"
+            set_killed_aside "$name"
+        done
+        ran=1
         read -r passed failed skipped <<< "$(summary "$OUT/results/$name.xcresult")"
         grep -E '^(BASELINE|RELEASE GATE|RELIABILITY)' "$OUT/results/$name.log" >> "$OUT/gate.log"
         if none_ran "$OUT/results/$name.log" "$shown"; then # no rerun: a second run finds nothing either
             printf '%s\t%s\tFAIL\t0\t0\t0\t%s\t%s\n' "$shown" "$build" $((SECONDS - began)) "$note$NONE_RAN" >> "$REPORT"
-            took "$build|$class|$*" $((SECONDS - began))
+            took "$build|$class|$*" "$test_took"
             return 1
         fi
         if [ "$failed" = 0 ] && [ "$skipped" = 0 ] && [ "$passed" -gt 0 ]; then
             printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$shown" "$build" "$([ "$attempt" = 1 ] && echo PASS || echo 'PASS on rerun')" "$passed" "$failed" "$skipped" $((SECONDS - began)) "$note" >> "$REPORT"
             log "[$udid] PASS $build $shown ($passed passed, $((SECONDS - began)) s)"
-            took "$build|$class|$*" $((SECONDS - began))
+            took "$build|$class|$*" "$test_took"
             return 0
         fi
         note+="attempt $attempt: $passed passed, $failed failed, $skipped skipped; "
         log "[$udid] not passed: $build $shown: $passed passed, $failed failed, $skipped skipped"
+        keep_failure "$shown" "$build" "$attempt" "$(how_it_ended "$rc" "$test_took" "$limit" "$name")" "$name"
     done
+    # The words the timing verdict reads as "measured nothing" (the end of this script), so only when no try
+    # ever ran: beside a try that did, they would hide its miss from release.sh.
+    [ "$ran" = 1 ] || note+="the simulator copy couldn't be prepared; "
     printf '%s\t%s\tFAIL\t%s\t%s\t%s\t%s\t%s\n' "$shown" "$build" "$passed" "$failed" "$skipped" $((SECONDS - began)) "$note" >> "$REPORT"
-    took "$build|$class|$*" $((SECONDS - began))
+    [ -z "$test_took" ] || took "$build|$class|$*" "$test_took"
     return 1
 }
 
 # The iPad's own handwriting logic tests (Vision on iOS, the Memory canvas's worker hand-off), with
 # no app host. The calibration benchmark needs a private folder of real pages: left out by name.
 handwriting_tests() {
-    local udid="$1" began=$SECONDS passed failed skipped result
+    local udid="$1" began passed failed skipped result ran_at rc killed="" try
     resumed WordsOfLifeHandwritingTests && return 0
-    log "[$udid] WordsOfLifeHandwritingTests"
-    (cd "$NATIVE" && xcodebuild test-without-building -collect-test-diagnostics never -project WordsOfLife.xcodeproj -scheme WordsOfLifeHandwritingTests \
-        -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$INK_DD" \
-        -skip-testing:WordsOfLifeHandwritingTests/HandwritingBenchmarkTests \
-        -resultBundlePath "$OUT/results/handwriting.xcresult" > "$OUT/results/handwriting.log" 2>&1)
+    began=$SECONDS
+    log "[$udid] WordsOfLifeHandwritingTests, load $(load_now)"
+    for try in 1 2; do # the second only for an xcodebuild killed before any test began
+        rm -rf "$OUT/results/handwriting.xcresult"
+        ran_at=$SECONDS
+        (cd "$NATIVE" && NSUnbufferedIO=YES xcodebuild test-without-building -collect-test-diagnostics never -project WordsOfLife.xcodeproj -scheme WordsOfLifeHandwritingTests \
+            -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$INK_DD" \
+            -skip-testing:WordsOfLifeHandwritingTests/HandwritingBenchmarkTests \
+            -resultBundlePath "$OUT/results/handwriting.xcresult" > "$OUT/results/handwriting.log" 2>&1); rc=$?
+        [ "$try" = 1 ] && killed_before_a_test "$rc" $((SECONDS - ran_at)) handwriting || break
+        killed="$KILLED_NOTE"
+        log "[$udid] WordsOfLifeHandwritingTests: $KILLED_NOTE"
+        set_killed_aside handwriting
+    done
     read -r passed failed skipped <<< "$(summary "$OUT/results/handwriting.xcresult")"
     result=$([ "$failed" = 0 ] && [ "$skipped" = 0 ] && [ "$passed" -gt 0 ] && echo PASS || echo FAIL)
     none_ran "$OUT/results/handwriting.log" WordsOfLifeHandwritingTests && result=FAIL
-    printf 'WordsOfLifeHandwritingTests\tDebug\t%s\t%s\t%s\t%s\t%s\tthe private benchmark left out by name\n' "$result" "$passed" "$failed" "$skipped" $((SECONDS - began)) >> "$REPORT"
+    printf 'WordsOfLifeHandwritingTests\tDebug\t%s\t%s\t%s\t%s\t%s\t%sthe private benchmark left out by name\n' "$result" "$passed" "$failed" "$skipped" $((SECONDS - began)) "$killed" >> "$REPORT"
     log "[$udid] $result WordsOfLifeHandwritingTests ($passed passed)"
-    took "hooks|WordsOfLifeHandwritingTests|" $((SECONDS - began))
+    [ "$result" = PASS ] || keep_failure WordsOfLifeHandwritingTests Debug 1 "$(how_it_ended "$rc" $((SECONDS - ran_at)) - handwriting)" handwriting
+    took "hooks|WordsOfLifeHandwritingTests|" $((SECONDS - ran_at))
     [ "$result" = PASS ]
 }
 
@@ -597,7 +918,7 @@ sweep_private_studies() { # what a gate killed outright left: its pid is gone, s
     done
 }
 
-speed_attempt() { # attempt udid: fills passed failed skipped; returns nothing of his
+speed_attempt() { # attempt udid: fills passed failed skipped, and ran or kept_out; returns nothing of his
     local attempt="$1" udid="$2" store name="speed-$attempt"
     passed=0 failed=1 skipped=0
     SPEED_HOME="$SPEED_PRIVATE/$$"
@@ -608,13 +929,15 @@ speed_attempt() { # attempt udid: fills passed failed skipped; returns nothing o
     if ! copy_study "$store" "$SPEED_STUDY" \
         || { [ -d "$SPEED_STUDY/Handwriting" ] && ! cp -cR "$SPEED_STUDY/Handwriting" "$store/"; } \
         || { [ -d "$SPEED_STUDY/LaunchCache" ] && ! cp -cR "$SPEED_STUDY/LaunchCache" "$store/"; }; then
-        note+="attempt $attempt: the study couldn't be copied; "
+        note+="attempt $attempt: never started (the study's copy failed); "
+        kept_out="the study couldn't be copied; "
         return
     fi
     # What says a launch's one-time work is done, so a copy doesn't time it as if new.
     find "$SPEED_STUDY" -maxdepth 1 \( -name 'Study.n*-backup' -o -name 'VaultStamp.txt' \) -exec cp {} "$store/" \;
     if ! prepare empty "$udid" "$HOOKS_DD"; then
-        note+="attempt $attempt: the simulator couldn't be prepared; "
+        note+="attempt $attempt: never started ($SETUP_FAILED); "
+        kept_out="the simulator couldn't be prepared; "
         return
     fi
     # The whole class, or a bench's methods (WOL_GATE_SPEED_ONLY) with its own settings (WOL_GATE_SPEED_ENV).
@@ -629,6 +952,7 @@ speed_attempt() { # attempt udid: fills passed failed skipped; returns nothing o
         -destination "platform=iOS Simulator,id=$udid" -derivedDataPath "$HOOKS_DD" -parallel-testing-enabled NO \
         -resultBundlePath "$SPEED_HOME/$name.xcresult" "${only[@]}") > "$SPEED_HOME/$name.log" 2>&1 &
     SPEED_RUN=$!
+    ran=1
     local rc=0
     wait "$SPEED_RUN" || rc=$?
     SPEED_RUN=""
@@ -640,9 +964,14 @@ speed_attempt() { # attempt udid: fills passed failed skipped; returns nothing o
 }
 
 speed_checks() {
-    local udid="$1" began attempt passed failed skipped note="" waited=0 most=40 patience=600 load
+    local udid="$1" began attempt passed failed skipped note="" waited=0 most=40 patience=600 load ran=0 kept_out=""
     resumed SpeedUITests hooks && return 0
     began=$SECONDS
+    if [ -z "$udid" ]; then # every simulator the queue had is gone
+        printf 'SpeedUITests\thooks\tFAIL\t0\t0\t0\t0\tnot measured: no simulator was left to run it\n' >> "$REPORT"
+        log "SpeedUITests not run: no simulator was left"
+        return 1
+    fi
     if [ ! -s "$SPEED_STUDY/Study.store" ]; then
         printf 'SpeedUITests\thooks\tFAIL\t0\t1\t0\t0\tno study at %s (set WOL_GATE_SPEED_STUDY)\n' "$SPEED_STUDY" >> "$REPORT"
         log "FAIL SpeedUITests: no study at $SPEED_STUDY"
@@ -665,7 +994,14 @@ speed_checks() {
     fi
     note="load $load after waiting $waited s; "
     for attempt in 1 2; do
-        [ "$attempt" = 2 ] && { refresh_simulator "$udid" || note+="the simulator couldn't be erased for the rerun; "; }
+        if [ "$attempt" = 2 ]; then
+            if ! refresh_simulator "$udid"; then
+                note+="attempt 2: never started (no simulator: $SIM_FAILED); "
+                log "SpeedUITests not run again: no simulator: $SIM_FAILED"
+                break
+            fi
+            udid="$FRESH_UDID"
+        fi
         speed_attempt "$attempt" "$udid"
         speed_wipe
         if [ "$failed" = 0 ] && [ "$skipped" = 0 ] && [ "$passed" -gt 0 ]; then
@@ -676,6 +1012,8 @@ speed_checks() {
         note+="attempt $attempt: $passed passed, $failed failed, $skipped skipped; "
         log "[$udid] not passed: SpeedUITests: $passed passed, $failed failed, $skipped skipped"
     done
+    # The verdict reads these words as "measured nothing": only when neither try ran (run_class says the same).
+    [ "$ran" = 1 ] || note+="$kept_out"
     printf 'SpeedUITests\thooks\tFAIL\t%s\t%s\t%s\t%s\t%s\n' "$passed" "$failed" "$skipped" $((SECONDS - began)) "$note" >> "$REPORT"
     return 1
 }
@@ -796,7 +1134,19 @@ if want hooks; then
         testAZonesCornerHandleSizesIt testAStrokeInAnOverlapIsTheTopZones testTheBoardFitsItsTileUprightBesideNotes \
         testTheBoxsToolsOnAZone testAStrokeDraggedPastTheBoardsBottomEdgeIsKept \
         testAStrokeDraggedPastTheBoardsBottomEdgeIsKeptInLandscape testAddRoomAboveOnAZoneAtTheBoardsTopKeepsItsInk \
-        testAddRoomAboveOnAZonesSecondPageLeavesTheFirstPagesInk; do
+        testAddRoomAboveOnAZonesSecondPageLeavesTheFirstPagesInk \
+        testATapInSetUpZonesMakesTheLeastZoneForTheNextChapter testASideHandleSizesOneSideAndAnInkedZonesTopLeftStays \
+        testTheBarsPinPutsTheVerseInItsChaptersZone testTheBarsPinOnAChapterWithNoZoneMakesItsZone; do
+        add hooks empty "StudyBoardZonesUITests/$m"
+    done
+    # Lane board-finger-cards (decision 265): with the Pen on, a finger moves and sizes cards under Book notes and
+    # in another zone; beside a card it still pans and a tap still lands; a finger that writes never takes a card;
+    # and the board's finger pan, grip, card shape and landing point it builds on. Its massive-board card drag
+    # (testTheMassiveBoardMovesACardWithoutAStall) stays a lane test, like the massive pan.
+    for m in testAFingerMovesACardUnderBookNotes testAFingerSizesACardWithThePenOn \
+        testAFingerBesideACardStillPansAndATapOnItStillLands testAFingerMovesACardInAnotherZone \
+        testAFingerThatWritesNeverTakesACard testAFingerPansTheBoardWithThePenOn \
+        testACardsCornerGripSizesItAndItStaysThatSize testACardKeepsItsShapeWhenZoomed testATypedPassageLandsWhereHeTapped; do
         add hooks empty "StudyBoardZonesUITests/$m"
     done
     # The massive board's tests skip without WOL_MASSIVE=1 (a skip isn't a pass here).
@@ -888,13 +1238,102 @@ run_item() { # udid item
     run_class "$b" "$k" "$1" "$c" $s
 }
 
-worker() { # udid: takes items until the queue is empty
-    local udid="$1" i status=0
+worker() { # udid: takes items until the queue is empty, or it has no simulator left to run them on
+    local WORKER_UDID="$1" i status=0 # run_class changes it: a replacement's UDID, or none
     while :; do
         i="$(next_index)"
         [ "$i" -lt "${#ORDERED[@]}" ] || break
-        run_item "$udid" "${ORDERED[$i]}" || status=1
+        run_item "$WORKER_UDID" "${ORDERED[$i]}" || status=1
+        [ -n "$WORKER_UDID" ] || { log "this worker has no simulator left: the others take the rest"; status=1; break; }
     done
+    return $status
+}
+
+# An item as its row names it: ITEM_ROW (its class, its settings in brackets) and ITEM_BUILD.
+name_item() {
+    local b k c s
+    IFS='|' read -r b k c s <<< "$1"
+    ITEM_ROW="$c${s:+ ($s)}" ITEM_BUILD="$b"
+    [ "$c" != WordsOfLifeHandwritingTests ] || ITEM_BUILD=Debug
+}
+items_left() { # how many items have no pass to carry over from the resumed run (it only looks)
+    local item left=0
+    for item in ${ITEMS[@]+"${ITEMS[@]}"}; do name_item "$item"; passed_row "$ITEM_ROW" "$ITEM_BUILD" >/dev/null || left=$((left + 1)); done
+    echo "$left"
+}
+# Never more simulators than there are items left to run (a resumed gate with three left booted four,
+# on 2026-12-08 on a Mac that could boot none); SpeedUITests isn't in the queue and needs one.
+simulators_needed() { # at most
+    local n="$1" left
+    left="$(items_left)"
+    if [ "$left" = 0 ] && want timing && selected SpeedUITests; then left=1; fi
+    [ "$n" -gt "$left" ] && n="$left"
+    echo "$n"
+}
+queue_done() { # every item taken
+    local next
+    next="$(cat "$OUT/queue.next" 2>/dev/null)"
+    [ "${next:-0}" -ge "${#ORDERED[@]}" ]
+}
+
+# The queue begins with the first simulator up, and each later one joins it: a worker for each, all
+# of them waited for and their exits counted.
+workers=()
+WORKING=" " # the letters that have a worker
+start_workers() {
+    local file letter
+    for file in "$OUT"/ready/*; do
+        [ -s "$file" ] || continue
+        letter="$(basename "$file")"
+        [[ "$WORKING" != *" $letter "* ]] || continue
+        WORKING+="$letter "
+        worker "$(cat "$file")" & workers+=($!)
+    done
+}
+while_booting() { # starts the workers as simulators come up, until the boots have ended or there is nothing left to take
+    while kill -0 "$booting" 2>/dev/null; do
+        start_workers
+        if [ ${#workers[@]} -gt 0 ] && queue_done; then return; fi
+        sleep 1
+    done
+    start_workers
+}
+run_queue() { # true when every item its workers took passed
+    local pid status=0
+    while_booting
+    if [ ${#workers[@]} -eq 0 ]; then
+        # Clones booting while every configuration compiles can each miss bootstatus's 300 s: six
+        # landings stopped here, right after their builds (2026-11-28 to 12-07), and two more on
+        # 12-08 that booted them all at once again. Once more, now free, one at a time.
+        log "no simulator came up while building: booting again, one at a time"
+        boot_simulators "$N" one & booting=$!
+        while_booting
+    fi
+    if [ ${#workers[@]} -eq 0 ]; then
+        log "simctl said $(simctl_said); load $(load_now)"
+        die "couldn't create and boot a simulator"
+    fi
+    log "${#ORDERED[@]} items on ${#workers[@]} simulators (of $N asked for), longest first"
+    for pid in "${workers[@]}"; do wait "$pid" || status=1; done
+    return $status
+}
+
+# Each item asked for has exactly one row in the report, and the Mac suite has its own: a pass rested only
+# on exit codes and on no row saying FAIL, so an item nobody ran could have passed unseen.
+check_rows() {
+    local item rows status=0
+    for item in ${ITEMS[@]+"${ITEMS[@]}"}; do
+        name_item "$item"
+        rows="$(awk -F'\t' -v c="$ITEM_ROW" -v b="$ITEM_BUILD" '$1 == c && $2 == b' "$REPORT" | wc -l | tr -d ' ')"
+        [ "$rows" != 1 ] || continue
+        status=1
+        log "$ITEM_BUILD $ITEM_ROW has $rows rows in the report, not one"
+        [ "$rows" != 0 ] || printf '%s\t%s\tFAIL\t0\t0\t0\t0\tnot measured: it never ran\n' "$ITEM_ROW" "$ITEM_BUILD" >> "$REPORT"
+    done
+    if want mac; then
+        rows="$(grep -c $'^Mac logic suite\t' "$REPORT")"
+        [ "$rows" = 1 ] || { status=1; log "the Mac logic suite has $rows rows in the report, not one"; }
+    fi
     return $status
 }
 
@@ -909,12 +1348,15 @@ cleanup() { # every simulator this run made, the ones still booting included
     [ "${WOL_GATE_KEEP:-0}" = 1 ] && return
     local udid file made=()
     [ -n "$booting" ] && wait "$booting" 2>/dev/null
-    for file in "$OUT"/sims/*; do [ -s "$file" ] && made+=("$(cat "$file")"); done
+    # Renamed before it is read: a create that ends after this finds no folder to write its simulator in
+    # and deletes it itself (make_simulator). Read in place, one written down meanwhile was left booted.
+    mv "$OUT/sims" "$OUT/sims-ended" 2>/dev/null
+    for file in "$OUT"/sims-ended/*; do [ -s "$file" ] && made+=("$(cat "$file")"); done
     for udid in ${made[@]+"${made[@]}"}; do # (bash 3.2: an empty array is unbound under set -u)
         xcrun simctl shutdown "$udid" >/dev/null 2>&1
         xcrun simctl delete "$udid" >/dev/null 2>&1 && log "deleted simulator $udid"
     done
-    rm -rf "$OUT/sims"
+    rm -rf "$OUT/sims-ended" "$OUT/ready"
 }
 # A signal alone skips bash's EXIT trap: on 2026-11-01 16 clones from four stopped or killed runs
 # were still booted, and 21 simulators swamped batch 18's gate. So a signal exits, and exiting cleans.
@@ -965,8 +1407,17 @@ record_green() { # the shipping apps of a commit whose full gate passed on a cle
 
 # MARK: The run
 
+# A second run by hand into one folder keeps its own report: check_rows counts each item's rows, and an
+# earlier run's FAIL row would fail this one. The earlier report stays beside it.
+fresh_report() {
+    [ "$(wc -l < "$REPORT")" -gt 1 ] || return 0
+    mv "$REPORT" "$OUT/report-before-$STAMP.tsv"
+    head -1 "$OUT/report-before-$STAMP.tsv" > "$REPORT"
+}
+
 status=0
 began=$SECONDS
+fresh_report
 git -C "$NATIVE" rev-parse HEAD > "$OUT/commit" 2>/dev/null
 [ -n "${WOL_GATE_RESUME:-}" ] && log "resuming: items that passed in $WOL_GATE_RESUME aren't run again"
 
@@ -991,6 +1442,7 @@ settle_for_timing() {
 
 N="$(simulator_count)"
 timing_alone && N=1 # one simulator: nothing beside what is being timed
+N="$(simulators_needed "$N")"
 if simulators_wanted && ! timing_alone; then
     sweep_private_studies
     sweep_stale_simulators
@@ -1033,21 +1485,23 @@ fi
 
 if want mac; then mac_suite & mac=$!; fi
 if simulators_wanted; then
-    wait $booting
-    for file in "$OUT"/sims/*; do [ -s "$file" ] && SIMS+=("$(cat "$file")"); done
-    [ ${#SIMS[@]} -gt 0 ] || die "couldn't create and boot a simulator"
     ORDERED=()
     while IFS= read -r line; do ORDERED+=("$line"); done < <(ordered_items)
     echo 0 > "$OUT/queue.next"
-    log "${#ORDERED[@]} items on ${#SIMS[@]} simulators (of $N asked for), longest first: ${SIMS[*]}"
-    workers=()
-    for udid in "${SIMS[@]}"; do worker "$udid" & workers+=($!); done
-    for pid in "${workers[@]}"; do wait "$pid" || status=1; done
+    if [ "$N" -gt 0 ]; then
+        snapshot_study || die "the QA study at $QA_STORE couldn't be copied whole (sqlite's quick_check)"
+        run_queue || status=1
+    else # every item passed in the run this one resumes: their rows, and no simulator
+        for item in ${ORDERED[@]+"${ORDERED[@]}"}; do name_item "$item"; resumed "$ITEM_ROW" "$ITEM_BUILD" || status=1; done
+    fi
+    read_sims
+    [ ${#SIMS[@]} -gt 0 ] || SIMS=("")
     if want timing && selected SpeedUITests; then speed_checks "${SIMS[0]}" || status=1; ran_speed=1; fi
     # WOL_GATE_ONLY matching nothing used to end in "PARTIAL RUN PASSED", with nothing run.
     [ ${#ORDERED[@]} -gt 0 ] || [ -n "${ran_speed:-}" ] || die "WOL_GATE_ONLY matched nothing: ${WOL_GATE_ONLY:-}"
 fi
 if want mac; then wait $mac || status=1; fi
+check_rows || status=1
 if want timing && [ -z "${WOL_GATE_ONLY:-}" ]; then mac_baselines || status=1; fi
 
 # This run's times become the next run's order (the latest time of each item wins).

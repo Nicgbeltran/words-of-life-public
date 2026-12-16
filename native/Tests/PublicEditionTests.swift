@@ -83,6 +83,21 @@ final class PublicEditionTests: XCTestCase {
         XCTAssertFalse(startup([:], requiresSandbox: false).isStrayCopy, "his installed build is unchanged")
     }
 
+    func testReadyForSundayCountsTheLibraryThisLaunchReadsNotOnlyTheBundle() throws {
+        // A downloaded library that adds a file the bundle lacks (LibraryPacks): Ready for Sunday
+        // checks every file the seeded library has, not the bundle's list.
+        try write("one", "download/crossrefs.sqlite3")
+        try write("new", "download/added.sqlite3")
+        try write("{}", "download/manifest.json")
+        PublicEdition.seedLibrary(into: folder.appending(path: "Reference"), from: folder.appending(path: "download"))
+        XCTAssertEqual(PublicEdition.libraryNames, ["added.sqlite3", "crossrefs.sqlite3"])
+        // A second download in the same session removes the folder this launch seeded from; the
+        // count stays the launch's until the next launch.
+        try FileManager.default.removeItem(at: folder.appending(path: "download"))
+        XCTAssertEqual(PublicEdition.libraryNames, ["added.sqlite3", "crossrefs.sqlite3"])
+        XCTAssertEqual(PublicEdition.libraryNames(in: nil), [])
+    }
+
     func testNoBundleSeedsNothing() {
         let target = folder.appending(path: "Reference")
         PublicEdition.seedLibrary(into: target, from: nil)

@@ -32,7 +32,7 @@ enum TimingLog {
     private static var writer: Writer?
     private static var observers: [CFRunLoopObserver] = []
     private static var last: Action = .named("launch")
-    private static var lastAt = ProcessInfo.processInfo.systemUptime
+    private static var lastAt = uptime
     private static var awaitingContent = false
     private static var wroteContent = false
     private static var began = Date()
@@ -66,7 +66,16 @@ enum TimingLog {
     static var youngWithin: TimeInterval = 5
     // (Variables so a test can shorten them; nothing else sets them.)
     /// The run loop's clock when this launch began.
-    private static var launchedAt = ProcessInfo.processInfo.systemUptime
+    private static var launchedAt = uptime
+
+    /// The run loop's clock, the one place the log reads it. In a debug build a test can set it by hand
+    /// (`clockForTest`): a pass's length then doesn't depend on how busy the Mac is.
+    private static var uptime: TimeInterval {
+        #if DEBUG
+        if let clockForTest { return clockForTest }
+        #endif
+        return ProcessInfo.processInfo.systemUptime
+    }
 
     enum Action: Sendable {
         case named(StaticString)
@@ -129,7 +138,7 @@ enum TimingLog {
         guard self.writer == nil else { return }
         self.writer = writer
         began = Date()
-        lastAt = ProcessInfo.processInfo.systemUptime
+        lastAt = uptime
         launchedAt = lastAt
         observe(mode: mode)
         from = prewarmed ? began : processStart()
@@ -149,7 +158,7 @@ enum TimingLog {
                 launch("first-frame", Date().timeIntervalSince(from), phases: launching ? LaunchPhases.report() : nil)
                 // The launch goes on: its text, and what waited for this frame, are still to come (`endLaunch`).
                 frameLogged = true
-                busyUntil = max(busyUntil, ProcessInfo.processInfo.systemUptime)
+                busyUntil = max(busyUntil, uptime)
             } else if sawWindow {
                 // A window made and not in front (the Mac opened behind another app, an iPad woken by a push):
                 // nobody waited for this launch, so it has no launch time. But it builds the whole window, and
@@ -169,7 +178,7 @@ enum TimingLog {
                 writer.launchReached()
             }
             last = .named("launch")
-            lastAt = ProcessInfo.processInfo.systemUptime
+            lastAt = uptime
         }
     }
 
@@ -186,7 +195,7 @@ enum TimingLog {
         sawWindow = true
         guard awaitingWindow, let writer else { return LaunchPhases.mark(.window) }
         awaitingWindow = false
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = uptime
         let young = now - launchedAt < youngWithin
         wroteContent = false
         awaitingContent = false
@@ -209,9 +218,9 @@ enum TimingLog {
                 LaunchPhases.mark(.frame)
                 let phases = launching ? LaunchPhases.report() : nil
                 if young { launch("first-frame", Date().timeIntervalSince(from), phases: phases) }
-                else { launch("window-frame", ProcessInfo.processInfo.systemUptime - now, phases: phases) }
+                else { launch("window-frame", uptime - now, phases: phases) }
                 frameLogged = true
-                busyUntil = max(busyUntil, ProcessInfo.processInfo.systemUptime)
+                busyUntil = max(busyUntil, uptime)
             } else {
                 // A window made out of sight (the system's picture of the app): nobody waited for it.
                 wroteContent = true
@@ -283,7 +292,7 @@ enum TimingLog {
     private static func did(_ action: Action) {
         acted = true
         last = action
-        lastAt = ProcessInfo.processInfo.systemUptime
+        lastAt = uptime
         // What he does from here on isn't the launch's. Before its first frame nothing is his to do: an action
         // then is the launch's own (a sermon's box restored logs its opening), and the launch goes on.
         if launching, frameLogged { endLaunch(.action) }
@@ -295,7 +304,7 @@ enum TimingLog {
     /// scene turns active as its first frame draws, before or after the text by a pass, and counted as his it kept
     /// the text's row out of the log whenever it came first.
     static func foreground() {
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = uptime
         if acted || wroteContent || now - (windowAt ?? launchedAt) > launchWithin { acted = true }
         last = .named("foreground")
         lastAt = now
@@ -318,7 +327,7 @@ enum TimingLog {
         // First in line as a pass starts, last in line as one ends: after Core Animation's commit.
         let starts = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeTimers.rawValue, true, CFIndex.min) { _, activity in
             MainActor.assumeIsolated {
-                let now = ProcessInfo.processInfo.systemUptime
+                let now = uptime
                 // Lane w1-ink: the first round after a waking is the same pass, so its spans aren't let go there.
                 let closes = activity == .afterWaiting || !pass.joinsWaking
                 noted(activity == .afterWaiting ? pass.wake(now) : pass.round(now), closes: closes)
@@ -326,7 +335,7 @@ enum TimingLog {
         }
         let ends = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.exit.rawValue, true, CFIndex.max) { _, activity in
             MainActor.assumeIsolated {
-                let now = ProcessInfo.processInfo.systemUptime
+                let now = uptime
                 noted(activity == .beforeWaiting ? pass.sleep(now) : pass.left(now))
                 if awaitingContent {
                     awaitingContent = false
@@ -437,10 +446,13 @@ enum TimingLog {
     #if DEBUG
     /// A test says whether the app is in front (a test process never is).
     static var frontForTest: Bool?
+    /// A test's own clock, moved by hand; nil is the real one.
+    static var clockForTest: TimeInterval?
 
     /// A test's own log, its observers gone with it.
     static func stopForTest() {
         frontForTest = nil
+        clockForTest = nil
         for observer in observers { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, observerMode) }
         observerMode = .commonModes
         observers = []
@@ -816,6 +828,6 @@ extension TimingLog {
     /// first page shown after it is still the launch's.
     static func ownWork(_ work: TimingWork) {
         last = .own(work)
-        lastAt = ProcessInfo.processInfo.systemUptime
+        lastAt = uptime
     }
 }

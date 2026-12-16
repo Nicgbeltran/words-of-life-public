@@ -188,11 +188,14 @@ enum DebugScene {
             if parkedStudyStep(step, model) { return }
             if await seedPageStep(step, model) { return }  // DebugScene+SeedPage.swift
             if await lessonStep(step, model) { return }  // DebugScene+Lesson.swift (lane w1-lesson)
+            // On the iPad too: SpeedUITests' journal tests seed five years of days with it in the simulator. It sat in
+            // the Mac's block below, so the seed never ran there and both tests waited out their twenty minutes
+            // (the first timing step with them, 2026-12-05).
+            if await journalStep(step, model) { return }  // DebugScene+Journal.swift (lane journal: years of days, seeded)
             #if os(macOS)
             if await tabDragStep(step, model) { return }  // DebugScene+TabDrag.swift
             if await toolbarPocketStep(step, model) { return }  // DebugScene+ToolbarPocket.swift
             if await tallPageStep(step, model) { return }  // DebugScene+TallBench.swift
-            if await journalStep(step, model) { return }  // DebugScene+Journal.swift (lane journal: years of days, seeded)
             #endif
             switch step {
             case "web": model.importWeb()
@@ -1173,7 +1176,7 @@ enum DebugScene {
                                              ("parallels", AnyView(ParallelsTab(place: place)))]
             for (name, view) in tabs {
                 save("library-\(name)", VStack(alignment: .leading, spacing: 10) { view; Spacer(minLength: 0) }.fixedSize(horizontal: false, vertical: true).padding(), width: 420,
-                     height: name == "everything" ? 3600 : 1500)
+                     height: name == "everything" ? 8000 : 1500)
             }
         }
         let waiting = model.drafts().filter { $0.status == "pending" }

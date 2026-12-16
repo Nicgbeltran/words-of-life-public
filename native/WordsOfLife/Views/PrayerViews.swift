@@ -63,6 +63,9 @@ struct PrayerPageContent: View {
     @FocusState private var listFocused: Bool
     var body: some View {
         let inner = max(0, min(width, 1200) - 40)
+        let chosen = items
+        let notesOut = StudyActions.notePrayersOutsideRotation(chosen, route: resolvedRoute)
+        let picked = multi.isEmpty ? [] : chosen.filter { multi.contains($0.id) }
         VStack(alignment: .leading, spacing: 22) {
             ViewThatFits(in: .horizontal) {
                 HStack { heading; Spacer(); more; add }
@@ -78,9 +81,9 @@ struct PrayerPageContent: View {
             PrayerFilterControls(filter: $filter, people: snapshot?.people.filter(\.fromRequests) ?? [], groupPeople: $groupPeople, focusSearch: $searchFocused)
             if !multi.isEmpty {
                 FlowLayout(spacing: 8) {
-                    Text("\(selectedItems.count) selected").font(Theme.label)
-                    Button("Review changes…") { present(.bulk(selectedItems)) }
-                    Button("Selected export…") { present(.export(selectedItems)) }
+                    Text("\(picked.count) selected").font(Theme.label)
+                    Button("Review changes…") { present(.bulk(picked)) }
+                    Button("Selected export…") { present(.export(picked)) }
                     Button("Clear selection") { multi.removeAll() }
                 }
             }
@@ -91,8 +94,8 @@ struct PrayerPageContent: View {
                 ProgressView("Opening saved prayers…")
                 if let error = model.problem { Text(error); Button("Retry") { model.loadPrayerPresentation(at: model.prayerClockDate(.now)); load() } }
             } else {
-                PrayersFromNotesSection(route: route, presentedItems: noteItems)
-                columns(inner)
+                PrayersFromNotesSection(route: route, presentedItems: notesOut)
+                columns(inner, chosen: chosen, noteItems: notesOut)
             }
         }
         .padding(20).frame(maxWidth: 1200, alignment: .leading).frame(maxWidth: .infinity)
@@ -179,30 +182,31 @@ struct PrayerPageContent: View {
     }
     private var noteItems: [PrayerItem] { StudyActions.notePrayersOutsideRotation(items, route: resolvedRoute) }
     private var selectedItems: [PrayerItem] { items.filter { multi.contains($0.id) } }
-    private func columns(_ width: CGFloat) -> AnyView {
+    private func columns(_ width: CGFloat, chosen: [PrayerItem], noteItems: [PrayerItem]) -> AnyView {
+        let filtered = filtered(chosen)
         if width >= 780 && filter.status == "all" {
             return AnyView(HStack(alignment: .top, spacing: 24) {
-                requests.frame(maxWidth: .infinity)
+                requests(chosen: chosen, noteItems: noteItems).frame(maxWidth: .infinity)
                 PrayerWall(snapshot: filtered, present: show).frame(width: min(380, width * 0.38))
             })
         }
         return AnyView(VStack(alignment: .leading, spacing: 24) {
-            requests
+            requests(chosen: chosen, noteItems: noteItems)
             if filter.status == "all" { PrayerWall(snapshot: filtered, present: show) }
         })
     }
-    private var filtered: Prayers.Presentation? {
+    private func filtered(_ chosen: [PrayerItem]) -> Prayers.Presentation? {
         guard var value = routed else { return nil }
-        let chosen = items
-        let anniversaries = value.anniversaries.filter { a in chosen.contains { $0.id == a.id } }
+        let chosenIDs = Set(chosen.map(\.id))
+        let anniversaries = value.anniversaries.filter { chosenIDs.contains($0.id) }
         value.items = chosen
         value.anniversaries = anniversaries
         return value
     }
 
-    private var requests: some View {
+    private func requests(chosen: [PrayerItem], noteItems: [PrayerItem]) -> some View {
         let outsideRotation = Set(noteItems.map(\.id))
-        let listed = (filter.status == "all" ? items.filter { !$0.isAnswered } : items)
+        let listed = (filter.status == "all" ? chosen.filter { !$0.isAnswered } : chosen)
             .filter { !outsideRotation.contains($0.id) }
         let active = listed.filter { !$0.isResting }
         let resting = listed.filter(\.isResting)
@@ -273,5 +277,5 @@ struct PrayerPageContent: View {
         return .handled
     }
     private func navigate(_ offset: Int) { selected = PrayerUI.nextSelection(items.map(\.id), current: selected, offset: offset) ?? selected }
-    private func load() { do { data = try PrayerUI.load(model.actions); problem = nil } catch { problem = error.localizedDescription } }
+    private func load() { do { data = try model.prayerUIKept(); problem = nil } catch { problem = error.localizedDescription } }
 }

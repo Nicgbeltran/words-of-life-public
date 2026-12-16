@@ -42,11 +42,7 @@ extension OpenLibrary {
 
     static let harmonySource = "robertson-harmony"
 
-    var hasHarmony: Bool {
-        var found = false
-        query("SELECT 1 FROM sqlite_master WHERE name='harmony_sections'") { _ in found = true }
-        return found
-    }
+    var hasHarmony: Bool { hasTable("harmony_sections") }
 
     private func harmonyRefs() -> [String: [Ref]] {
         var refs: [String: [Ref]] = [:]
@@ -64,20 +60,22 @@ extension OpenLibrary {
     /// The parts in order, each with its sections in Robertson's order.
     func harmonyParts() -> [HarmonyPart] {
         guard hasHarmony else { return [] }
-        let refs = harmonyRefs()
-        var parts: [HarmonyPart] = []
-        query("SELECT part,label,title,period,intro FROM harmony_parts WHERE source=? ORDER BY part", [Self.harmonySource]) {
-            parts.append(HarmonyPart(part: $0.int(0), label: $0.text(1), title: $0.text(2), period: $0.text(3), intro: $0.text(4), sections: []))
-        }
-        var index = Dictionary(uniqueKeysWithValues: parts.enumerated().map { ($0.element.part, $0.offset) })
-        query("SELECT id,label,title,parent,part FROM harmony_sections WHERE source=? ORDER BY ord", [Self.harmonySource]) { r in
-            let s = Self.harmonySection(r, refs: refs[r.text(0)] ?? [])
-            if let i = index[s.part] { parts[i].sections.append(s) } else {
-                index[s.part] = parts.count
-                parts.append(HarmonyPart(part: s.part, label: "Part \(s.part)", title: "", period: "", intro: "", sections: [s]))
+        return memo.harmonyParts {
+            let refs = harmonyRefs()
+            var parts: [HarmonyPart] = []
+            query("SELECT part,label,title,period,intro FROM harmony_parts WHERE source=? ORDER BY part", [Self.harmonySource]) {
+                parts.append(HarmonyPart(part: $0.int(0), label: $0.text(1), title: $0.text(2), period: $0.text(3), intro: $0.text(4), sections: []))
             }
+            var index = Dictionary(uniqueKeysWithValues: parts.enumerated().map { ($0.element.part, $0.offset) })
+            query("SELECT id,label,title,parent,part FROM harmony_sections WHERE source=? ORDER BY ord", [Self.harmonySource]) { r in
+                let s = Self.harmonySection(r, refs: refs[r.text(0)] ?? [])
+                if let i = index[s.part] { parts[i].sections.append(s) } else {
+                    index[s.part] = parts.count
+                    parts.append(HarmonyPart(part: s.part, label: "Part \(s.part)", title: "", period: "", intro: "", sections: [s]))
+                }
+            }
+            return parts
         }
-        return parts
     }
 
     /// One section with its part, Robertson's notes, its own parts and its neighbours.

@@ -56,6 +56,7 @@ extension StudyActions {
         context.insert(record)
         context.insert(OwnBookFile(bookUID: uid, sha256: fileSHA, kind: book.kind.rawValue, data: file))
         if saving { try context.save() }
+        FeatureUse.count(.ownBookAdd)  // a new book only: the same file again returned above
         return uid
     }
 

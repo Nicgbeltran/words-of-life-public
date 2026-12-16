@@ -47,7 +47,7 @@ Obsidian vault (read only) ─────┴─▶ Python builders ─▶ refer
 | Timing log | `Model/TimingLog.swift` | Every shipping build logs stalls and launch times, off the main thread, and copies its file to `Timing/` in the same iCloud Drive folder; the Mac reads them (`wol timing`). Not the study. |
 | Claude's ops and drafts | `Model/ClaudeOps*.swift`, `Model/Drafts.swift`, `AppModel.takeOps` and `watchOps` | The Mac app reads ops files from `Native/Ops` and drafts from `Native/Inbox`, checks every op, runs them, writes a report ([docs/claude-ops.md](docs/claude-ops.md)). |
 | Archive and backups | `Model/StudyExport.swift`, `Model/Importers.swift` (`WebImport`) | The study as the web app's archive JSON: `Native/Archive/study.json` a second after each change (what `wol` reads), daily copies in `Native/Backups`, Export study…; the import reads archives back. |
-| Store and sync | `Model/Store.swift`, `Model/StoreStartup.swift`, `Model/SyncLedger.swift` | Where the store is, whether it syncs, the copy before a schema change, what sync has done. |
+| Store and sync | `Model/Store.swift`, `Model/StoreStartup.swift`, `Model/SyncLedger.swift`, `Model/SyncPriority.swift`, `Model/SyncNudge.swift` | Where the store is, whether it syncs, the copy before a schema change, what sync has done, and (his Mac only) a held change sent now. |
 
 The Mac's study is in `~/Library/Application Support/Words of Life/Native` (beside the web app's
 data, never inside its store); iPad and iPhone keep theirs in the app's own Application Support.

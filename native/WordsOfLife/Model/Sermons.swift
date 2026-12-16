@@ -37,6 +37,9 @@ final class Sermons {
         var snippet: String?
         var wholeChapter = false
         var exposition: Int?
+        /// An exposition's note on the verses: the paragraph where he comments on them (lane
+        /// Everything blurbs), nearest the first verse.
+        var note: Int?
         /// Its length (the Library's list of every sermon, `allCards`).
         var words = 0
         /// Who preached it, and its source's From name (SermonIndex's sermons name their own).
@@ -115,6 +118,15 @@ final class Sermons {
     func volumes() -> [(volume: Int, count: Int)] {
         var found: [(volume: Int, count: Int)] = []
         db?.query("SELECT volume, COUNT(*) FROM sermons GROUP BY volume ORDER BY volume") { found.append(($0.int(0), $0.int(1))) }
+        return found
+    }
+
+    /// Volumes with their count and first sermon ID in one SQL query (avoids 63 per-volume queries).
+    func volumesWithFirst() -> [(volume: Int, count: Int, first: Int)] {
+        var found: [(volume: Int, count: Int, first: Int)] = []
+        db?.query("SELECT volume, COUNT(*), MIN(id) FROM sermons GROUP BY volume ORDER BY volume") {
+            found.append(($0.int(0), $0.int(1), $0.int(2)))
+        }
         return found
     }
 
@@ -213,13 +225,16 @@ final class Sermons {
         }
         out.texts = OpenLibrary.stable(out.texts) { $0.wholeChapter ? 1 : 0 }
         db.query("""
-            SELECT \(Self.cardColumns),e.id,e.para,e.label FROM exposition_notes n JOIN expositions e ON e.id=n.exposition
+            SELECT \(Self.cardColumns),e.id,e.para,e.label,(SELECT m.para FROM exposition_notes m WHERE m.exposition=e.id AND m.book=n.book
+            AND m.chapter=n.chapter AND m.verse<=? AND m.last>=? ORDER BY ABS(m.verse-?), m.para LIMIT 1)
+            FROM exposition_notes n JOIN expositions e ON e.id=n.exposition
             JOIN sermons s ON s.id=e.sermon WHERE n.book=? AND n.chapter=? AND n.verse<=? AND n.last>=? GROUP BY e.id ORDER BY s.number, s.id
-            """, [book, chapter, end, start]) { r in
+            """, [end, start, start, book, chapter, end, start]) { r in
             var c = Self.card(r)
             c.exposition = r.int(10)
             c.at = r.int(11)
             c.on = r.text(12)
+            c.note = r.int(13)
             out.expositions.append(c)
         }
         // Sermons citing the verses (a chapter at most), other than those preached on them.
@@ -370,6 +385,22 @@ final class Sermons {
             }
             return Block(kind: row["t"] as? String ?? "p", spans: spans)
         }
+    }
+
+    /// The paragraphs from block `from` on, headings and the edition's notes left out, up to `most`
+    /// (a few lines for Everything, lane Everything blurbs).
+    static func paragraphs(_ blocks: [Block], from: Int, most: Int = 3) -> [String] {
+        guard from < blocks.count else { return [] }
+        return Array(blocks[max(0, from)...].lazy.filter { $0.kind != "h" && $0.kind != "n" }.map(\.plain)
+            .filter { !$0.allSatisfy(\.isWhitespace) }.prefix(most))
+    }
+
+    /// A sermon's paragraphs from one on (from its first, with none given): only its body is read.
+    func paragraphs(sermon id: Int, from para: Int?, most: Int = 3) -> [String] {
+        if SermonIndex.holds(id) { return index.paragraphs(sermon: id, from: para, most: most) }
+        var body = Data()
+        db?.query("SELECT body FROM sermons WHERE id=?", [id]) { body = $0.blob(0) }
+        return body.isEmpty ? [] : Self.paragraphs(Self.blocks(body), from: para ?? 0, most: most)
     }
 
     /// A web link's span: a link only to an http or https page; any other address leaves its words as

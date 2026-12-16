@@ -240,15 +240,16 @@ enum BiblicalTimeline {
 
     /// Filters events by optional era and search text (matching title, date, participant, location, or book).
     nonisolated static func filter(_ all: [Event], era: Era?, query: String) -> [Event] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if era == nil && q.isEmpty { return all }
+        if q.isEmpty, let era { return all.filter { $0.era == era } }
         return all.filter { event in
             if let era, event.era != era { return false }
-            guard !q.isEmpty else { return true }
-            if event.title.lowercased().contains(q) { return true }
-            if event.dateLabel.lowercased().contains(q) { return true }
-            if event.participants.contains(where: { $0.name.lowercased().contains(q) }) { return true }
-            if event.locations.contains(where: { $0.name.lowercased().contains(q) }) { return true }
-            if event.verses.contains(where: { $0.label.lowercased().contains(q) }) { return true }
+            if event.title.localizedStandardContains(q) { return true }
+            if event.dateLabel.localizedStandardContains(q) { return true }
+            if event.participants.contains(where: { $0.name.localizedStandardContains(q) }) { return true }
+            if event.locations.contains(where: { $0.name.localizedStandardContains(q) }) { return true }
+            if event.verses.contains(where: { $0.label.localizedStandardContains(q) }) { return true }
             return false
         }
     }

@@ -4,13 +4,18 @@ import SwiftUI
 /// through StudyPulse; multiple cards/windows loading the same key reuse one presentation.
 struct PrayerPresentationLoader: ViewModifier {
     @Environment(AppModel.self) private var model
+    /// Today's cards: during a launch they wait for its first frame and its reading (`loadPrayersWhenReady`), and say
+    /// "Opening today’s saved prayers…" meanwhile. The prayer page and the sheets load at once, always.
+    var afterLaunch = false
 
     func body(content: Content) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { clock in
             let date = model.prayerClockDate(clock.date)
             let zone = model.pulse.prayerPresentation.snapshot?.settings.timeZoneID ?? "UTC"
             let day = PrayerDealer.day(for: date, timeZoneID: zone)?.key ?? ""
-            content.task(id: "\(model.pulse.prayerRevision)/\(day)/\(zone)") { model.loadPrayerPresentation(at: date) }
+            content.task(id: "\(model.pulse.prayerRevision)/\(day)/\(zone)") {
+                if afterLaunch { await model.loadPrayersWhenReady(at: date) } else { model.loadPrayerPresentation(at: date) }
+            }
         }
     }
 }
@@ -19,7 +24,9 @@ struct PrayerHandCard: View {
     @Environment(AppModel.self) private var model
     var route: PrayerRoute? = nil
     @State private var sheet: PrayerSheetTarget?
-    @State private var candidates: [PrayerUI.HandSnapshot] = []
+    /// Every saved selection; the shown day's are its candidates, whichever of them and the snapshot is read first.
+    @State private var hands: [PrayerUI.HandSnapshot] = []
+    private var candidates: [PrayerUI.HandSnapshot] { hands.filter { $0.day == model.pulse.prayerPresentation.snapshot?.day } }
     @State private var readProblem: String?
     @SceneStorage("prayerSelectedRequest") private var selectedRequest = ""
     @State private var reconciled = false
@@ -133,9 +140,13 @@ struct PrayerHandCard: View {
         // Keep the card identifier on the group, preserving its children's identifiers.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("prayer-hand")
-        .modifier(PrayerPresentationLoader())
+        .modifier(PrayerPresentationLoader(afterLaunch: true))
         .sheet(item: $sheet) { PrayerSheet(target: $0) }
-        .task(id: "\(model.pulse.prayerRevision)/\(model.pulse.dayRevision)") { readCandidates() }
+        .task(id: "\(model.pulse.prayerRevision)/\(model.pulse.dayRevision)") {
+            // Behind a launch's first frame too: it reads every prayer, and so the study's writing (lane ipad-2x).
+            await model.launchReadingBuilt()
+            if !Task.isCancelled { readCandidates() }
+        }
         .onChange(of: model.pulse.prayerPresentation.snapshot?.hand.candidateUID) { old, new in
             if let old, let new, old != new { reconciled = true }
         }
@@ -198,7 +209,7 @@ struct PrayerHandCard: View {
     private func readCandidates() {
         do {
             let data = try model.prayerUIKept()  // read once per change (lane speed-audit-3)
-            candidates = data.hands.filter { $0.day == model.pulse.prayerPresentation.snapshot?.day }
+            hands = data.hands
             readProblem = nil
         } catch { readProblem = error.localizedDescription }
     }

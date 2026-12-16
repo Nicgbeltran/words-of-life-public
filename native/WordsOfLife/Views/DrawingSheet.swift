@@ -45,7 +45,12 @@ struct DrawingSheet: View {
     @Environment(\.scenePhase) private var scenePhase
     /// Set when the chapter can't stand beside the box (ChapterOver): the note line offers it.
     @Environment(\.showChapterOverDrawing) private var showChapter
-    let request: AppModel.DrawingRequest
+    /// The request this box was made with. Read `request`, never this: a save goes to the model and to the box, and
+    /// what holds the box isn't drawn again for it (`AppModel.keepSavedPage`), so this one's page falls behind.
+    private let opened: AppModel.DrawingRequest
+    init(request: AppModel.DrawingRequest) { opened = request }
+    /// This box's request with the page as last saved, whoever asks and whenever.
+    var request: AppModel.DrawingRequest { live }
     @State private var tools = DrawingTools.load()
     @State private var controller = DrawingController()
     @State private var confirmCancel = false
@@ -211,7 +216,21 @@ struct DrawingSheet: View {
                 .overlay(alignment: .topLeading) { undoPill }
             }
         }
-        .onChange(of: host.fit, initial: true) { _, fit in controller.boardFit = fit }
+        // One handover for every board closure, on a new fit, a new size of the canvas's frame or a change between Book
+        // notes and a zone (lane board-finger-cards: a zone the view's size kept Book notes' cards, and a height-only
+        // change missed the fit).
+        .onChange(of: [host.fit, Double(host.frame.width), Double(host.frame.height), host.seeThrough ? 1 : 0], initial: true) { _, _ in
+            controller.boardFit = host.fit
+            // The board's pan for a finger on the zone's canvas (lane board-fill-pan): it only sets the board's own
+            // state, so the host's first closure stays right while this box is open.
+            controller.boardPanBy = host.panBy
+            controller.boardTapped = host.tapped
+            controller.boardCardAt = host.cardAt
+            controller.boardCardDragged = host.cardDragged
+            controller.boardCardCancel = host.cardCancel
+            controller.boardPencilLifted = host.pencilLifted
+        }
+        .onDisappear { controller.boardPanBy = nil; controller.boardTapped = nil; controller.boardCardAt = nil; controller.boardCardDragged = nil; controller.boardCardCancel = nil; controller.boardPencilLifted = nil }
         .onChange(of: host.seeThrough, initial: true) { _, clear in controller.boardSeeThrough = clear }
     }
 
@@ -298,8 +317,7 @@ struct DrawingSheet: View {
             if model.sermonOpenWaiting, controller.loaded { controller.finishForSermonScroll += 1 }
             // The page's questions: the study's on this drawing, or as a recovery copy kept them.
             model.restoreMarkReading(controller, request: request)
-            if let uid = request.leafUID, let page = request.pageUID, let leaf = model.actions.leaf(uid), request.questions == nil {
-                controller.questions = model.actions.leafQuestionMarks(leaf, page: page)
+            if request.leafUID != nil, request.pageUID != nil, request.questions == nil {
                 controller.questionsBaseline = controller.questions
             }
             // An opened drawing is in the study already; one reopened from a recovery copy isn't.
@@ -431,10 +449,10 @@ struct DrawingSheet: View {
             if let before = toolBeforePaste, tools.mode == .lasso {
                 var kept = tools
                 kept.select(before)
-                Self.toolsKeeping.sync { kept.save() }
+                Self.toolsKeeping.async { kept.save() }
             } else {
                 let kept = tools
-                Self.toolsKeeping.sync { kept.save() }
+                Self.toolsKeeping.async { kept.save() }
             }
         }
         .onChange(of: editing) { _, now in
@@ -502,6 +520,8 @@ struct DrawingSheet: View {
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
                 .onChange(of: controller.changes) { strokeHappened() }
+                // A lasso selection (the iPad's sets `selected` with no change) puts the board's Pin field away too.
+                .onChange(of: controller.selected) { _, n in if n > 0, model.boardFieldFocused { model.boardFieldAway += 1 } }
                 // The ink is kept beside the study as it's written (DrawingCheckpoint): a moment after the
                 // writing pauses and at most ten seconds into steady writing (CheckpointClock), at once when
                 // the app leaves the foreground, and let go when the box closes.
@@ -525,6 +545,7 @@ struct DrawingSheet: View {
         // Writing on the page puts the sermon passage field's keyboard away, as it does the typed words'.
         if passageFocused { passageFocused = false }
         if model.sermonSession.startFieldFocused { model.sermonSession.startFieldsAway += 1 }  // w1-launch-sermon
+        if model.boardFieldFocused { model.boardFieldAway += 1 }  // the study board's Pin field (lane board-add-verses)
         #if DEBUG
         debugDump()
         SpeedMeter.changes(controller.changes)
@@ -2209,8 +2230,10 @@ struct DrawingSheet: View {
     /// The request as the model has it now: Save changes what it replaces (keeping its id), and
     /// this view's copy can be a render behind (the Mac's sheet), so saving reads the model's.
     private var live: AppModel.DrawingRequest {
-        if let now = model.drawing, now.id == request.id { return now }
-        return request
+        _ = model.drawingSaves
+        if let now = model.drawing, now.id == opened.id { return now }
+        if let saved = controller.savedRequest, saved.id == opened.id { return saved }  // closed or parked a moment ago
+        return opened
     }
 
     /// This box's request is the one open. A tab's box stays built for a moment after its page parks:
@@ -2298,20 +2321,26 @@ struct DrawingSheet: View {
         defer { if model.drawing == nil { model.openQueuedNoPassage(); model.openQueuedSermonScroll(); model.openQueuedSermonBox() } }
         // A canvas not yet loaded reads empty: saved, it would take every stroke off the page.
         guard controller.loaded else { return }
+        // Capture the canvas snapshot once so Done doesn't re-export PKDrawing 3×.
+        let snapshot = current
         // A sermon's page read and not written on: no piece, so it doesn't become the page last written in.
-        if live.sermonUID != nil, !live.hasUnsavedRecovery, !live.leafBaseline.isEmpty, !controller.modified(current, from: live.initial) {
+        if live.sermonUID != nil, !live.hasUnsavedRecovery, !live.leafBaseline.isEmpty, !controller.modified(snapshot, from: live.initial) {
             model.closeSavedDrawing("Drawing unchanged")
             return
         }
+        let changesAt = controller.changes
+        let differs = controller.modified(snapshot, from: live.initial)
+        controller.checkedInk(differs, at: changesAt)
+        let inkToKeep = live.hasUnsavedRecovery || differs
         if pageBlank, !emptyLeafEdit {
-            if live.replacing != nil, hasInkToKeep { confirmEmptied = true } else { model.closeDrawingBox() }
+            if live.replacing != nil, inkToKeep { confirmEmptied = true } else { model.closeDrawingBox() }
             return
         }
-        if live.replacing != nil, !hasInkToKeep {
+        if live.replacing != nil, !inkToKeep {
             model.closeSavedDrawing(controller.saving.savedAt == nil ? "Drawing unchanged" : "Drawing saved")
             return
         }
-        if model.finishDrawing(current) {
+        if model.finishDrawing(snapshot) {
             autosave.saved(startedAt: .now)
         } else {
             checkpointNow()
@@ -2565,6 +2594,7 @@ struct DrawingSheet: View {
         let (questions, questionsChanged) = (controller.questions, controller.questionsChanged)
         let questionsBaseline = controller.questionsBaseline, needingComparison = controller.questionsNeedingComparison.sorted()
         let leafNoteUID = live.leafNoteUID, leafUID = live.leafUID, pageUID = live.pageUID, baselineElements = live.leafBaseline
+        let legacyOnly = live.legacyOnly  // read here, not on the worker: a save sets the request meanwhile
         let leafReplacements = controller.leafReplacements
         let leafSnapshot = live.leafUID == nil ? nil : controller.leafHistory.recovery
         let made = await Task.detached(priority: .utility) { () -> Result<Data?, Error> in
@@ -2577,7 +2607,7 @@ struct DrawingSheet: View {
             return Result<Data?, Error> {
                 try DrawingCheckpoint(editing: e, replacing: replacing, drawing: drawing, savedAt: started, questions: questions,
                                       questionsBaseline: questionsBaseline, questionsNeedingComparison: needingComparison, leafNoteUID: leafNoteUID, leafUID: leafUID, pageUID: pageUID,
-                                      leafBaseline: WritingElement.encode(baselineElements), leafReplacements: leafReplacements, leafCanvasSnapshot: leafSnapshot, legacyOnly: live.legacyOnly).encoded()
+                                      leafBaseline: WritingElement.encode(baselineElements), leafReplacements: leafReplacements, leafCanvasSnapshot: leafSnapshot, legacyOnly: legacyOnly).encoded()
             }
         }.value
         // Not a copy of a new note that was saved while it was being made: it would name no note,
@@ -2822,7 +2852,8 @@ struct DrawingSheet: View {
     /// flag-action mark what the lasso holds (after write: the words "Held by God / Romans 8 28" read
     /// into its label); loop-question, loop-prayer and loop-action mark a loop drawn round the
     /// page's first, second or third band of writing, as a loop drawn after the button would; and
-    /// scroll=<y> scrolls the page's point y to the top (marks above it are cut off at the canvas).
+    /// scroll=<y> scrolls the page's point y to the top (marks above it are cut off at the canvas);
+    /// faster-add=<stage>x<count> and faster-open=<stage> are a journal day's FASTER stages' (lane journal).
     private func debugOpen() {
         guard let what = ProcessInfo.processInfo.environment["WOL_DRAWING_OPEN"] else { return }
         Task { @MainActor in
@@ -2883,6 +2914,22 @@ struct DrawingSheet: View {
                     if let seconds = Double(wait.dropFirst(5)) { try? await Task.sleep(for: .seconds(seconds)) }
                 case let to where to.hasPrefix("scroll="):
                     if let y = Double(to.dropFirst(7)) { controller.surface?.scroll(toPage: CGPoint(x: 0, y: y)) }
+                // A journal day's FASTER stages (lane journal): faster-add=<stage>x<count> taps the first
+                // <count> behaviours of a stage's list, and faster-open=<stage> opens its list.
+                case let add where add.hasPrefix("faster-add="):
+                    let n = add.dropFirst("faster-add=".count).split(separator: "x").compactMap { Int($0) }
+                    if n.count == 2, JournalDays.fasterStages.indices.contains(n[0]),
+                       let stage = FasterScale.stages.first(where: { FasterScale.same($0.name, JournalDays.fasterStages[n[0]]) }) {
+                        // As the list does: one already under the stage is ticked, and not added again.
+                        for words in stage.behaviours.prefix(n[1]) {
+                            let texts = controller.surface?.texts() ?? []
+                            guard let under = FasterScale.placed(texts, stages: FasterScale.stages).first(where: { $0.id == n[0] }),
+                                  !FasterScale.ticked(texts, under: under).contains(FasterScale.key(words)) else { continue }
+                            controller.surface?.addBehaviour(words, stage: n[0])
+                        }
+                    }
+                case let open where open.hasPrefix("faster-open="):
+                    controller.fasterOpen = Int(open.dropFirst("faster-open=".count))
                 case "chapter": showChapter?()
                 case "duplicate": controller.surface?.perform(.duplicate)
                 case "copy": controller.surface?.perform(.copy)
@@ -3244,6 +3291,9 @@ extension DrawingSheet {
     /// The box's keys belong to it in a sheet or beside the app. In a sermon's tab only while its tile
     /// is the active one: ⌘V in Search beside it isn't a paste on the page.
     var keysHere: Bool {
+        // The study board's Pin field has the keys while it has focus (lane board-add-verses): the box's arrows, Delete
+        // and letters stand aside so they type in it.
+        if model.boardFieldFocused { return false }
         if let tab = live.leafTab { return model.tiles.activeFront == tab }  // a leaf's tab the same (lane leaf-tabs)
         guard let uid = live.sermonUID else { return true }
         return model.tiles.activeFront == TabPage.sermonScroll(uid).id

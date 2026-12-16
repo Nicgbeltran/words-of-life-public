@@ -216,6 +216,12 @@ extension AppModel {
     /// Chapters read on the other devices, newest first (Recent's second part).
     func recentElsewhere(most: Int = 8) -> [PassageVisit] {
         _ = revision
-        return ReadingAcross.elsewhere(actions.visits(), me: Device.id, most: most)
+        let stamp = self.stamp(of: ["PassageVisit"]), clean = !actions.context.hasChanges
+        if clean, let memo = recentElsewhereMemo, memo.stamp == stamp, memo.most >= most {
+            return Array(memo.visits.prefix(most))
+        }
+        let built = ReadingAcross.elsewhere(actions.visits(), me: Device.id, most: max(most, 12))
+        if clean { recentElsewhereMemo = (stamp, max(most, 12), built) }
+        return Array(built.prefix(most))
     }
 }

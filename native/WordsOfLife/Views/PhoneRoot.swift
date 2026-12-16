@@ -62,6 +62,11 @@ struct PhoneRoot: View {
                         .navigationDestination(isPresented: $journal.phonePage) {
                             JournalPage()
                                 .navigationBarTitleDisplayMode(.inline)
+                                // FASTER Scale Statistics (lane faster-stats), from the Journal page's row: Back to it.
+                                .navigationDestination(isPresented: $journal.statsPage) {
+                                    FasterStatsPage()
+                                        .navigationBarTitleDisplayMode(.inline)
+                                }
                         }
                 }
             }
@@ -94,6 +99,7 @@ struct PhoneRoot: View {
         let active = model.phoneTab == tab
         if active || visited.contains(tab) {
             content()
+                .environment(\.tileFront, active)
                 .opacity(active ? 1 : 0)
                 .allowsHitTesting(active)
                 .accessibilityHidden(!active)

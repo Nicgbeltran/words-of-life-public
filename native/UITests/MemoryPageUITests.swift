@@ -19,7 +19,7 @@ final class MemoryPageUITests: XCTestCase {
         app.launchEnvironment["WOL_REFERENCE_SYNC"] = "0"
         // Reproduce a preceding test leaving another mode selected; arguments do not save preferences.
         app.launchArguments += ["-besideOpen", "NO", "-fontSize", "20", "-memoryInputMode", "handwriting", "-unsavedNote:" + store, ""]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 

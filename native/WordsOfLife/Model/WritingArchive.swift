@@ -94,12 +94,16 @@ enum WritingArchive {
     // copied in chunks with a pause between, then the unmoved records with the rest of the snapshot.
     @MainActor static func readablePieces(_ rows: StudyActions.WritingRows) -> Set<String> { Set(rows.pieces.values.flatMap { $0 }.map(\.uid)) }
     @MainActor static func capturePiece(_ p: WritingPiece, readable: Set<String>) -> Capture.Piece {
+        capturePiece(p, lost: !readable.contains(p.uid))
+    }
+    /// The same capture anywhere (lane journal-speed: the journal's pieces, on a worker), `lost` said outright.
+    nonisolated static func capturePiece(_ p: WritingPiece, lost: Bool) -> Capture.Piece {
         Capture.Piece(uid: p.uid, placeKind: p.placeKind, placeUID: p.placeUID, resource: p.resource, book: p.book, chapter: p.chapter,
                       start: p.start, end: p.end, startOffset: p.startOffset, endOffset: p.endOffset, quote: p.quote, contextBefore: p.contextBefore,
                       contextAfter: p.contextAfter, sourceHash: p.sourceHash, space: p.space, elements: p.elements, noteUID: p.noteUID,
                       replaces: p.replaces, sourceRecordUID: p.sourceRecordUID, pageUID: p.pageUID, sessionUID: p.sessionUID,
                       createdAt: p.createdAt, device: p.device, pageGeometryJSON: p.pageGeometryJSON, leafMoveJSON: p.leafMoveJSON,
-                      drawable: WritingRule.drawable(p), lost: !readable.contains(p.uid))
+                      drawable: WritingRule.drawable(p), lost: lost)
     }
     @MainActor static func captureChange(_ ch: WritingChange) -> Capture.Change {
         Capture.Change(uid: ch.uid, placeUID: ch.placeUID, action: ch.action, elementIDs: ch.elementIDs, undoesUID: ch.undoesUID,

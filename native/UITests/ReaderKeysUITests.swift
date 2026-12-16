@@ -9,6 +9,7 @@ final class ReaderKeysUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        letKeyboardPromptPass()
         guard let store = ProcessInfo.processInfo.environment["WOL_QA_STORE"] else {
             throw XCTSkip("Set TEST_RUNNER_WOL_QA_STORE to a scratch store folder (with Scripture imported)")
         }

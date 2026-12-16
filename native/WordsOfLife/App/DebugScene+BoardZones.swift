@@ -5,10 +5,46 @@ import SwiftUI
 /// Debug step for lane study-board-zones (docs/lanes/study-board-zones.md):
 ///   board-zones   make a Matthew board with two zones (one written on, ink past its edge) and Book
 ///                 notes, and open it; with WOL_SNAPSHOT the page is drawn as library-page.png.
+///   board-card    a clipping card, "Grip card", on that board at (480, 380) (lane board-card-grip).
+///   board-zone-card  a clipping card, "Zone card", 200 wide at (530, 190), inside Sermon on the Mount (lane
+///                 board-finger-cards: a card under another zone's catcher).
 /// Only in a debug copy with a scratch store (WOL_STORE_DIR).
 extension DebugScene {
     static func boardZonesStep(_ step: String, _ model: AppModel) async -> Bool {
         if step == "board-massive" { return massiveBoardStep(model) }
+        if step == "board-beside" {
+            // Lane board-zones-pin: the board just opened moved into a tile right of the Bible's, so the reader's
+            // selection bar shows Pin (it does while a board of the book is on screen).
+            for _ in 0..<40 {
+                if let tab = model.tiles.allTabs.first(where: { $0.contains("studyboard") }),
+                   let bible = model.tiles.tile(holding: Tiles.Tab.bible) {
+                    model.tiles.split(tab, beside: bible.id, edge: .right)
+                    model.tiles.select(Tiles.Tab.bible)
+                    return true
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            print("board-beside: no board tab")
+            return true
+        }
+        if step == "board-card" {
+            // Lane board-card-grip: a clipping card (it scales whole; a text card re-wraps, lane board-text-boxes) on the board just made, clear of both zones (they end by y 260)
+            // and of Book notes' stroke (y 520-540).
+            guard Store.isScratch, let board = model.actions.studyBoards().first else { print("board-card: no board"); return true }
+            _ = try? model.actions.addStudyBoardCard(board, card: StudyBoardCard(
+                kind: .clipping, title: "Grip card", body: "Blessed are the poor in spirit, for theirs is the kingdom of heaven.", x: 480, y: 380))
+            model.changed()
+            return true
+        }
+        if step == "board-zone-card" {
+            // Lane board-finger-cards: a card lying inside Sermon on the Mount (380-680 by 40-260), clear of its edges.
+            guard Store.isScratch, let board = model.actions.studyBoards().first else { print("board-zone-card: no board"); return true }
+            var card = StudyBoardCard(kind: .clipping, title: "Zone card", body: "Ask, and it will be given to you.", x: 530, y: 190)
+            card.width = 200
+            _ = try? model.actions.addStudyBoardCard(board, card: card)
+            model.changed()
+            return true
+        }
         if step == "board-open" {
             // The study's first board, opened as it stands (a store the massive board was built in before): the
             // speed meter marks when it was asked for, and the board page marks when it was first drawn.

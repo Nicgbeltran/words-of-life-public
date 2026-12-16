@@ -70,6 +70,9 @@ EXTRA_INDEXES: dict[str, tuple[tuple[str, str], ...]] = {
         ('documents', 'CREATE INDEX IF NOT EXISTS documents_date ON documents(date)'),
         ('documents', 'CREATE INDEX IF NOT EXISTS documents_grp_kind ON documents(grp, kind)'),
     ),
+    'linguistics.sqlite3': (
+        ('units', 'CREATE INDEX IF NOT EXISTS units_phrase ON units(phrase)'),
+    ),
 }
 
 

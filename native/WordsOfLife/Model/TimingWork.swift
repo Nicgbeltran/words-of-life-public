@@ -65,6 +65,13 @@ enum TimingWork: Int, CaseIterable, Sendable {
     case addToNote
     /// A stroke the page's canvas handed over, routed to the words or a margin (`PageCanvas.drawingChanged`).
     case pageInk
+    // The iPad's longest freezes, which no row named (lane ipad-2x, 2026-12-12).
+    /// The words' menu asking what History holds of a verse (`AppModel.historyVerseMenu`).
+    case historyMenu
+    /// History's snapshot of the study (`StudyActions.historySnapshot`).
+    case history
+    /// The page's writing laid out again over the text (`PageWritingLayer.relayout`).
+    case pagePlaced
 
     var name: String {
         switch self {
@@ -107,6 +114,9 @@ enum TimingWork: Int, CaseIterable, Sendable {
         case .strokeKeep: "stroke keep"
         case .addToNote: "add to note"
         case .pageInk: "page ink"
+        case .historyMenu: "history menu"
+        case .history: "history"
+        case .pagePlaced: "page placed"
         }
     }
 

@@ -298,7 +298,28 @@ final class OpenLibraryTests: XCTestCase {
         XCTAssertEqual(article.row.refs, 3)
         XCTAssertEqual(article.source?.name, "Made-up ISBE")
         XCTAssertEqual(try XCTUnwrap(library.article(3)).also.map(\.id), [2])
-        XCTAssertEqual(OpenLibrary.dictionaryName("tyndale-themes"), "Theme")
+        XCTAssertEqual(library.dictionaryName("tyndale-themes"), "Tyndale theme")
+        XCTAssertEqual(library.dictionaryName("tyndale-profiles"), "Tyndale profile")
+    }
+
+    /// A dictionary with no label fixed in Swift goes by its short name in the library's `sources`, so
+    /// one added later is named with no Swift change: the Dictionary tab's badge, the word study's card
+    /// and the "Also in" and person-page chips showed "nkjv-words" and "quest-articles" (2026-12-07).
+    func testADictionaryAddedLaterGoesByTheLibrarysShortName() throws {
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(folder.appending(path: "library.sqlite3").path, &db), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(db, """
+            INSERT INTO sources VALUES('made-up-words','dictionary','Made-up Word Book','Made-up Words','made up',1,5),
+              ('made-up-bare','dictionary','Made-up Bare Book','','made up',1,6);
+            """, nil, nil, nil), SQLITE_OK)
+        sqlite3_close(db)
+        let fresh = OpenLibrary(folder: folder)
+        XCTAssertEqual(fresh.dictionaryName("made-up-words"), "Made-up Words")
+        XCTAssertEqual(fresh.dictionaryName("made-up-bare"), "Made-up Bare Book", "no short name: its full name")
+        // The labels fixed in Swift stand ("Tyndale theme", not the library's "Tyndale"); an id it doesn't list stays the id.
+        XCTAssertEqual(fresh.dictionaryName("tyndale-themes"), "Tyndale theme")
+        XCTAssertEqual(fresh.dictionaryName("not-in-the-library"), "not-in-the-library")
+        XCTAssertEqual(OpenLibrary(folder: folder.appending(path: "nowhere")).dictionaryName("vine"), "Vine")
     }
 
     func testIntroductions() throws {
@@ -382,7 +403,7 @@ final class OpenLibraryTests: XCTestCase {
         XCTAssertEqual(library.articles(strong: "G5206").map(\.title), ["Adoption"])
         XCTAssertEqual(library.articles(strong: "g5206a").map(\.id), [3])
         XCTAssertTrue(library.articles(strong: "G25").isEmpty)
-        XCTAssertEqual(OpenLibrary.dictionaryName("vine"), "Vine")
+        XCTAssertEqual(library.dictionaryName("vine"), "Vine")
     }
 
     func testCommentariesInTheLibrarysGroups() {
@@ -560,7 +581,7 @@ final class OpenLibraryTests: XCTestCase {
         XCTAssertEqual(column.articles.map { "\($0.title) \($0.verse)" }, ["Made-Up Chart 14"])
         // A chart's passage elsewhere is in the Dictionary tab there, not a chip.
         XCTAssertTrue(library.commentaries(book: "Galatians", chapter: 4, start: 5, end: 5).allSatisfy { $0.articles.isEmpty })
-        XCTAssertEqual(OpenLibrary.dictionaryName("macarthur-charts"), "MacArthur chart")
+        XCTAssertEqual(library.dictionaryName("macarthur-charts"), "MacArthur chart")
         XCTAssertEqual(library.topics(book: "Romans", chapter: 8, start: 15, end: 15).first { $0.source == "macarthur-doctrines" }?.index,
                        "MacArthur")
     }

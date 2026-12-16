@@ -59,7 +59,7 @@ final class BookPenUITests: XCTestCase {
                let xy = points["word-2-publication"], xy.count == 2 { return CGPoint(x: xy[0], y: xy[1]) }
             Thread.sleep(forTimeInterval: 0.25)
         }
-        throw XCTSkip("The Institutes isn't on this simulator (books.sqlite3 in Documents/Reference)")
+        throw ReleaseGate.bookPageMissing(after: 15)
     }
 
     /// The book's bar's button (the Bible's bar, kept built behind its tab in the same tile, has the
@@ -116,7 +116,7 @@ final class BookPenUITests: XCTestCase {
                    let xy = points["word-6-Gal. 4:1"], xy.count == 2 { return CGPoint(x: xy[0], y: xy[1]) }
                 Thread.sleep(forTimeInterval: 0.25)
             }
-            throw XCTSkip("The Institutes isn't on this simulator (books.sqlite3 in Documents/Reference)")
+            throw ReleaseGate.bookPageMissing(after: 15)
         }
         _ = try reference()
         sleep(2)

@@ -19,6 +19,96 @@ final class ReaderNavigationTests: XCTestCase {
         defaults = UserDefaults(suiteName: "WordsOfLifeTests-\(UUID().uuidString)")
     }
 
+    /// Use real AppKit mouse tracking. characterIndexForInsertion alone gave the right answer
+    /// even when dragging in a narrow pane selected words several places away.
+    func testDragInSplitBible() throws {
+        let sample = "One bird skipped along the edge of the water. Several others moved past the tree, circling the meadow as they arrived."
+        let chapter = Library.Chapter(book: "Example", chapter: 4, sha256: "drag",
+                                      verses: (1...18).map { Library.Verse(number: $0, text: sample, missing: false) })
+        var extras = ChapterExtras()
+        extras.nasb = NasbChapter(headings: [NasbHeading(verse: 1, at: 0, kind: .section, text: "On the water")])
+        let layout = ChapterLayout(chapter: chapter, marks: [], notes: [], fontSize: 20, dark: false, extras: extras)
+        for lane in [MarginLane.note, .off] {
+            let plan = PageRoom.plan(pageWidth: 622, side: 28, measure: 680, map: .top, glosses: false, lane: lane)
+            var last: AppModel.Selection?
+            let margin = lane == .off ? nil : ChapterMargin(gap: PageRoom.glossGap, width: plan.gutter,
+                                                              key: "margin", leftWidth: plan.leftGutter) { _, _, reuse in
+                reuse ?? NSView()
+            }
+            var cards = 0
+            let reader = ChapterTextView(layout: layout, key: "Example 4", endRoom: 100, onSelect: { last = $0 },
+                                         measure: plan.measure, margin: margin, wordCard: { _, _ in cards += 1; return nil })
+            let host = NSHostingView(rootView: reader)
+            let window = NSWindow(contentRect: NSRect(x: 110, y: 100, width: 622, height: 355),
+                                  styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = host
+            window.alphaValue = 0
+            window.orderBack(nil)
+            defer { window.orderOut(nil); window.contentView = nil }
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.15))
+            func findText(_ node: NSView) -> ChapterTextView.QuotingTextView? {
+                if let text = node as? ChapterTextView.QuotingTextView { return text }
+                for child in node.subviews {
+                    if let text = findText(child) { return text }
+                }
+                return nil
+            }
+            let view = try XCTUnwrap(findText(host))
+            window.makeFirstResponder(view)
+            let manager = try XCTUnwrap(view.layoutManager)
+            let container = try XCTUnwrap(view.textContainer)
+            manager.ensureLayout(for: container)
+            XCTAssertEqual(view.textContainerOrigin.x, 28 + plan.leftGutter, accuracy: 0.5)
+            func position(_ index: Int) -> CGPoint {
+                let glyph = manager.glyphIndexForCharacter(at: index)
+                let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+                let offset = manager.location(forGlyphAt: glyph)
+                let p = NSPoint(x: view.textContainerOrigin.x + line.minX + offset.x + 0.5,
+                                y: view.textContainerOrigin.y + line.midY)
+                return view.convert(p, to: nil)
+            }
+            func send(_ type: NSEvent.EventType, _ location: CGPoint) throws {
+                let e = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: location, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                    eventNumber: 0, clickCount: 1, pressure: 1))
+                window.sendEvent(e)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.016))
+            }
+            let verse = try XCTUnwrap(layout.verseRanges[2])
+            func drag(_ word: String, backwards: Bool = false) throws {
+                view.setSelectedRange(NSRange(location: 0, length: 0))
+                let range = (layout.text.string as NSString).range(of: word, options: [], range: verse)
+                let anchor = backwards ? NSMaxRange(range) : range.location
+                let start = position(anchor)
+                let end = position(backwards ? range.location : NSMaxRange(range))
+                XCTAssertTrue(host.hitTest(start) === view)
+                try send(.leftMouseDown, start)
+                XCTAssertEqual(view.selectedRange(), NSRange(location: anchor, length: 0), word)
+                try send(.leftMouseDragged, CGPoint(x: (start.x + end.x) / 2, y: start.y))
+                try send(.leftMouseDragged, end)
+                try send(.leftMouseUp, end)
+                XCTAssertEqual(view.selectedRange(), range, word)
+                XCTAssertEqual(last.flatMap(layout.range(of:)), range, word)
+                XCTAssertEqual(cards, 0)
+            }
+            for word in ["others", "tree", "water", "moved", "along", "circling"] {
+                try drag(word)
+            }
+            if lane == .note {
+                let scroll = try XCTUnwrap(view.enclosingScrollView as? ChapterTextView.ChapterScrollView)
+                scroll.sidewaysByHand = true
+                let x = view.visibleRect.minX - 100
+                scroll.contentView.scroll(to: NSPoint(x: x, y: 0))
+                XCTAssertEqual(view.visibleRect.minX, x, accuracy: 0.5)
+                try drag("tree", backwards: true)
+            }
+            // A single-click card is deferred while the reader waits for a double-click.
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.4))
+            XCTAssertEqual(cards, 0)
+        }
+    }
+
     func makeModel() -> AppModel {
         let model = AppModel(library: library, context: container.mainContext, defaults: defaults, keepsArchive: false)
         model.location = .init(book: "Example", chapter: 1)

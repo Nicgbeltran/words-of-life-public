@@ -21,6 +21,7 @@ final class PageWritingUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        letKeyboardPromptPass()
     }
 
     override func tearDown() {

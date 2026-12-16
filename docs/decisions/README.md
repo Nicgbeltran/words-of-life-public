@@ -4,6 +4,11 @@ Every decision about the native app, one file each, numbered in the order they w
 Each says its status: **In force**, **Partly superseded by N** or **Superseded by N**. A
 superseded decision stays, so the reason for the old way is still there.
 
+- **A decision is written only when a choice was made between real alternatives, or a rule
+  changes: about one lane in four.** A lane that only builds what was asked needs none: its pitch
+  and its landing's record (docs/verification/) say what was built, and its feature's trial row
+  goes under its lane (docs/trials.md). Until 2026-12 every lane took a number: 238 decisions in
+  two months, most recording that a feature was built, and 62 of them later amended or superseded.
 - A new decision gets its number when its lane lands, never when it starts (five lanes once
   claimed the same one): `python3 scripts/decisions.py new "<title>"` after merging origin/main.
 - `python3 scripts/decisions.py check` (also in the Python suite) refuses a number used twice
@@ -39,6 +44,7 @@ edition hasn't got, or nothing a tester would notice (docs/testflight.md).
 - [208. Mac and iPad speed, security, UX and drawing-box hardening (2026-11-24)](0208-mac-and-ipad-speed-security-ux-and-drawing-box-hardening.md)
 - [209. Wave 1: iPad launch and sermon speed, Mac sync coalescing, reference DB optimization, on-device Search by Meaning, and pre-stamped archive publish (2026-11-26)](0209-wave-1-ipad-launch-and-sermon-speed-mac-sync-coalescing-refe.md)
 - [221. No drawing box before the first frame (2026-11-28)](0221-no-drawing-box-before-the-first-frame.md)
+- [266. His Mac sends a held change itself, download first, with Core Data's private requests (2026-12-13)](0266-his-mac-sends-a-held-change-itself-download-first-with-core.md)
 
 ## Reader and the text
 
@@ -127,6 +133,10 @@ edition hasn't got, or nothing a tester would notice (docs/testflight.md).
 - [246. A page's Earlier Versions is one row in the top bar, never a mark that appears by itself under the pen (2026-12-05)](0246-a-page-s-earlier-versions-is-one-row-in-the-top-bar-never-a.md)
 - [247. A journal: a page for every day, with a SWORD section and a FASTER Scale check-in (2026-12-05)](0247-a-journal-a-page-for-every-day-with-a-sword-section-and-a-fa.md)
 - [256. A page of his own writing is saved without building the writing index (2026-12-05)](0256-a-page-of-his-own-writing-is-saved-without-building-the-writ.md)
+- [261. A tapped photo has Goodnotes' handles: corners resize, sides crop, Rotate below (2026-12-06)](0261-a-tapped-photo-has-goodnotes-handles-corners-resize-sides-cr.md)
+- [262. Zones never fail on size, and Pin from the selection bar puts the verses in their chapter's zone (2026-12-06)](0262-zones-never-fail-on-size-and-pin-from-the-selection-bar-puts.md)
+- [264. A Study Board card keeps its shape under zoom and its corner grip sizes it, text and all (2026-12-08)](0264-a-study-board-card-keeps-its-shape-under-zoom-and-its-corner.md)
+- [265. With the Pen on, a finger moves and sizes a Study Board card; the Pencil never does (2026-12-10)](0265-with-the-pen-on-a-finger-moves-and-sizes-a-study-board-card.md)
 
 ## Search and organizing
 
@@ -192,6 +202,7 @@ edition hasn't got, or nothing a tester would notice (docs/testflight.md).
 - [229. Doctrine pages, Bible order and headings in topic studies (2026-11-28)](0229-doctrine-pages-bible-order-and-headings-in-topic-studies.md)
 - [253. A commentary's note starts at the writer's words: the verse an older work reprints folds behind As printed (2026-12-05)](0253-a-commentary-s-note-starts-at-the-writer-s-words-the-verse-a.md)
 - [252. The public edition can fetch a newer library without a new build; off until an address is set (2026-12-05)](0252-the-public-edition-can-fetch-a-newer-library-off-until-an-address-is-set.md)
+- [267. The open-source copy carries the whole free library, as a release anyone can download (2026-12-15)](0267-the-open-source-copy-carries-the-whole-free-library-as-a-rel.md)
 
 ## Sermons he heard
 
@@ -300,3 +311,7 @@ edition hasn't got, or nothing a tester would notice (docs/testflight.md).
 - [254. Olive, a fourth binding from his printed Bible: index tabs, the cover and Source Serif 4 (2026-12-05)](0254-olive-a-fourth-binding-from-his-printed-bible-index-tabs-the.md)
 - [255. The iPhone's open tabs are one grid in any order he drags them into (2026-12-05)](0255-the-iphone-s-open-tabs-are-one-grid-in-any-order-he-drags-them.md)
 - [257. The app map is drawn as the window, and every place says where it sits and how you reach it (2026-12-05)](0257-the-app-map-is-drawn-as-the-window-and-every-place-says-wher.md)
+- [258. New work carries a trial, a changed test says why, and checks fire from numbers (2026-12-06)](0258-new-work-carries-a-trial-a-changed-test-says-why-and-checks.md)
+- [259. Everything is a third mode of Every Source beside the text, and both names stay with a line under the verse (2026-12-06)](0259-everything-is-a-third-mode-of-every-source-beside-the-text-a.md)
+- [260. FASTER Scale Statistics: figures from the journal's check-ins (2026-12-06)](0260-faster-scale-statistics-figures-from-the-journals-check-ins.md)
+- [263. Commentary templates: several orders of every work, dragged where he reads (2026-12-07)](0263-commentary-templates-several-orders-of-every-work-dragged-wh.md)

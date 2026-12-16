@@ -50,10 +50,12 @@ extension Clippings {
         let suffix = conflictID("", cardSignature(card.excerpt, card.sourceJSON))
         return card.uid.hasSuffix(suffix) ? String(card.uid.dropLast(suffix.count)) : card.uid
     }
-    @MainActor static func resolve(_ context: ModelContext) throws -> Resolved {
+    /// Lightweight collection-only resolution: never fetches Clipping or ClippingCommentRevision rows.
+    @MainActor static func resolveCollections(_ context: ModelContext) throws -> (collections: [ClippingCollection], collectionRows: [String: [ClippingCollection]]) {
         let collectionRows = Dictionary(grouping: try context.fetch(FetchDescriptor<ClippingCollection>()), by: \.uid)
         let collections = collectionRows.values.compactMap { rows -> ClippingCollection? in
-            rows.sorted { (a: ClippingCollection, b: ClippingCollection) -> Bool in
+            if rows.count == 1 { return rows[0] }
+            return rows.sorted { (a: ClippingCollection, b: ClippingCollection) -> Bool in
                 let left = max(a.updatedAt, a.deletedAt ?? .distantPast), right = max(b.updatedAt, b.deletedAt ?? .distantPast)
                 if left != right { return left > right }
                 if (a.deletedAt != nil) != (b.deletedAt != nil) { return a.deletedAt != nil }
@@ -65,28 +67,38 @@ extension Clippings {
         }.sorted { (a: ClippingCollection, b: ClippingCollection) -> Bool in
             if a.rank != b.rank { return a.rank < b.rank }; return a.uid < b.uid
         }
+        return (collections, collectionRows)
+    }
+
+    @MainActor static func resolve(_ context: ModelContext) throws -> Resolved {
+        let (collections, collectionRows) = try resolveCollections(context)
         var cardRows: [String: [Clipping]] = [:]
         var aliases: [String: Set<String>] = [:], storedAliases: [String: Set<String>] = [:]
-        let rawCards = Dictionary(grouping: try context.fetch(FetchDescriptor<Clipping>()), by: origin)
-        for (uid, rows) in rawCards {
-            let legacy = rows.filter { $0.uid == uid }
-            let legacySignatures = Set(legacy.map { cardSignature($0.excerpt, $0.sourceJSON) })
-            // Old archives have unqualified IDs. One legacy payload keeps ownership of that
-            // ID forever; a new conflicting payload cannot steal it. If old input has already
-            // reused a literal ID for different writing, stop instead of assigning its comments
-            // arbitrarily. The physical rows and draft files remain untouched for recovery.
+        // Compute each card's signature and origin ONCE instead of 3-4x per card.
+        let fetchedCards = try context.fetch(FetchDescriptor<Clipping>())
+        var rawCards: [String: [(card: Clipping, sig: String)]] = [:]
+        for card in fetchedCards {
+            let sig = cardSignature(card.excerpt, card.sourceJSON)
+            let suffix = conflictID("", sig)
+            let orig = card.uid.hasSuffix(suffix) ? String(card.uid.dropLast(suffix.count)) : card.uid
+            rawCards[orig, default: []].append((card, sig))
+        }
+        for (uid, items) in rawCards {
+            var legacySignatures = Set<String>()
+            var variants: [String: [Clipping]] = [:]
+            for item in items {
+                if item.card.uid == uid { legacySignatures.insert(item.sig) }
+                variants[item.sig, default: []].append(item.card)
+            }
             guard legacySignatures.count <= 1 else {
                 throw StudyActions.Problem.message("An older clipping ID has conflicting excerpts with unknown comment ownership. Its records are kept; recover their identities before exporting or editing.")
             }
-            let variants = Dictionary(grouping: rows) { cardSignature($0.excerpt, $0.sourceJSON) }
             for (key, copies) in variants {
-                let logical = legacySignatures.contains(key) ? uid : conflictID(uid, key)
+                let qualified = conflictID(uid, key)
+                let logical = legacySignatures.contains(key) ? uid : qualified
                 cardRows[logical, default: []] += copies
                 aliases[uid, default: []].insert(logical)
-                // This equivalent identity is derived even if only the literal legacy row
-                // remains after export/restore. Held full IDs and their recovery files must
-                // not depend on retaining a physical qualified copy in the store.
-                aliases[conflictID(uid, key), default: []].insert(logical)
+                aliases[qualified, default: []].insert(logical)
                 for copy in copies { storedAliases[copy.uid, default: []].insert(logical) }
             }
         }

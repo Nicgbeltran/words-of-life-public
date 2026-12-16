@@ -186,8 +186,12 @@ struct WordCard: View {
     private func open(_ word: ReferenceData.Word) {
         if style == .card {
             controls.close()
+            #if os(macOS)
+            DispatchQueue.main.async { [model] in model.study(word) }
+            #else
             // After the card's popover has gone, so the study's sheet isn't asked for over it.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [model] in model.study(word) }
+            #endif
         } else {
             model.study(word)
         }
@@ -199,7 +203,11 @@ struct WordCard: View {
         guard let strong = part.strong else { return }
         if style == .card {
             controls.close()
+            #if os(macOS)
+            DispatchQueue.main.async { [model] in model.study(strong, original: part.text) }
+            #else
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [model] in model.study(strong, original: part.text) }
+            #endif
         } else {
             model.study(strong, original: part.text)
         }
@@ -214,7 +222,11 @@ struct WordCard: View {
     private func openGreek(_ lxx: SyntaxData.Septuagint) {
         if style == .card {
             controls.close()
+            #if os(macOS)
+            DispatchQueue.main.async { [model] in model.study(lxx.strong, original: lxx.lemma) }
+            #else
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [model] in model.study(lxx.strong, original: lxx.lemma) }
+            #endif
         } else {
             model.study(lxx.strong, original: lxx.lemma)
         }
@@ -224,7 +236,11 @@ struct WordCard: View {
     /// parsing or a book can be added to it.
     private func searchEveryUse(_ word: ReferenceData.Word) {
         if style == .card { controls.close() }
+        #if os(macOS)
+        DispatchQueue.main.async { [model] in model.originalSearch = .init(query: word.strong) }
+        #else
         DispatchQueue.main.asyncAfter(deadline: .now() + (style == .card ? 0.35 : 0)) { [model] in model.originalSearch = .init(query: word.strong) }
+        #endif
     }
 }
 

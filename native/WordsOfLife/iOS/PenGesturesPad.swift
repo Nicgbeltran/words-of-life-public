@@ -118,6 +118,13 @@ final class PadPenGestures: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
+    /// Whether a finger scrolls (and so may move, choose and hold) rather than writes under this policy: the one finger
+    /// rule for the canvas's press and zoom tap, the board's card recognizer and the board's catchers (lane
+    /// board-finger-cards; the system's "Only Draw with Apple Pencil" counts before a Pencil is seen here).
+    static func fingersScroll(policy: PKCanvasViewDrawingPolicy) -> Bool {
+        policy == .pencilOnly || (policy == .default && UIPencilInteraction.prefersPencilOnlyDrawing)
+    }
+
     // MARK: After a stroke
 
     /// PencilKit begins a stroke (canvasViewDidBeginUsingTool).

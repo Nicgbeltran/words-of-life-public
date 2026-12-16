@@ -32,9 +32,14 @@
    "pattern": "(Ephesians 1:11 answers it): [^\"]*\"", "replace": "\\1.\""},
   {"rule": "sample-verse-words", "why": "a comment quoted the verse a preacher read; the reference alone says the same",
    "only": ["server/spoken.py"],
-   "pattern": "(chapter 10 verse 12), when Christ had(\\s*#\\s*)offered for all time a single sacrifice\"", "replace": "\\1 …\"\\2"}
+   "pattern": "(chapter 10 verse 12), when Christ had(\\s*#\\s*)offered for all time a single sacrifice\"", "replace": "\\1 …\"\\2"},
+  {"rule": "sample-verse-words", "why": "a test's sample verse was the author's translation; the Berean Standard Bible's words serve as well",
+   "only": ["native/Tests/App2xSpeedTests.swift"],
+   "pattern": "God causes all [^\".]*", "replace": "God works all things together for the good"}
  ],
  "allow": [
+  {"path": "docs/library.md", "source": "restricted library works", "places": 1,
+   "why": "a work's own credit line, written here (how its scan was read); a work left out carries the same stock words"},
   {"path": "server/media.py", "source": "NASB95", "places": 1,
    "why": "William Blake's own title for a plate of his Job engravings (1826), which a later translation happens to share"},
   {"path": "server/media.py", "source": "ESV", "places": 1,

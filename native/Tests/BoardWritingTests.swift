@@ -158,6 +158,75 @@ final class BoardWritingTests: XCTestCase {
         XCTAssertEqual(model.actions.leafPages(open).first?.1.strokes, [second])
     }
 
+    /// Lane board-finger-cards, re-check 2026-12-12: a finger's stroke the Pencil took over from (a palm, Draw with
+    /// Finger on) is held while the Pencil writes and kept on its own zone's page, the writing never moved for it: when
+    /// the Pencil's stroke moves the writing (onto the same zone too), and on every way the board's writing closes.
+    func testAFingersStrokeSetAsideIsKeptOnItsOwnZoneWithoutMovingTheWriting() throws {
+        let model = makeModel()
+        let board = try model.actions.createStudyBoard(title: "", book: "Matthew")
+        let a = try model.actions.addBoardZone(board, title: "A", chapters: [5], x: 40, y: 40, width: 400, height: 300)
+        let b = try model.actions.addBoardZone(board, title: "B", chapters: [6], x: 500, y: 40, width: 400, height: 300)
+        func aside(_ zone: String?, _ s: DrawingData.Stroke) { model.boardStrokesAside.append(.init(board: board.uid, zone: zone, origin: .zero, size: CGSize(width: 400, height: 300), stroke: s)) }
+        func strokes(_ leaf: WritingLeaf) -> [DrawingData.Stroke] { model.actions.leafPages(leaf).first?.1.strokes ?? [] }
+        model.boardOnScreen = board.uid
+        XCTAssertTrue(model.writeOnBoard(board, zone: a.uid))
+        let box = try XCTUnwrap(model.drawing)
+
+        // The Pencil wrote on the canvas of A and lifted.
+        let finger = stroke([[10, 10], [80, 20]])
+        aside(b.uid, finger)
+        model.keepBoardStrokesAside()
+        XCTAssertEqual(strokes(b), [finger], "kept on its own zone's page")
+        XCTAssertEqual(model.drawing?.id, box.id, "the writing never moved")
+        XCTAssertTrue(model.boardStrokesAside.isEmpty, "once")
+        model.keepBoardStrokesAside()
+        XCTAssertEqual(strokes(b), [finger])
+
+        // The Pencil wrote on B's catcher, where the finger had: both on B's page, the finger's first.
+        let second = stroke([[30, 30], [90, 40]]), pencil = stroke([[200, 200], [300, 220]])
+        aside(b.uid, second)
+        XCTAssertTrue(model.writeOnBoard(board, zone: b.uid, firstStroke: pencil))
+        XCTAssertEqual(model.drawing?.leafUID, b.uid)
+        XCTAssertEqual(strokes(b), [finger, second, pencil])
+        XCTAssertEqual(model.drawing?.initial?.strokes, [finger, second, pencil], "and in the box that opened there")
+
+        // The board's writing closes with one still held, and Book notes' is made for it.
+        let third = stroke([[50, 50], [90, 90]])
+        aside(a.uid, third); aside(nil, third)
+        XCTAssertTrue(model.leaveBoardWriting(board))
+        XCTAssertEqual(strokes(a), [third])
+        XCTAssertEqual(try strokes(model.actions.openAreaLeaf(board)), [third])
+        XCTAssertNil(model.drawing)
+        // No box open: still kept.
+        aside(a.uid, finger)
+        XCTAssertTrue(model.leaveBoardWriting(board))
+        XCTAssertEqual(strokes(a), [third, finger])
+    }
+
+    /// A page that can't take it (a full zone) has the stroke set aside waiting for its box, beside the Pencil's own.
+    func testAStrokeSetAsideForAFullZoneWaitsBesideThePencils() throws {
+        let model = makeModel()
+        let board = try model.actions.createStudyBoard(title: "", book: "Matthew")
+        let full = try model.actions.addBoardZone(board, title: "Full", chapters: [6], x: 500, y: 40, width: 1000, height: 1000)
+        let dot = (0..<DrawingFormat.maxStrokes).map { i in DrawingData.Stroke(tool: "pen", color: "ink", size: 2, points: [[Double(i % 900) + 10, Double(i / 900) * 10 + 10, 0.5]]) }
+        try model.actions.writeLeaf(full, page: UUID().uuidString.lowercased(), baseline: [], drawing: DrawingData(width: 1000, height: 1000, paper: DrawingFormat.zonePaper, strokes: dot))
+        model.boardOnScreen = board.uid
+        let finger = stroke([[10, 10], [80, 20]]), pencil = stroke([[20, 950], [300, 960]])
+        model.boardStrokesAside = [.init(board: board.uid, zone: full.uid, origin: .zero, size: CGSize(width: 1000, height: 1000), stroke: finger)]
+        XCTAssertTrue(model.writeOnBoard(board, zone: full.uid, firstStroke: pencil))
+        XCTAssertEqual(model.boardStrokesWaiting.map(\.stroke), [finger, pencil], "neither dropped")
+        XCTAssertEqual(Set(model.boardStrokesWaiting.map(\.leaf)), [full.uid])
+        XCTAssertNotNil(model.problem)
+    }
+
+    func testARestingPalmIsNoStroke() {
+        XCTAssertFalse(StudyBoards.isInk(stroke([[10, 10]]), zoom: 1))
+        XCTAssertFalse(StudyBoards.isInk(stroke([[10, 10], [13, 10]]), zoom: 1), "under 4 screen points")
+        XCTAssertTrue(StudyBoards.isInk(stroke([[10, 10], [13, 10]]), zoom: 2), "6 on the screen at 200%")
+        XCTAssertTrue(StudyBoards.isInk(stroke([[10, 10], [10, 14]]), zoom: 1))
+        XCTAssertFalse(StudyBoards.isInk(stroke([[10, 10], [40, 10]]), zoom: 0.1))
+    }
+
     /// Only a study board's box keeps the page it captured last for the quick save: every other leaf's canvas
     /// history keeps none, so its captures and saves compare no whole pages (the speed gate's page move and End
     /// sermon on a sermon's page slowed when every leaf's did).

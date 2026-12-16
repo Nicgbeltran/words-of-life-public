@@ -191,7 +191,7 @@ final class SpeedAuditNotesTests: XCTestCase {
         let builds = count("leafPageBuilds")
         let items = model.actions.questionsAndPrayers(of: note)
         XCTAssertTrue(flagged.isSubset(of: Set(items.map(\.id))), "every flag listed: \(items.map { "\($0.id) \($0.purpose)" })")
-        XCTAssertEqual(count("leafPageBuilds") - builds, 1, "three flags, one read of the leaf's pages")
+        XCTAssertEqual(count("leafPageBuilds") - builds, 0, "three flags, zero leaf stroke decodes (page order read without decoding strokes)")
         // Unsaved edits in the context keep the shared pages out of reach: still one read per pass.
         let pending = QuestionFlag(kind: "ink", noteUID: note.uid); pending.leafUID = leaf.uid; pending.pageUID = "page"
         pending.elementIDsJSON = WritingRule.json([elements[0].id])
@@ -199,7 +199,7 @@ final class SpeedAuditNotesTests: XCTestCase {
         XCTAssertTrue(container.mainContext.hasChanges)
         let unsaved = count("leafPageBuilds")
         XCTAssertEqual(model.actions.questions(of: note).count, 4, "the unsaved flag is a question too")
-        XCTAssertEqual(count("leafPageBuilds") - unsaved, 1, "four flags, one read in the pass")
+        XCTAssertEqual(count("leafPageBuilds") - unsaved, 0, "four flags, zero leaf stroke decodes in the pass")
         container.mainContext.rollback()
     }
 

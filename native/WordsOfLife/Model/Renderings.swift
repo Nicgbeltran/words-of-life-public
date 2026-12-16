@@ -79,18 +79,24 @@ enum Renderings {
         "my", "your", "his", "her", "its", "our", "their", "thy", "o",
     ]
 
+    private static let bracketMarks = CharacterSet(charactersIn: "[]{}")
+    private static let edgeTrimSet = CharacterSet(charactersIn: ",.;:!?“”‘\"()—–").union(.whitespaces)
+
     /// What a BSB rendering comes down to: supplied words in brackets set aside, the carriers off
     /// the front, a possessive ending off the last word. Nil when it isn't a word of its own.
     static func core(_ english: String) -> String? {
         let trimmed = english.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !unrenderedMarks.contains(trimmed) else { return nil }
         // "[when] Jesus" is Jesus, "{do} not" (English idiom's words, in braces) is not; "[Him]" alone is Him.
-        let unsupplied = trimmed.replacing(#/\[[^\]]*\]|\{[^}]*\}/#, with: "")
-        let marks = CharacterSet(charactersIn: "[]{}")
-        let text = (unsupplied.trimmingCharacters(in: .whitespaces).isEmpty ? trimmed : unsupplied)
-            .unicodeScalars.filter { !marks.contains($0) }.map(String.init).joined()
-        let edges = CharacterSet(charactersIn: ",.;:!?“”‘\"()—–").union(.whitespaces)
-        var words = text.split(whereSeparator: \.isWhitespace).map { String($0).trimmingCharacters(in: edges) }.filter { !$0.isEmpty }
+        let text: String
+        if trimmed.contains("[") || trimmed.contains("{") || trimmed.contains("]") || trimmed.contains("}") {
+            let unsupplied = trimmed.replacing(#/\[[^\]]*\]|\{[^}]*\}/#, with: "")
+            let source = unsupplied.trimmingCharacters(in: .whitespaces).isEmpty ? trimmed : unsupplied
+            text = String(String.UnicodeScalarView(source.unicodeScalars.filter { !bracketMarks.contains($0) }))
+        } else {
+            text = trimmed
+        }
+        var words = text.split(whereSeparator: \.isWhitespace).map { String($0).trimmingCharacters(in: edgeTrimSet) }.filter { !$0.isEmpty }
         guard !words.isEmpty else { return nil }
         while words.count > 1, carriers.contains(words[0].lowercased()),
               words.dropFirst().contains(where: { !carriers.contains($0.lowercased()) }) {
@@ -112,8 +118,14 @@ enum Renderings {
     static func breakdown(_ rows: [(english: String, place: ReferenceData.Place)], order: [String: Int]) -> Breakdown? {
         guard !rows.isEmpty else { return nil }
         var cores: [String] = [], counts: [String: Int] = [:]
+        var coreCache: [String: String] = [:]
         let keyed = rows.map { row -> String in
-            let key = core(row.english) ?? ""
+            let key: String
+            if let cached = coreCache[row.english] { key = cached }
+            else {
+                key = core(row.english) ?? ""
+                coreCache[row.english] = key
+            }
             if counts[key] == nil { cores.append(key) }
             counts[key, default: 0] += 1
             return key
@@ -130,21 +142,22 @@ enum Renderings {
                 .max { counts[$0]! < counts[$1]! }
             if let usual, counts[usual]! >= counts[key]! { merged[key] = usual }
         }
-        var groups: [String: (count: Int, spellings: [Spelling], places: [ReferenceData.Place], seen: Set<String>)] = [:]
+        var groups: [String: (count: Int, spellings: [Spelling], spellingIndex: [String: Int], places: [ReferenceData.Place], seen: Set<ReferenceData.Place>)] = [:]
         var firstSeen: [String] = []
         for (row, key) in zip(rows, keyed) {
             let label = merged[key] ?? key
             if groups[label] == nil {
-                groups[label] = (0, [], [], [])
+                groups[label] = (0, [], [:], [], [])
                 firstSeen.append(label)
             }
             groups[label]!.count += 1
-            if let i = groups[label]!.spellings.firstIndex(where: { $0.english == row.english }) {
+            if let i = groups[label]!.spellingIndex[row.english] {
                 groups[label]!.spellings[i].count += 1
             } else {
+                groups[label]!.spellingIndex[row.english] = groups[label]!.spellings.count
                 groups[label]!.spellings.append(Spelling(english: row.english, count: 1))
             }
-            if groups[label]!.seen.insert(row.place.id).inserted { groups[label]!.places.append(row.place) }
+            if groups[label]!.seen.insert(row.place).inserted { groups[label]!.places.append(row.place) }
         }
         let renderings = firstSeen.enumerated().map { index, label -> (Int, Rendering) in
             let g = groups[label]!
@@ -187,6 +200,14 @@ extension ReferenceData {
         var found = Set<String>()
         renderingRows.query("SELECT bible FROM source") { _ = found.insert($0.text(0)) }
         return Renderings.Bible.allCases.filter { found.contains($0.rawValue) }
+    }
+
+    /// Whether `bible` has any rendering row for `strong` (O(1) index probe, avoiding full breakdown decode).
+    func hasRenderings(_ strong: String, bible: Renderings.Bible) -> Bool {
+        guard let renderingRows, bible != .bsb, let bare = OpenLibrary.bareStrong(strong) else { return false }
+        var found = false
+        renderingRows.query("SELECT 1 FROM renderings WHERE bible=? AND strong=? LIMIT 1", [bible.rawValue, bare]) { _ in found = true }
+        return found
     }
 
     /// Every way `bible` renders a Strong's number, gathered into renderings with their verses.

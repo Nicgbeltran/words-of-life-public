@@ -1,6 +1,6 @@
 # 172. Scripture follows system text size; Mark Read leaves the head (2026-10-31)
 
-Status: Accepted; building, not landed or released. Area: Reader and the text.
+Status: In force. Shipped in 0.124.0 (157), landed 2026-11-01 in 0c6de3ab (was "Accepted; building, not landed or released"). Area: Reader and the text.
 
 Lane Reader type and Mark Read answers the two questions parked in decision 144's last
 paragraph (the author, 2026-10-31: yes and yes). This amends that paragraph, preserving its other

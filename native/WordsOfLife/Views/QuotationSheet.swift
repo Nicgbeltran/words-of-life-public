@@ -9,6 +9,8 @@ struct QuoteButton: View {
     /// Where a new note goes when none is open; nil: only into an open note.
     var passage: Daily.Passage?
     var clippingSource: ClippingSource?
+    /// Lazy source builder (avoids reading full vault docs / sermons on MainActor while scrolling Beside).
+    var resolveClippingSource: (() -> ClippingSource?)? = nil
     @State private var open = false
 
     var body: some View {
@@ -22,7 +24,11 @@ struct QuoteButton: View {
                   : "Start a note with these words and where they come from")
             .sheet(isPresented: $open) { QuotationSheet(quotation: quotation, passage: passage) }
         }
-        if let clippingSource { KeepClippingButton(words: quotation.words, source: clippingSource) }
+        if let resolveClippingSource {
+            KeepClippingButton(words: quotation.words, resolveSource: resolveClippingSource)
+        } else if let clippingSource {
+            KeepClippingButton(words: quotation.words, source: clippingSource)
+        }
         }
     }
 }

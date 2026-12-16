@@ -328,11 +328,12 @@ extension StudyActions {
 
     /// A margin section's or room's writing as drawn, as a DrawingData blob (the page's readers take
     /// bytes): the legacy blob's paper and size, the shown elements.
-    func drawnDrawing(_ writing: PageWriting, rows: WritingRows? = nil) -> Data {
+    func drawnDrawing(_ writing: PageWriting, rows: WritingRows? = nil, fromLiveStore: Bool = false) -> Data {
         // Kept by place until the record moves on or the writing rows change (LeafMigrationCache.drawn):
         // a Pencil stroke read it three times, each with its rows fetched and every element decoded
-        // (lane speed-audit). Never with rows supplied (a pass over many places) or edits unsaved.
-        let cache = LeafMigrationCache.of(context), cacheable = rows == nil && !context.hasChanges
+        // (lane speed-audit). Never with arbitrary rows supplied or edits unsaved; callers passing a
+        // complete live snapshot (`StudyExport`) opt in with `fromLiveStore: true`.
+        let cache = LeafMigrationCache.of(context), cacheable = (rows == nil || fromLiveStore) && !context.hasChanges
         let stamp = "\(writing.updatedAt.timeIntervalSinceReferenceDate)|\(writing.height)"
         if cacheable, let known = cache.drawn[writing.uid], known.stamp == stamp { return known.bytes }
         let made = drawnDrawingUncached(writing, rows: rows)

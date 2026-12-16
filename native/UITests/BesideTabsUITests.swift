@@ -34,7 +34,7 @@ final class BesideTabsUITests: XCTestCase {
         // every drag), and not at the relaunch, which checks the tabs the app kept.
         app.launchArguments = ["-drawingTypedWordsOpen", "NO", "-besideTabs", "()", "-besideColumns", "(\"matthew-henry\")",
                                "-besideUnlinked", "()", "-besideOpen", "NO", "-besideBelow", "NO", "-besideActive", "0"]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
         #endif
     }

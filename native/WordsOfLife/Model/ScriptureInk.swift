@@ -26,7 +26,8 @@ import SwiftData
 /// Ink drawn on a chapter's words.
 @Model
 final class ScriptureInk {
-    var uid: String = ""
+    #Index<ScriptureInk>([\.uid], [\.resource, \.book, \.chapter])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var resource: String = StudyBible.id
     var book: String = ""
     var chapter: Int = 0

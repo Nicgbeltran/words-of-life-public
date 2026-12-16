@@ -44,9 +44,26 @@ struct ClippingCapture: Identifiable {
         // reference it. Imports retain archive IDs, including older unqualified IDs.
         self.uid = preserveUID ? uid : Clippings.cardUID(uid, excerpt: excerpt, sourceJSON: sourceJSON)
     }
-    var source: ClippingSource? { try? JSONDecoder().decode(ClippingSource.self, from: Data(sourceJSON.utf8)) }
+    private static let sourceCacheLock = NSLock()
+    nonisolated(unsafe) private static var sourceCache: [String: ClippingSource] = [:]
+
+    var source: ClippingSource? {
+        Self.sourceCacheLock.lock()
+        if let hit = Self.sourceCache[sourceJSON] {
+            Self.sourceCacheLock.unlock()
+            return hit
+        }
+        Self.sourceCacheLock.unlock()
+        guard let decoded = try? JSONDecoder().decode(ClippingSource.self, from: Data(sourceJSON.utf8)) else { return nil }
+        Self.sourceCacheLock.lock()
+        if Self.sourceCache.count > 2000 { Self.sourceCache.removeAll() }
+        Self.sourceCache[sourceJSON] = decoded
+        Self.sourceCacheLock.unlock()
+        return decoded
+    }
     var quotation: Quotation {
-        Quotation(words: excerpt, work: source?.attribution ?? "Source unavailable", place: source?.place ?? "")
+        let s = source
+        return Quotation(words: excerpt, work: s?.attribution ?? "Source unavailable", place: s?.place ?? "")
     }
 }
 
@@ -313,7 +330,7 @@ enum Clippings {
 
 extension StudyActions {
     func clippingCollections() throws -> [ClippingCollection] {
-        try Clippings.resolve(context).collections
+        try Clippings.resolveCollections(context).collections
     }
     func clippings(_ collection: String) throws -> [Clipping] {
         try Clippings.resolve(context).cards.filter { $0.collectionUID == collection }
@@ -324,7 +341,7 @@ extension StudyActions {
         return logical.cards.first { $0.uid == id }
     }
     func clippingCollection(_ uid: String) throws -> ClippingCollection? {
-        try Clippings.resolve(context).collections.first { $0.uid == uid }
+        try Clippings.resolveCollections(context).collections.first { $0.uid == uid }
     }
     func clippingCommentHeads(_ uid: String) throws -> [ClippingCommentRevision] {
         let logical = try Clippings.resolve(context)

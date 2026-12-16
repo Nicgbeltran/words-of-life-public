@@ -47,6 +47,17 @@ import XCTest
         return (value, (CFAbsoluteTimeGetCurrent() - began) * 1000)
     }
     private func median(_ values: [Double]) -> Double { values.isEmpty ? 0 : values.sorted()[values.count / 2] }
+    /// The main thread's CPU time, which a busy Mac moves far less than wall time (bench-probe.sh judges by it).
+    private func cpuMs() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1_000_000 }
+    private func timed<T>(_ work: () throws -> T) rethrows -> (T, wall: Double, cpu: Double) {
+        let began = CFAbsoluteTimeGetCurrent(), cpu = cpuMs()
+        let value = try work()
+        return (value, (CFAbsoluteTimeGetCurrent() - began) * 1000, cpuMs() - cpu)
+    }
+    private func say(_ name: String, wall: [Double], cpu: [Double]) {
+        print(String(format: "PROBE %@ = median %.1f ms of %@ (cpu median %.1f ms)", name, median(wall),
+                     wall.map { String(format: "%.0f", $0) }.joined(separator: " "), median(cpu)))
+    }
     private func say(_ name: String, _ value: Double) { print(String(format: "PROBE %@ = %.1f ms", name, value)) }
     private func say(_ name: String, _ values: [Double]) {
         print(String(format: "PROBE %@ = median %.1f ms of %@", name, median(values), values.map { String(format: "%.0f", $0) }.joined(separator: " ")))
@@ -205,38 +216,50 @@ import XCTest
         let env = ProcessInfo.processInfo.environment
         let leafUID = try XCTUnwrap(env["WOL_SERMON_SPEED_LEAF"]), page = try XCTUnwrap(env["WOL_SERMON_SPEED_PAGE"])
         let leaf = try XCTUnwrap(actions.leaf(leafUID))
-        let (pages, opening) = ms { actions.leafPages(leaf) }
-        say("opening: the leaf's pages (\(pages.count) pages)", opening)
+        // With the thread's CPU time too: a first read of the store in a fresh process waits on the disk, which a
+        // busy Mac stretches from 3 s to 19 s of wall time (bench of 2026-12-07).
+        let (pages, opening, openingCPU) = timed { actions.leafPages(leaf) }
+        say("opening: the leaf's pages (\(pages.count) pages)", wall: [opening], cpu: [openingCPU])
         var drawing = try XCTUnwrap(pages.first { $0.0 == page }?.1)
         var baseline = actions.leafElements(leaf, page: page)
         let marks = actions.leafQuestionMarks(leaf, page: page)
         print("PROBE the page: \(drawing.strokes.count) strokes, \(drawing.texts.count) texts, \(baseline.count) elements, \(marks.count) marks")
         _ = actions.sermonMarkBlocks(book: book, chapter: chapter)
 
-        func save(_ marks: [QuestionMark], _ label: String) throws -> [String: Double] {
-            var took: [String: Double] = [:]
+        func save(_ marks: [QuestionMark], _ label: String) throws -> [String: (wall: Double, cpu: Double)] {
+            var took: [String: (wall: Double, cpu: Double)] = [:]
+            func step<T>(_ name: String, _ work: () throws -> T) rethrows -> T {
+                let (value, wall, cpu) = try timed(work)
+                took[name] = (wall, cpu)
+                return value
+            }
             var stroke = try XCTUnwrap(drawing.strokes.last)
             stroke.points = stroke.points.map { point in point.enumerated().map { $0.offset < 2 ? $0.element + 3 : $0.element } }
             drawing.strokes.append(stroke)
             let before = counts(), bodies = WritingBodies.workedOut
-            took["1 checkQuestionSave"] = try ms { try actions.checkQuestionSave(marks, baseline: marks) }.1
-            took["2 saveWaiting"] = try ms { try actions.saveWaiting() }.1
-            let (kept, wrote) = try ms { try actions.writeLeaf(leaf, page: page, baseline: baseline, drawing: drawing, saving: false) }
-            took["3 writeLeaf, staged"] = wrote
-            took["4 recordLeafQuestions and the save"] = try ms { try actions.recordLeafQuestions(marks, baseline: marks, leaf: leaf, page: page) }.1
+            try step("1 checkQuestionSave") { try actions.checkQuestionSave(marks, baseline: marks) }
+            try step("2 saveWaiting") { try actions.saveWaiting() }
+            let kept = try step("3 writeLeaf, staged") { try actions.writeLeaf(leaf, page: page, baseline: baseline, drawing: drawing, saving: false) }
+            try step("4 recordLeafQuestions and the save") { try actions.recordLeafQuestions(marks, baseline: marks, leaf: leaf, page: page) }
             baseline = kept
-            took["5 questionLeases (adoptLeafMarkReading)"] = ms { actions.questionLeases(onLeaf: leaf, page: page) }.1
-            took["6 scrollWritten's part: nothing for the reader while the box is open"] = 0
-            took["the save in all"] = took.values.reduce(0, +)
+            let leasing = counts()
+            step("5 questionLeases (adoptLeafMarkReading)") { _ = actions.questionLeases(onLeaf: leaf, page: page) }
+            print("PROBE \(label): questionLeases [\(moved(leasing))]")
+            // Its parts, each again straight after (warm: what the first call left kept is reused).
+            step("5a after: every flag fetched and resolved") { _ = Questions.resolvedFlags(actions.fetch(QuestionFlag.self)) }
+            step("5b after: the page's elements") { _ = actions.leafElements(leaf, page: page) }
+            step("5c after: questionLeases again") { _ = actions.questionLeases(onLeaf: leaf, page: page) }
+            let parts = ["1 checkQuestionSave", "2 saveWaiting", "3 writeLeaf, staged", "4 recordLeafQuestions and the save", "5 questionLeases (adoptLeafMarkReading)"]
+            took["the save in all"] = (parts.reduce(0) { $0 + (took[$1]?.wall ?? 0) }, parts.reduce(0) { $0 + (took[$1]?.cpu ?? 0) })
             print("PROBE \(label): [\(moved(before))] bodies worked out \(WritingBodies.workedOut - bodies)")
             // What the reader behind pays when it next lays the chapter out (the box closed, or the study changed).
-            took["then sermonMarkBlocks at the next layout"] = ms { actions.sermonMarkBlocks(book: book, chapter: chapter) }.1
+            step("then sermonMarkBlocks at the next layout") { _ = actions.sermonMarkBlocks(book: book, chapter: chapter) }
             return took
         }
         for (label, given) in [("a save with the page's marks", marks), ("a save with no marks", [])] {
-            var all: [String: [Double]] = [:]
-            for _ in 0..<5 { for (name, value) in try save(given, label) { all[name, default: []].append(value) } }
-            for name in all.keys.sorted() { say(label + ": " + name, all[name] ?? []) }
+            var wall: [String: [Double]] = [:], cpu: [String: [Double]] = [:]
+            for _ in 0..<5 { for (name, value) in try save(given, label) { wall[name, default: []].append(value.wall); cpu[name, default: []].append(value.cpu) } }
+            for name in wall.keys.sorted() { say(label + ": " + name, wall: wall[name] ?? [], cpu: cpu[name] ?? []) }
         }
     }
 }

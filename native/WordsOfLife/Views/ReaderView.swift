@@ -1111,8 +1111,25 @@ struct SelectionBar: View {
     /// beside the verse, the rest in More, and × to put the selection away.
     enum Level { case full, short, lean, minimal, phone, phoneIcons }
 
+    /// Precomputed once per `SelectionBar.body` so `ViewThatFits`'s 7 branches don't execute
+    /// 14x `marksOnSelection`, 7x `pinBoardShowing`, 7x `plainQuote`, or N+1 `HistoryEvent` scans.
+    private struct BarState {
+        var marks: [Mark] = []
+        var target: Mark? = nil
+        var noted: [Note] = []
+        var pinBoard: StudyBoard? = nil
+        var plainQuote: String? = nil
+        var canUndo = false
+        var canMakeRoom = false
+        var reviewedPresets: Set<String> = []
+        var unreviewedPresets: [StylePreset] = []
+    }
+    private final class BarStateBox { var current = BarState() }
+    @State private var barBox = BarStateBox()
+
     var body: some View {
         @Bindable var model = model
+        let _ = model.revision
         let anchor = model.selectedAnchor()
         // Beside the drawing box (iPad) the open note is the drawing's until it's inserted, so the
         // note buttons wait (Add to note still puts the verses in it).
@@ -1122,6 +1139,23 @@ struct SelectionBar: View {
         let original = book ? nil : originalMemo.value(for: "\(String(describing: model.selection))|\(model.location)|\(model.surface == nil)") {
             model.originalChoices()
         }
+        let marks = model.marksOnSelection()
+        let target = marks.first { $0.uid == model.targetMarkUID } ?? marks.first
+        let noted = anchor.map { model.notes(on: $0) } ?? []
+        let reviewed = model.actions.reviewedPresetUIDs()
+        let allPresets = model.actions.presets()
+        let bar = BarState(
+            marks: marks,
+            target: target,
+            noted: noted,
+            pinBoard: (!Device.isPhone && !book) ? model.pinBoardShowing(for: anchor) : nil,
+            plainQuote: model.plainQuote(),
+            canUndo: model.canUndoHighlight,
+            canMakeRoom: model.canMakeRoom,
+            reviewedPresets: reviewed,
+            unreviewedPresets: allPresets.filter { !reviewed.contains($0.uid) }
+        )
+        let _ = { barBox.current = bar }()
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius + 2, style: .continuous)
         let flat = tileSlim && !docked
         // One row (decision 93): everything with the colours when it fits; else the colours and
@@ -1156,7 +1190,7 @@ struct SelectionBar: View {
             }
         }
         .sheet(item: $clipping) { KeepClippingSheet(source: $0.source, words: $0.words) }
-        .popover(isPresented: $finding) { StyleFinder(presets: model.actions.presets()) }
+        .popover(isPresented: $finding) { StyleFinder(presets: bar.unreviewedPresets) }
         // The verses' Greek or Hebrew words, from the button below or the words' edit menu.
         .background { Color.clear.popover(isPresented: $model.pickingOriginal) { OriginalWordsPicker() } }
         // The verses as clauses, from the menu below, the words' popover or their edit menu (SyntaxViews.swift).
@@ -1272,9 +1306,7 @@ struct SelectionBar: View {
 
     /// The colour the selection has (or the last one used), with the colours and styles under it.
     private func highlightButton(_ anchor: Anchor?) -> some View {
-        let marks = model.marksOnSelection()
-        let target = marks.first { $0.uid == model.targetMarkUID } ?? marks.first
-        let color = target?.color ?? model.lastColor
+        let color = barBox.current.target?.color ?? model.lastColor
         return Button { highlighting = true } label: {
             HStack(spacing: 3) {
                 Circle().fill(Color(hex: ChapterLayout.highlightColors[color]?.light ?? "#f5e8aa")).frame(width: 22, height: 22)
@@ -1311,13 +1343,13 @@ struct SelectionBar: View {
     /// names on the narrower rows: Write by hand and Cross refs are icons at `.short` and go into
     /// More at `.lean`; at `.minimal` Make room goes too.
     private func actions(_ anchor: Anchor?, notes: Bool, level: Level, original: AppModel.OriginalChoices?) -> some View {
+        let bar = barBox.current
         let short = level != .full
         // Write by hand stays while a leaf's page is live in its tab: that page parks, saved (lane leaf-tabs).
         let byHand = notes || model.drawing?.leafTab != nil
         let phone = level == .phone || level == .phoneIcons
-        let marks = model.marksOnSelection()
-        let target = marks.first { $0.uid == model.targetMarkUID } ?? marks.first
-        let noted = anchor.map { model.notes(on: $0) } ?? []
+        let target = bar.target
+        let noted = bar.noted
         // The open note (or the drawing's) takes these verses in, with their reference, and from
         // then on shows at them too.
         // With no note in the editor, the note written into (its page open from the bar, or restored
@@ -1388,7 +1420,7 @@ struct SelectionBar: View {
             }
             // Make room under the last selected verse; it grows as he writes. The handle
             // sets its minimum. Compact phone rows keep the same action in More.
-            if level != .minimal, !phone, model.canMakeRoom {
+            if level != .minimal, !phone, bar.canMakeRoom {
                 Button { FeatureUse.count(.noteWay7); model.makeRoom() } label: { Label("Space to write", systemImage: "text.append") }
                 .buttonStyle(quiet)
                 .modifier(IconsOnly(on: adding && short))
@@ -1397,6 +1429,15 @@ struct SelectionBar: View {
                       : "Space to write under these verses, on the Bible's page; it grows as you write.")
                 .accessibilityLabel("Space to write")
                 .accessibilityIdentifier("selection-makeRoom")
+            }
+            // Lane board-zones-pin: Pin on the bar itself while a board of this book shows in a tile.
+            if !phone, !book, let board = bar.pinBoard {
+                Button { model.pinNow(to: board, fromBar: true) } label: { Label("Pin", systemImage: "pin") }
+                    .buttonStyle(quiet)
+                    .modifier(IconsOnly(on: short))
+                    .help("Pin these verses to \(board.title.isEmpty ? "the board" : board.title): where you last tapped it, else in their chapter's zone")
+                    .accessibilityLabel("Pin to \(board.title.isEmpty ? "the board" : board.title)")
+                    .accessibilityIdentifier("selection-pin")
             }
             if roomy || phone, !book, model.reference.hasCrossrefs {
                 Button { showCrossReferences() } label: { Label("Cross refs", systemImage: ContentKind.crossReference.symbol) }
@@ -1428,10 +1469,11 @@ struct SelectionBar: View {
                     if byHand { Button("Write by hand") { FeatureUse.count(.noteWay6); model.handwrite() } }
                     if !phone, !book, model.reference.hasCrossrefs { Button("Cross references") { showCrossReferences() } }
                 }
-                if level == .minimal || phone, model.canMakeRoom {
+                if level == .minimal || phone, bar.canMakeRoom {
                     Button("Space to write") { FeatureUse.count(.noteWay9); model.makeRoom() }
 
                 }
+                if !phone, !book { PinToBoardMenuItems(anchor: anchor) }
                 Divider()
                 if !book { TitleFromWordsMenuItem() }
                 if let original {
@@ -1448,14 +1490,22 @@ struct SelectionBar: View {
                 // copy on the iPhone and iPad (lane plain-quote). The iPhone's Copy is on its row.
                 Section {
                     if !phone { Button("Copy with reference") { model.copySelection() } }
-                    if let shared = model.plainQuote() {
+                    if let shared = bar.plainQuote {
                         #if os(iOS)
                         // iOS's own sheet with the text itself, so it has Copy (ShareLink hands a
                         // String over as a file: Save to Files, no Copy).
                         Button { QuoteShare.present(shared, from: moreFrame) } label: { Label("Share quote…", systemImage: "square.and.arrow.up") }
                             .accessibilityIdentifier("selection-share")
                         #else
-                        ShareLink(item: shared, preview: SharePreview(anchor?.reference ?? "Words of Life")) {
+                        // Plain Button instead of ShareLink inside Menu: macOS ShareLink synchronously
+                        // queries PlugInKit/NSSharingService via XPC on EVERY click of `...` (300-1500ms stall).
+                        Button {
+                            if let window = NSApp.keyWindow, let view = window.contentView {
+                                let picker = NSSharingServicePicker(items: [shared])
+                                let loc = window.mouseLocationOutsideOfEventStream
+                                picker.show(relativeTo: NSRect(x: loc.x, y: loc.y, width: 1, height: 1), of: view, preferredEdge: .minY)
+                            }
+                        } label: {
                             Label("Share quote…", systemImage: "square.and.arrow.up")
                         }
                         .help("The words and their reference, without verse numbers, footnotes or headings")
@@ -1477,7 +1527,7 @@ struct SelectionBar: View {
                     Button("Clause outline of these verses") { model.outliningClauses = true }
                 }
                 Button("Erase marks in selection") { model.eraseSelection() }
-                Button("Undo highlight change") { model.undoHighlight() }.disabled(!model.canUndoHighlight)
+                Button("Undo highlight change") { model.undoHighlight() }.disabled(!bar.canUndo)
                 if !book {
                     Divider()
                     // Presented at the root with its passage (lane prayer-plain, W1-07): never a blank sheet,
@@ -1512,19 +1562,19 @@ struct SelectionBar: View {
     /// popover keeps them stacked under "Just colour".
     private func styles(_ anchor: Anchor?, inline: Bool = false, then done: (() -> Void)? = nil) -> some View {
         @Bindable var model = model
-        let marks = model.marksOnSelection()
-        let target = marks.first { $0.uid == model.targetMarkUID } ?? marks.first
-        // Read again after every change to the study, so a style saved in My styles is in the menu
-        // at once (W1-16: the crawl's saved style never showed; nothing told the bar to look again).
-        _ = model.revision
-        let presets = model.actions.presets().filter { !model.actions.presetWasReviewed($0.uid) }
+        let bar = barBox.current
+        let marks = bar.marks
+        let target = bar.target
+        let presets = bar.unreviewedPresets
+        let reviewed = bar.reviewedPresets
+        let unreviewedRecent = model.recentStyles.filter { $0.meaning == nil && $0.preset.map { !reviewed.contains($0) } != false }
         let stack = inline ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
         return stack {
             MeaningChips(done: done, width: inline ? 340 : 300)
-            if model.recentStyles.contains(where: { $0.meaning == nil && $0.preset.map { !model.actions.presetWasReviewed($0) } != false }) {
+            if !unreviewedRecent.isEmpty {
                 HStack(spacing: 4) {
                 // Recent styles first (as on the web), then the five usual colours.
-                ForEach(model.recentStyles.filter { $0.meaning == nil && $0.preset.map { !model.actions.presetWasReviewed($0) } != false }.prefix(3), id: \.self) { choice in
+                ForEach(unreviewedRecent.prefix(3), id: \.self) { choice in
                     Button {
                         model.highlight(choice.color, style: choice.style, preset: choice.preset.flatMap { id in presets.first { $0.uid == id } },
                                         meaning: choice.meaning.flatMap { id in model.actions.meanings(includingRemoved: true).first { $0.meaningUID == id } })
@@ -1950,3 +2000,37 @@ enum QuoteShare {
     }
 }
 #endif
+
+
+/// The selection bar's More: Pin to <board> (lane board-zones-pin). The board on screen first when it's this
+/// book's (or of no book), then this book's other boards; several make it a menu; none offers a new board for
+/// the book. Left off on the iPhone (its board is read-only) and on a book's words.
+private struct PinToBoardMenuItems: View {
+    @Environment(AppModel.self) private var model
+    let anchor: Anchor?
+
+    var body: some View {
+        let boards = model.pinBoards(for: anchor)
+        let name: (StudyBoard) -> String = { $0.title.isEmpty ? model.actions.boardBook($0) : $0.title }
+        if boards.count == 1, let board = boards.first {
+            Button { model.pinNow(to: board, fromBar: true) } label: { Label("Pin to \(name(board))", systemImage: "pin") }
+                .accessibilityIdentifier("selection-pinTo")
+        } else if boards.count > 1 {
+            Menu {
+                ForEach(boards, id: \.uid) { board in
+                    Button(name(board)) { model.pinNow(to: board, fromBar: true) }
+                }
+            } label: { Label("Pin to Study Board", systemImage: "pin") }
+            .accessibilityIdentifier("selection-pinTo")
+        } else if let anchor, anchor.isScripture {
+            Button {
+                do {
+                    let board = try model.actions.createStudyBoard(title: "", book: anchor.book)
+                    model.changed()
+                    model.pinNow(to: board, fromBar: true)
+                } catch { model.showMessage(error.localizedDescription) }
+            } label: { Label("Pin to a New Board for \(anchor.book)", systemImage: "pin") }
+            .accessibilityIdentifier("selection-pinTo")
+        }
+    }
+}

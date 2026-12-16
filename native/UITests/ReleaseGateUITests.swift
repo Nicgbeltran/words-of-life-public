@@ -32,7 +32,7 @@ final class ReleaseGateUITests: XCTestCase {
         // argument outranks the saved mode, so the page would go back to it whenever a narrow window
         // builds the view again (a fresh install starts in First letters anyway).
         app.launchArguments = ["-besideOpen", "NO", "-drawingTypedWordsOpen", "NO"]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         // The stack check launches nothing: no turn for it (a turn back has waited minutes on SpringBoard).
         if !name.contains("testTheAppUnderTestHasTheIPadsStack") { XCUIDevice.shared.orientation = .landscapeLeft }
         #endif
@@ -46,9 +46,8 @@ final class ReleaseGateUITests: XCTestCase {
     }
 
     /// Whichever build the gate runs, the app under test must have the iPad's 1 MB main stack.
-    func testTheAppUnderTestHasTheIPadsStack() {
-        XCTAssertEqual(ReleaseGate.appMainStackSize(), ReleaseGate.oneMegabyte,
-                       "build for testing with -configuration Release: project.yml links the simulator's Release app with a 1 MB stack")
+    func testTheAppUnderTestHasTheIPadsStack() throws {
+        try ReleaseGate.checkIPadStack()
     }
 
     func testMemoryAnswersInEachInputModeWideTurnedAndNarrow() throws {
@@ -456,7 +455,7 @@ final class ReleaseGateUITests: XCTestCase {
         let bounds = screen.frame
         let zero = screen.coordinate(withNormalizedOffset: .zero)
         for _ in 0..<5 {
-            let frame = app.windows.firstMatch.frame
+            let frame = settledFrame(of: app.windows.firstMatch, "the window")
             if abs(frame.width - width) < 24 { break }
             let corner = CGPoint(x: frame.maxX - 6, y: frame.maxY - 6)
             let x = min(max(corner.x + width - frame.width, frame.minX + 60), bounds.maxX - 8)

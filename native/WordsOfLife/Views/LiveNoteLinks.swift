@@ -22,9 +22,9 @@ final class LiveLinkState: NSObject {
     private(set) var heldBack: NSRange?
 
     /// Restyles the words, references and all (LiveStyle.apply), the cursor's reference held back.
-    func restyle(_ storage: NSTextStorage, selection: NSRange) {
+    func restyle(_ storage: NSTextStorage, selection: NSRange, font: LiveStyle.PlatformFont? = nil) {
         let caret = selection.length == 0 ? selection.location : nil
-        LiveStyle.apply(to: storage, links: links, caret: caret)
+        LiveStyle.apply(to: storage, links: links, caret: caret, font: font)
         heldBack = Self.held(storage.string, links: links, caret: caret)
     }
 

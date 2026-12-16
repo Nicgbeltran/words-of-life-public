@@ -30,7 +30,7 @@ struct MeaningChips: View {
         }
         .scrollIndicators(.hidden)
         .frame(width: width)
-        .onAppear { do { try model.actions.useMeaningKey(); model.changed() } catch { model.report(error) } }
+        .onAppear { do { if try model.actions.useMeaningKey() { model.changed() } } catch { model.report(error) } }
     }
 }
 

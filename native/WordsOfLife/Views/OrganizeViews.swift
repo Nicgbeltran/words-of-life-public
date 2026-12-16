@@ -15,8 +15,11 @@ import UIKit
 /// section folding, the one All notes shows in the rail's chosen colour.
 struct OrganizeSidebarSections: View {
     @Environment(AppModel.self) private var model
-    @State private var prompt: PromptRequest?
-    @State private var introducing: Tag?
+    /// The name prompt and a tag's introduction are asked by the sidebar's List, once (LibrarySidebar). A sheet on
+    /// these sections is a sheet on every row and heading of them: New notebook came back after each Create or
+    /// Cancel, once for each (the author, 2026-12-15: "it is on a loop").
+    @Binding var prompt: PromptRequest?
+    @Binding var introducing: Tag?
     @AppStorage("railFilters", store: AppModel.viewDefaults) private var filtersOpen = true
     @AppStorage("railNotebooks", store: AppModel.viewDefaults) private var notebooksOpen = true
     @AppStorage("railTags", store: AppModel.viewDefaults) private var tagsOpen = true
@@ -100,17 +103,6 @@ struct OrganizeSidebarSections: View {
                     RailHeading("Tags", open: $tagsOpen)
                 }
             }
-        }
-        .sheet(item: $prompt) { p in TextPrompt(title: p.title, detail: p.detail, placeholder: p.placeholder, action: p.action, text: p.initial, done: p.done).windowScheme() }
-        .sheet(item: $introducing) { tag in
-            IntroductionEditor(name: "#" + tag.name, text: tag.introduction) { value in
-                model.save {
-                    tag.introduction = value
-                    tag.updatedAt = .now
-                    try model.context.save()
-                }
-            }
-            .windowScheme()
         }
     }
 

@@ -68,9 +68,9 @@ final class PagePhotosTests: XCTestCase {
     func testAPhotosBoxIsAsTallAsItWasMadeAndKeepsItsShapeWhenResized() {
         let box = photoBox(width: 300, height: 200)
         XCTAssertEqual(DrawingTexts.frame(box), CGRect(x: 100, y: 100, width: 300, height: 200))
-        let pills = TextBoxes.pills(box)
-        let right = pills.first { $0.0 == .right }!.1
-        let wider = TextBoxes.dragged(box, .right, from: right, to: CGPoint(x: right.x + 150, y: right.y), centred: false,
+        // Its corner resizes it (lane photo-handles; its side handles crop that edge, PhotoHandlesTests).
+        let corner = TextBoxes.handles(box, lift: 30, sides: true).first { $0.0 == .corner(2) }!.1
+        let wider = TextBoxes.dragged(box, .corner(2), from: corner, to: CGPoint(x: corner.x + 150, y: corner.y + 100), centred: false,
                                       page: CGSize(width: 1000, height: 2000))
         XCTAssertEqual(wider.width, 450, accuracy: 0.1)
         XCTAssertEqual(DrawingTexts.frame(wider).height, 300, accuracy: 0.1, "its height follows its width")

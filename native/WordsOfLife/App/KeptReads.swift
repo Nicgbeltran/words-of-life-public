@@ -35,6 +35,10 @@ extension AppModel {
     /// whatever he opened next (All notes froze 2 s with Today's lists preparing, lane speed-audit-13).
     func questionsKeptPaced(purpose: QuestionPurpose = .question, showing: () -> Bool = { true }) async -> [QuestionItem]? {
         let key = purpose.rawValue
+        // A launch on Today: a marked leaf's page needs the study-wide reading, so this built it in front of the
+        // window's first frame. After the launch's steps, as the prayers wait (`loadPrayersWhenReady`, lane ipad-2x).
+        await launchReadingBuilt()
+        if Task.isCancelled { return nil }
         if !actions.context.hasChanges, let memo = questionsMemo[key],
            memo.stamp == stamp(of: Self.questionEntities) || memo.hard == stamp(of: Self.questionHardEntities) { return memo.items }
         // Unsaved edits: the leaf cache is off, so a step would build what the scan builds again.
@@ -190,6 +194,9 @@ extension AppModel {
             }
         }
         let steps: [() -> Void] = [
+            // The Journal page's lists first, one read of the days' records and one of their passages (no pieces, no
+            // ink): read on the tap, five years of days held the page 60 ms as it came forward (lane journal-speed).
+            { _ = self.journalRows() },
             { self.refreshQuestions() },
             { _ = self.allQuestionsKept() },
             { _ = self.allQuestionsKept(purpose: .action) },

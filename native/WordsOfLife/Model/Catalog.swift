@@ -158,10 +158,19 @@ enum Catalog {
         /// The commentary source id (for "has something on the passage").
         var commentarySource: String? { book?.kind == .commentary ? book?.id : nil }
 
-        /// The first year in `when`, for sorting by when written.
+        /// The first 3- or 4-digit year in `when`, parsed without regex allocation.
         var year: Int? {
-            guard let r = when.range(of: #"\d{3,4}"#, options: .regularExpression) else { return nil }
-            return Int(when[r])
+            var run = 0, value = 0
+            for byte in when.utf8 {
+                if byte >= 48 && byte <= 57 {
+                    if run < 4 { value = value * 10 + Int(byte - 48); run += 1 }
+                    else { return value }
+                } else {
+                    if run >= 3 { return value }
+                    run = 0; value = 0
+                }
+            }
+            return run >= 3 ? value : nil
         }
 
         /// The title before its subtitle ("Generous Justice"), and the subtitle after the first colon
@@ -175,6 +184,21 @@ enum Catalog {
 
         /// Lower-cased words of its title and author, for search.
         var searchText: String { (title + " " + author + " " + kind.name + " " + (approach ?? "")).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+
+        /// Zero-allocation ASCII fast-path search across title, author, kind and approach
+        /// (falls back to full ICU diacritic-insensitive folding only when non-ASCII bytes appear).
+        func matchesSearchTerms(_ terms: [String]) -> Bool {
+            for term in terms {
+                if Catalog.containsFolded(title, term)
+                    || Catalog.containsFolded(author, term)
+                    || Catalog.containsFolded(kind.name, term)
+                    || (approach.map { Catalog.containsFolded($0, term) } ?? false) {
+                    continue
+                }
+                return false
+            }
+            return true
+        }
     }
 
     /// One copy of a work and where it opens.
@@ -622,6 +646,15 @@ enum Catalog {
     }
 
     static func matches(_ work: Work, _ filter: Filter, reading: ReadingState) -> Bool {
+        matches(work, filter, reading: reading, precomputedTerms: nil)
+    }
+
+    static func filtered(_ works: [Work], _ filter: Filter, reading: ReadingState) -> [Work] {
+        let words = terms(filter.text)
+        return works.filter { matches($0, filter, reading: reading, precomputedTerms: words) }
+    }
+
+    private static func matches(_ work: Work, _ filter: Filter, reading: ReadingState, precomputedTerms: [String]?) -> Bool {
         if let kind = filter.kind, work.kind != kind { return false }
         if let t = filter.tradition, work.tradition != t { return false }
         if let s = filter.about, work.about[s] == nil { return false }
@@ -630,7 +663,7 @@ enum Catalog {
         if let author = filter.author, !work.authors.contains(author) { return false }
         if let from = filter.from, work.from != from { return false }
         if filter.wholeBible, !work.wholeBible { return false }
-        if let covering = filter.covering, !([work.id] + work.aliases).contains(where: covering.contains) { return false }
+        if let covering = filter.covering, !(covering.contains(work.id) || work.aliases.contains(where: covering.contains)) { return false }
         if let status = filter.status {
             switch status {
             case .reading: if reading.opened(work) == nil || reading.isFinished(work) { return false }
@@ -643,12 +676,83 @@ enum Catalog {
             case .addedByMe: if !work.addedByMe { return false }
             }
         }
-        let words = terms(filter.text)
-        if !words.isEmpty {
-            let text = work.searchText
-            if !words.allSatisfy({ text.contains($0) }) { return false }
-        }
+        let words = precomputedTerms ?? terms(filter.text)
+        if !words.isEmpty, !work.matchesSearchTerms(words) { return false }
         return true
+    }
+
+    /// Fast case/diacritic-insensitive substring test where `foldedNeedle` is already folded.
+    /// Zero-allocation UTF-8 scan for ASCII needles (treating UTF-8 General Punctuation `U+2000..U+207F`
+    /// such as curly quotes `‘’“”` and dashes `–—` as non-matching rather than bailing to ICU);
+    /// falls back to exact ICU `.folding` only when real diacritics/non-ASCII letters appear.
+    static func containsFolded(_ haystack: String, _ foldedNeedle: String) -> Bool {
+        guard !foldedNeedle.isEmpty else { return true }
+        guard !haystack.isEmpty else { return false }
+        var hay = haystack
+        var ndl = foldedNeedle
+        let asciiResult: Bool? = hay.withUTF8 { hBuf in
+            ndl.withUTF8 { nBuf in
+                let hLen = hBuf.count, nLen = nBuf.count
+                for i in 0..<nLen where nBuf[i] >= 128 { return nil }
+                var idx = 0
+                while idx < hLen {
+                    let b = hBuf[idx]
+                    if b >= 128 {
+                        // General Punctuation U+2000..U+207F (0xE2 0x80..0x81 0x80..0xBF): curly quotes, dashes, ellipsis.
+                        if b == 0xE2, idx + 2 < hLen, hBuf[idx + 1] == 0x80 || hBuf[idx + 1] == 0x81 {
+                            idx += 3
+                            continue
+                        }
+                        return nil
+                    }
+                    idx += 1
+                }
+                guard nLen <= hLen else { return false }
+                let first = nBuf[0]
+                let limit = hLen - nLen
+                var i = 0
+                while i <= limit {
+                    var hb = hBuf[i]
+                    if hb >= 65 && hb <= 90 { hb &+= 32 }
+                    if hb == first {
+                        var j = 1
+                        while j < nLen {
+                            var b = hBuf[i + j]
+                            if b >= 65 && b <= 90 { b &+= 32 }
+                            if b != nBuf[j] { break }
+                            j += 1
+                        }
+                        if j == nLen { return true }
+                    }
+                    i += 1
+                }
+                return false
+            }
+        }
+        if let asciiResult { return asciiResult }
+        return haystack.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).contains(foldedNeedle)
+    }
+
+    /// Fast prefix check matching `haystack.folding(.caseInsensitive + .diacriticInsensitive).hasPrefix(foldedNeedle)`.
+    static func hasPrefixFolded(_ haystack: String, _ foldedNeedle: String) -> Bool {
+        guard !foldedNeedle.isEmpty else { return true }
+        var hay = haystack, ndl = foldedNeedle
+        let asciiResult: Bool? = hay.withUTF8 { hBuf in
+            ndl.withUTF8 { nBuf in
+                let nLen = nBuf.count
+                guard nLen <= hBuf.count else { return false }
+                for i in 0..<nLen {
+                    let nb = nBuf[i], hb0 = hBuf[i]
+                    if nb >= 128 || hb0 >= 128 { return nil }
+                    var hb = hb0
+                    if hb >= 65 && hb <= 90 { hb &+= 32 }
+                    if hb != nb { return false }
+                }
+                return true
+            }
+        }
+        if let asciiResult { return asciiResult }
+        return haystack.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).hasPrefix(foldedNeedle)
     }
 
     /// `startHere`: Start here's works, in slot order (`StartHere.picks`), for a new study (lane
@@ -659,21 +763,35 @@ enum Catalog {
         case .recent:
             // Opened ones, latest first; then Start here's (a new study's); then the rest by kind
             // (Bibles first), in the library's own order within each.
-            let opened = works.compactMap { w in reading.opened(w).map { (w, $0) } }.sorted { $0.1 > $1.1 }.map(\.0)
             let order = Dictionary(uniqueKeysWithValues: Kind.allCases.enumerated().map { ($1, $0) })
             let first = Dictionary(startHere.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
-            let unopened = works.enumerated().filter { reading.opened($0.element) == nil }
-            let picked = unopened.compactMap { w in first[w.element.id].map { (w.element, $0) } }.sorted { $0.1 < $1.1 }.map(\.0)
-            let rest = unopened.filter { first[$0.element.id] == nil }
-                .sorted { (order[$0.element.kind] ?? 0, $0.offset) < (order[$1.element.kind] ?? 0, $1.offset) }.map(\.element)
-            return opened + picked + rest
+            var opened: [(Work, Date)] = []
+            var picked: [(Work, Int)] = []
+            var rest: [(Work, Int, Int)] = []
+            opened.reserveCapacity(16)
+            rest.reserveCapacity(works.count)
+            for (offset, w) in works.enumerated() {
+                if let when = reading.opened(w) {
+                    opened.append((w, when))
+                } else if let slot = first[w.id] {
+                    picked.append((w, slot))
+                } else {
+                    rest.append((w, order[w.kind] ?? 0, offset))
+                }
+            }
+            opened.sort { $0.1 > $1.1 }
+            picked.sort { $0.1 < $1.1 }
+            rest.sort { ($0.1, $0.2) < ($1.1, $1.2) }
+            return opened.map(\.0) + picked.map(\.0) + rest.map(\.0)
         case .title:
-            return works.sorted { sortTitle($0.title).localizedStandardCompare(sortTitle($1.title)) == .orderedAscending }
+            let keyed = works.map { (work: $0, title: sortTitle($0.title)) }
+            return keyed.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }.map(\.work)
         case .author:
-            func key(_ w: Work) -> String { w.authors.first.map(surname) ?? "~" }
-            return works.sorted { (key($0), sortTitle($0.title)) < (key($1), sortTitle($1.title)) }
+            let keyed = works.map { (work: $0, surname: $0.authors.first.map(surname) ?? "~", title: sortTitle($0.title)) }
+            return keyed.sorted { ($0.surname, $0.title) < ($1.surname, $1.title) }.map(\.work)
         case .written:
-            return works.sorted { ($0.year ?? 9999, $0.title) < ($1.year ?? 9999, $1.title) }
+            let keyed = works.map { (work: $0, year: $0.year ?? 9999) }
+            return keyed.sorted { ($0.year, $0.work.title) < ($1.year, $1.work.title) }.map(\.work)
         }
     }
 

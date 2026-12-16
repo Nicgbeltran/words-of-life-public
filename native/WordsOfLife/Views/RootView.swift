@@ -292,6 +292,8 @@ struct LibrarySidebar: View {
     @State private var showingTrash = false
     @State private var showingClippings = false
     @State private var renaming: PromptRequest?
+    /// The tag whose introduction is being written (OrganizeSidebarSections' menu).
+    @State private var introducing: Tag?
     // Which sections are open, on this device (the sermons', notebooks' and tags' folds are their views').
     @AppStorage("railStudies", store: AppModel.viewDefaults) private var studiesOpen = true
     @AppStorage("railBoards", store: AppModel.viewDefaults) private var boardsOpen = true
@@ -334,6 +336,15 @@ struct LibrarySidebar: View {
         .sheet(isPresented: $showingTrash) { TrashSheet() }
         .sheet(isPresented: $showingClippings) { ClippingsView().sheetSize(minWidth: 500, minHeight: 600) }
         .sheet(item: $renaming) { p in TextPrompt(title: p.title, detail: p.detail, placeholder: p.placeholder, action: p.action, text: p.initial, done: p.done) }
+        .sheet(item: $introducing) { tag in
+            IntroductionEditor(name: "#" + tag.name, text: tag.introduction) { value in
+                model.save {
+                    tag.introduction = value
+                    tag.updatedAt = .now
+                    try model.context.save()
+                }
+            }
+        }
         .fileExporter(isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                       document: exporting, contentType: .json, defaultFilename: "words-of-life-study") { result in
             if case .failure(let error) = result { model.report(error) } else { model.message = "Study exported" }
@@ -450,7 +461,7 @@ struct LibrarySidebar: View {
             return AnyView(studyBoards)
         case .notebooks:
             // Saved filters, notebooks (with counts) and tags (as chips): OrganizeViews.swift.
-            return AnyView(OrganizeSidebarSections())
+            return AnyView(OrganizeSidebarSections(prompt: $renaming, introducing: $introducing))
         case .memory:
             return placeMenu(RailRow(title: "Memory", symbol: ContentKind.memory.symbol, count: model.memoryDueCount, waiting: .memory,
                                      chosen: model.showingMemory, touchTarget: true) { model.openPlace(.memory) }
@@ -915,11 +926,15 @@ struct SearchSheet: View {
                 Button {
                     let typed = query
                     leave()
-                    #if os(macOS)
-                    DispatchQueue.main.async { model.originalSearch = .init(query: typed) }
-                    #else
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { model.originalSearch = .init(query: typed) }
-                    #endif
+                    if inTab {
+                        DispatchQueue.main.async { model.originalSearch = .init(query: typed) }
+                    } else {
+                        #if os(macOS)
+                        DispatchQueue.main.async { model.originalSearch = .init(query: typed) }
+                        #else
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { model.originalSearch = .init(query: typed) }
+                        #endif
+                    }
                 } label: { Label("Search the Greek and Hebrew for “\(query)”", systemImage: "character.book.closed") }
                 .buttonStyle(.borderless)
                 .padding(.horizontal)
@@ -930,11 +945,15 @@ struct SearchSheet: View {
             if !byMeaning, words.count > 2, model.openLibrary.isAvailable {
                 Button {
                     leave()
-                    #if os(macOS)
-                    DispatchQueue.main.async { model.libraryOpening = .guide(words) }
-                    #else
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { model.libraryOpening = .guide(words) }
-                    #endif
+                    if inTab {
+                        DispatchQueue.main.async { model.libraryOpening = .guide(words) }
+                    } else {
+                        #if os(macOS)
+                        DispatchQueue.main.async { model.libraryOpening = .guide(words) }
+                        #else
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { model.libraryOpening = .guide(words) }
+                        #endif
+                    }
                 } label: { Label("Topic Guide for “\(words)”", systemImage: "safari") }
                 .buttonStyle(.borderless)
                 .padding(.horizontal)
@@ -945,12 +964,16 @@ struct SearchSheet: View {
                     ForEach(topics) { t in
                         Button {
                             leave()
-                            #if os(macOS)
-                            DispatchQueue.main.async { model.libraryOpening = .topic(t.id) }
-                            #else
-                            // Once this sheet has gone, so the topic's sheet can open.
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { model.libraryOpening = .topic(t.id) }
-                            #endif
+                            if inTab {
+                                DispatchQueue.main.async { model.libraryOpening = .topic(t.id) }
+                            } else {
+                                #if os(macOS)
+                                DispatchQueue.main.async { model.libraryOpening = .topic(t.id) }
+                                #else
+                                // Once this sheet has gone, so the topic's sheet can open.
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { model.libraryOpening = .topic(t.id) }
+                                #endif
+                            }
                         } label: { Chip(text: t.name) }
                         .buttonStyle(.plain)
                         .help("\(t.name) in \(t.index)’s (\(t.refs) passages)")

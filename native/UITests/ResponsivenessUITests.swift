@@ -14,6 +14,7 @@ final class ResponsivenessUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        letKeyboardPromptPass()
         XCUIDevice.shared.turnToPortrait()
     }
 
@@ -206,7 +207,7 @@ final class ResponsivenessUITests: XCTestCase {
     private func resize(_ app: XCUIApplication, width: CGFloat) -> CGFloat {
         for _ in 0..<4 {
             let window = app.windows.firstMatch
-            let frame = window.frame
+            let frame = settledFrame(of: window, "the window")
             guard abs(frame.width - width) >= 8 else { break }
             let origin = window.coordinate(withNormalizedOffset: .zero)
             let from = origin.withOffset(CGVector(dx: frame.width - 6, dy: frame.height - 6))

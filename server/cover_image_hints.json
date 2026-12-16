@@ -50,6 +50,15 @@
   "source:rhb-helps": {
    "same": "commentary:rhb"
   },
+  "source:nkjv-articles": {
+   "same": "commentary:nkjv-notes"
+  },
+  "source:nkjv-culture": {
+   "same": "commentary:nkjv-notes"
+  },
+  "source:nkjv-words": {
+   "same": "commentary:nkjv-notes"
+  },
   "source:tyndale-profiles": {
    "same": "commentary:tyndale"
   },
@@ -196,6 +205,14 @@
    "title": "The MacArthur Study Bible",
    "author": "John MacArthur"
   },
+  "commentary:macdonald-bbc": {
+   "pdf": "Personal/macdonald-believers-bible-commentary.pdf",
+   "title": "Believer's Bible Commentary",
+   "author": "William MacDonald"
+  },
+  "source:macdonald-bbc-articles": {
+   "same": "commentary:macdonald-bbc"
+  },
   "commentary:macdonald-ot-digest": {
    "title": "Believer's Bible Commentary",
    "author": "William MacDonald"
@@ -247,6 +264,11 @@
   "commentary:rhb": {
    "title": "Reformation Heritage KJV Study Bible",
    "author": "Joel R. Beeke"
+  },
+  "commentary:nkjv-notes": {
+   "pdf": "Personal/nkjv-study-bible.pdf",
+   "title": "NKJV Study Bible",
+   "author": "Earl D. Radmacher"
   },
   "commentary:robertson": {
    "title": "Word Pictures in the New Testament",
@@ -1148,6 +1170,81 @@
   "source:tripp-adore": {
    "same": "book:tripp-come-let-us-adore",
    "why": "the same book’s readings on Today"
+  },
+  "commentary:baron-zechariah": {
+   "title": "The Visions and Prophecies of Zechariah",
+   "author": "David Baron"
+  },
+  "commentary:burroughs-hosea": {
+   "title": "An Exposition of the Prophecy of Hosea",
+   "author": "Jeremiah Burroughs"
+  },
+  "commentary:daille-philippians-colossians": {
+   "same": "commentary:jenkyn-jude",
+   "why": "printed in one volume with Jenkyn on Jude (Nichol, 1865)"
+  },
+  "commentary:durham-song": {
+   "title": "An Exposition of the Song of Solomon",
+   "author": "James Durham"
+  },
+  "commentary:eadie-thessalonians": {
+   "title": "A Commentary on the Greek Text of the Epistles of Paul to the Thessalonians",
+   "author": "John Eadie"
+  },
+  "commentary:jenkyn-jude": {
+   "title": "An Exposition upon the Epistle of Jude",
+   "author": "William Jenkyn"
+  },
+  "commentary:lawson-ruth-esther": {
+   "url": "https://archive.org/download/practicalexposit00laws/page/title_h500.jpg",
+   "why": "the scan’s front cover is a blank binding; its title page (Rentoul, Philadelphia, 1870)"
+  },
+  "commentary:lightfoot-notes": {
+   "title": "Notes on Epistles of St Paul",
+   "author": "J. B. Lightfoot"
+  },
+  "commentary:lillie-peter": {
+   "title": "Lectures on the First and Second Epistles of Peter",
+   "author": "John Lillie"
+  },
+  "commentary:mayor-jude-2-peter": {
+   "title": "The Epistle of St. Jude and the Second Epistle of St. Peter",
+   "author": "Joseph B. Mayor"
+  },
+  "commentary:moore-restoration": {
+   "title": "The Prophets of the Restoration",
+   "author": "T. V. Moore"
+  },
+  "commentary:westcott-epistles-of-john": {
+   "title": "The Epistles of St. John",
+   "author": "Brooke Foss Westcott"
+  },
+  "commentary:icc-brooke-johannine": {
+   "title": "A Critical and Exegetical Commentary on the Johannine Epistles",
+   "author": "A. E. Brooke"
+  },
+  "commentary:icc-frame-thessalonians": {
+   "title": "A Critical and Exegetical Commentary on the Epistles of St. Paul to the Thessalonians",
+   "author": "James Everett Frame"
+  },
+  "commentary:icc-vincent-philippians": {
+   "title": "A Critical and Exegetical Commentary on the Epistles to the Philippians and to Philemon",
+   "author": "Marvin R. Vincent"
+  },
+  "commentary:fairbairn-pastorals": {
+   "title": "The Pastoral Epistles",
+   "author": "Patrick Fairbairn"
+  },
+  "commentary:fairbairn-jonah": {
+   "title": "Jonah: His Life, Character, and Mission",
+   "author": "Patrick Fairbairn"
+  },
+  "commentary:hutcheson-minor-prophets": {
+   "none": "read from the Text Creation Partnership’s keyed 1654–1655 edition: no printed cover found, and Open Library’s record has no picture"
+  },
+  "book:hengstenberg-christology-3-4": {
+   "archive": "christologyofold03heng",
+   "why": "the title search finds volume 1's cover; the scan's own title page"
   }
  }
 }

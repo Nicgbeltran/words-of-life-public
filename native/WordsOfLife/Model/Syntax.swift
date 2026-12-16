@@ -312,7 +312,7 @@ final class SyntaxData {
         for u in units {
             var phrase: [Unit] = [], clause: [Unit] = []
             if let p = u.phrase {
-                db.query("SELECT \(Self.unitColumns) FROM units u WHERE u.phrase=? ORDER BY u.id", [p]) { phrase.append(Self.unit($0)) }
+                db.query("SELECT \(Self.unitColumns) FROM units u WHERE u.book=? AND u.chapter=? AND u.phrase=? ORDER BY u.id", [book, chapter, p]) { phrase.append(Self.unit($0)) }
             }
             if let c = u.clause {
                 db.query("SELECT \(Self.unitColumns) FROM units u WHERE u.clause=? ORDER BY u.id", [c]) { clause.append(Self.unit($0)) }

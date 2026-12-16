@@ -46,7 +46,7 @@ final class JournalState {
     @ObservationIgnored var day = JournalDays.today()
     @ObservationIgnored var clock: Task<Void, Never>?
     /// The lists, kept while no sermon record or cited passage has been saved since.
-    @ObservationIgnored var rows: (stamp: String, rows: [JournalRow])?
+    @ObservationIgnored var rows: (stamp: String, rows: [JournalRow], trash: [JournalRow])?
     @ObservationIgnored var todayState: (stamp: String, written: Bool, passage: String?)?
     /// The model this state is for: an address can be used again by a later model (a test's, a closed
     /// window's), which must not be handed another's.
@@ -159,33 +159,44 @@ extension AppModel {
                 openPlace(.journal)
                 return
             }
+            // One count per day opened by him (lane trial-counters): its page shows, or opens next once the
+            // box open now has saved. Never the day already open or already asked for, a refusal, or a page a
+            // launch brings back (which opens through `openSermonBox`, not here).
+            let asked = drawing?.sermonUID == record.uid || sermonBoxQueued?.sermon == record.uid
             openSermonBox(record)
+            if !asked, drawing?.sermonUID == record.uid || sermonBoxQueued?.sermon == record.uid { FeatureUse.count(.journalDayOpen) }
         } catch { report(error) }
     }
 
     // MARK: The lists
 
-    /// What the journal's lists are kept by: a sermon record or a cited passage saved, here or arrived,
-    /// and the day.
+    /// What the journal's lists are kept by: a sermon record or a cited passage saved here, an import from another
+    /// device (a day trashed or restored there moves no count here), and the day.
     private func journalStamp(_ today: String) -> String {
-        stamp(of: ["SermonSession", "SermonPassage"]) + "|" + today
+        stamp(of: ["SermonSession", "SermonPassage"]) + "|\(syncImports)|" + today
     }
 
     /// The days written on, the newest first, each with the passage it cited first. Two small reads
     /// (the days' records, their passages), kept until one of those is next saved; never pieces or ink.
-    func journalRows() -> [JournalRow] {
+    func journalRows() -> [JournalRow] { journalLists().rows }
+
+    /// Both of the Journal page's lists, the days written and the Trash, from one read of the records and one of
+    /// their passages, kept together (lane journal-speed: the Trash was read again each time the page came forward).
+    private func journalLists() -> (rows: [JournalRow], trash: [JournalRow]) {
         _ = revision
         let today = journalToday, state = journalState
         let stamp = journalStamp(today), clean = !actions.context.hasChanges
-        if clean, let kept = state.rows, kept.stamp == stamp { return kept.rows }
-        let rows = journalRows(of: actions.journalDays(), today: today)
-        if clean { state.rows = (stamp, rows) }
-        return rows
+        if clean, let kept = state.rows, kept.stamp == stamp { return (kept.rows, kept.trash) }
+        let days = actions.journalDayLists()
+        let passages = days.written.isEmpty && days.trash.isEmpty ? [:] : actions.journalFirstPassages()
+        let rows = journalRows(of: days.written, today: today, passages: passages)
+        let trash = journalRows(of: days.trash, today: today, passages: passages)
+        if clean { state.rows = (stamp, rows, trash) }
+        return (rows, trash)
     }
 
-    private func journalRows(of days: [SermonSession], today: String) -> [JournalRow] {
+    private func journalRows(of days: [SermonSession], today: String, passages: [String: String]) -> [JournalRow] {
         guard !days.isEmpty else { return [] }
-        let passages = actions.journalFirstPassages()
         return days.compactMap { record -> JournalRow? in
             guard let day = record.journalDay else { return nil }
             return JournalRow(day: day, uid: record.uid, heading: JournalDays.heading(day, today: today),
@@ -211,11 +222,7 @@ extension AppModel {
     // MARK: Trash
 
     /// The journal days in the Trash, the newest first, for the Journal page's way back.
-    func journalTrash() -> [JournalRow] {
-        _ = revision
-        let today = journalToday
-        return journalRows(of: actions.journalDays(inTrash: true, written: false), today: today)
-    }
+    func journalTrash() -> [JournalRow] { journalLists().trash }
 
     /// Moves a journal day to the Trash (`day`: "2026-12-02" or its record's uid). A tombstone: its page
     /// and passages stay with it and come back with Restore. Not while its page is open in the box.

@@ -62,9 +62,12 @@ extension DebugScene {
         case "h-resume":
             guard let sermon = model.actions.sermons().first(where: { $0.title == "Held by God" }) ?? model.actions.sermons().first else { return }
             let other = StudyActions(context: model.context, device: otherName)
-            _ = try? other.visit(book: "Romans", chapter: 8, verse: 28, deviceID: otherDevice, at: Date().addingTimeInterval(-5))
+            // Stamped five minutes ahead: this device's own place is kept after 15 s on a chapter (`ReadingAcross.dwell`),
+            // and a newer place of its own rightly takes the offer away, which on a slow launch was before the test had
+            // looked (2026-12-06). That rule is SermonExtrasTests', not this scene's.
+            _ = try? other.visit(book: "Romans", chapter: 8, verse: 28, deviceID: otherDevice, at: Date().addingTimeInterval(299))
             _ = try? other.sermonVisit(sermon.uid, book: "Romans", chapter: 8, verse: 28, writing: "capture", deviceID: otherDevice,
-                                       at: Date().addingTimeInterval(-4))
+                                       at: Date().addingTimeInterval(300))
             model.closeSermon()
             model.continuity.keepsPlaces = true
             model.continuity.activeSince = .now

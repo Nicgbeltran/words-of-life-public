@@ -204,6 +204,9 @@ final class HandwritingIndex {
                         await Task.yield()
                     }
                     places = nextPlaces
+                    // Paused or stopped since the last place (he began to write): looking for what is waiting reads every
+                    // note's words on the main thread. Reading starts again when he stops.
+                    guard !Task.isCancelled, !paused else { return }
                     // Process all waiting legacy drawings without restarting the full inventory pass for each one.
                     for next in waiting(model) {
                         try Task.checkCancellation()

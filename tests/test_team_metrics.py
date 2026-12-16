@@ -107,6 +107,43 @@ class LandingsTests(unittest.TestCase):
         self.assertEqual((smoke['runs'], smoke['passed'], smoke['stopped']), (1, 0, 1))
         self.assertEqual(smoke['median_minutes'], 10)
 
+    def test_fresh_and_resumed_runs_and_why_the_rest_did_not_pass_are_said_under_an_unchanged_headline(self):
+        # 2026-12-12: 31 of 67 mixed 15 resumed runs with fresh ones, and a stopped gate with a failed test.
+        resuming = '10:00:05 resuming from 20261204-x: what passed there, on these app inputs, isn\'t run again'
+        stopped = lambda why: [passed(1)[0], GATE_START, f'10:20:10 GATE STOPPED: {why}', '10:20:20 NOT LANDED: checks failed']
+        land_log(self.land, '20261205-100000-claude-a', passed(11))
+        land_log(self.land, '20261205-110000-claude-b', [passed(9)[0], resuming, *passed(9)[1:]])
+        land_log(self.land, '20261204-100000-claude-c', [failed(70)[0], resuming, *failed(70)[1:]])
+        land_log(self.land, '20261204-110000-claude-d', stopped("couldn't create and boot a simulator"))
+        land_log(self.land, '20261204-120000-claude-e', stopped('a build failed: hooks FAILED (build-hooks.log) '))
+        land_log(self.land, '20261204-130000-claude-f', failed(70))
+        write(self.land / '20261204-130000-claude-f/gate-run.log', '\n'.join([
+            '10:30:00 why: hooks SomeUITests, try 1: its tests ended (status 65) after 60 s; load 12.50',
+            '10:40:00 why: hooks SomeUITests, try 2: stopped at its 600 s limit; load 88.10',
+            '10:41:00 why: hooks FineUITests, try 1: stopped at its 600 s limit; load 88.10',
+            'Mac logic suite          Debug    FAIL           4057  1  37  596',
+            'SomeUITests              hooks    FAIL           0     1  0   1153  attempt 1: 0 passed',
+            'FineUITests              hooks    PASS on rerun  1     0  0   100   attempt 1: 0 passed, then FAIL was his word',
+            '11:10:10 RELEASE GATE FAILED']) + '\n')
+        land_log(self.land, '20261204-140000-claude-g', stopped("the QA study couldn't be copied whole"))
+        got = tm.landings(self.land, now=NOW)
+        gate, detail = got['gates']['full'], got['gate_detail']['full']
+        self.assertEqual((gate['runs'], gate['passed'], gate['failed'], gate['stopped']), (7, 2, 2, 3), "the headline counts what it always has")
+        self.assertEqual(detail['fresh'], {'runs': 5, 'passed': 1})
+        self.assertEqual(detail['resumed'], {'runs': 2, 'passed': 1})
+        self.assertEqual(detail['not_passed'], {'no simulator': 1, 'a build failed': 1, 'the Mac suite': 1, 'an iPad item': 2,
+                                                'stopped at its time limit': 1, 'stopped for something else': 1})
+        lines = tm.table({'landings': got})
+        headline = next(n for n, line in enumerate(lines) if line.startswith('Landing gate, full tier, last 14 days: 7 runs, 2 passed (29%)'))
+        self.assertEqual(lines[headline + 1], '  5 fresh runs, 1 passed; 2 resumed from an earlier gate, 1 passed. Not passed, by what the logs say (a run can be '
+                         'in two): an iPad item 2, a build failed 1, no simulator 1, stopped at its time limit 1, stopped for something else 1, the Mac suite 1')
+        self.assertEqual(tm.GATE_PASS_LIMIT, 0.90)
+
+    def test_a_run_whose_log_names_nothing_says_so(self):
+        land_log(self.land, '20261205-100000-claude-a', [passed(1)[0], GATE_START, '10:20:10 RELEASE GATE FAILED'])
+        detail = tm.landings(self.land, now=NOW)['gate_detail']['full']
+        self.assertEqual(detail['not_passed'], {'not said': 1})
+
     def test_a_landing_without_a_gate_and_one_still_running_are_counted_apart(self):
         land_log(self.land, '20261205-140151-claude-docs', [
             '14:01:52 landing claude/docs: 6 files changed; native: no, Python: no',
@@ -328,6 +365,13 @@ class TrialsTests(unittest.TestCase):
             self.assertEqual(tm.trials(tight, today=date(2026, 12, 5)), {'on_trial': 1, 'past_date': ['300'], 'no_counter': 1})
             with self.assertRaises(tm.NotMeasured):
                 tm.trials(write(Path(tmp) / 'prose.md', '# Trials\n\nNo table here.\n'), today=date(2026, 12, 5))
+            # A feature with no decision is under its lane (lane paper); the header says so.
+            lanes = write(Path(tmp) / 'lanes.md', '| Decision or lane | Feature | Landed | Counter | Review by | Outcome |\n|---|---|---|---|---|---|\n'
+                          '| lane journal | The journal | 2026-11-01 | page.journal | 2026-12-01 | |\n| 301 | A thing | 2026-11-01 | a.b | 2026-12-01 | |\n')
+            got = tm.trials(lanes, today=date(2026, 12, 5))
+            self.assertEqual(got, {'on_trial': 2, 'past_date': ['lane journal', '301'], 'no_counter': 0})
+            self.assertIn('trials past their date: 2 (decision 301, lane journal) →', tm.triggers({'trials': got})[0])
+            self.assertEqual(tm.trial_names(['1', '2']), 'decisions 1, 2')
 
 
 class OpenTasksTests(unittest.TestCase):

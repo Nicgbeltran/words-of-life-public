@@ -99,7 +99,8 @@ enum QuestionPurpose: String, CaseIterable, Codable, Sendable {
 /// A question or a prayer marked on a handwritten page, or a typed one once answered.
 @Model
 final class QuestionFlag {
-    var uid: String = ""
+    #Index<QuestionFlag>([\.uid], [\.kind], [\.drawingUID], [\.leafUID, \.pageUID])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     /// "ink", "typed", or "request" (a standalone prayer without a note or drawing).
     var kind: String = "ink"
     /// "question", "prayer" or "action" (QuestionPurpose). A flag from before prayers is a question.
@@ -706,8 +707,8 @@ extension StudyActions {
     /// The flags on a drawing (what the drawing box opens with), in page order.
     func questionMarks(onDrawing uid: String?) -> [QuestionMark] {
         guard let uid, !uid.isEmpty else { return [] }
-        return Questions.resolvedFlags(fetch(QuestionFlag.self))
-            .filter { $0.drawingUID == uid && $0.kind == "ink" && $0.removedAt == nil }
+        return Questions.resolvedFlags(fetch(QuestionFlag.self, #Predicate { $0.kind == "ink" }))
+            .filter { $0.drawingUID == uid && $0.removedAt == nil }
             .sorted { ($0.y, $0.x, $0.uid) < ($1.y, $1.x, $1.uid) }
             .map { MarkLabel.mark($0) }
     }
@@ -737,11 +738,11 @@ extension StudyActions {
             if f.noteUID.isEmpty { unplaced.append(f) } else { inkByNote[f.noteUID, default: []].append(f) }
         }
         var items: [QuestionItem] = []
-        // A leaf's pages read once per call, not once per ink flag on it (lane speed-audit).
-        var pagesByLeaf: [String: [(String, DrawingData)]] = [:]
-        func pages(_ leaf: WritingLeaf) -> [(String, DrawingData)] {
-            if let known = pagesByLeaf[leaf.uid] { return known }
-            let read = leafPages(leaf); pagesByLeaf[leaf.uid] = read; return read
+        // Page order only — never decode every PencilKit stroke on the leaf just for `firstIndex`!
+        var pageUIDsByLeaf: [String: [String]] = [:]
+        func pageUIDs(_ leaf: WritingLeaf) -> [String] {
+            if let known = pageUIDsByLeaf[leaf.uid] { return known }
+            let read = leafPageUIDs(leaf, pieces: piecesFor(leaf.uid)); pageUIDsByLeaf[leaf.uid] = read; return read
         }
         // A leaf and its pieces fetched once per call too, not once per ink flag on it (lane
         // speed-audit-3: a fetch per flag was most of Today's scan).
@@ -781,7 +782,7 @@ extension StudyActions {
             for f in mine.sorted(by: { ($0.y, $0.x, $0.uid) < ($1.y, $1.x, $1.uid) }) {
                 if let uid = f.leafUID, let leaf = leafFor(uid), f.removedAt == nil, noteHandwritingMoved(n) {
                     guard leaf.removedAt == nil else { continue }
-                    let index = pages(leaf).firstIndex { $0.0 == f.pageUID } ?? 0
+                    let index = pageUIDs(leaf).firstIndex(of: f.pageUID ?? "") ?? 0
                     items.append(QuestionItem(id: f.uid, kind: .ink, purpose: f.purposeKind, note: n, text: f.wordLabel, flag: f,
                         drawingUID: f.drawingUID, drawingIndex: index, region: leafFlagRegion(f, leaf: leaf, pieces: piecesFor(uid)), outline: [],
                         place: offset + index, since: f.createdAt))
@@ -818,7 +819,14 @@ extension StudyActions {
     /// A sermon's questions and prayers (idea 34; or one of them): its notes' in the sermon's
     /// order, part by part, each note's in its own order.
     func questions(of sermon: SermonSession, answered: Bool? = nil, purpose: QuestionPurpose? = nil) -> [QuestionItem] {
-        items(in: sermon).flatMap { questions(of: $0.note, answered: answered, purpose: purpose) }
+        let notes = items(in: sermon).map(\.note)
+        guard !notes.isEmpty else { return [] }
+        let flags = Questions.resolvedFlags(fetch(QuestionFlag.self))
+        let words = notes.count > 8 ? currentWords() : nil
+        return notes.flatMap { note in
+            questions(in: [note], answered: answered, purpose: purpose, flags: flags, words: words)
+                .sorted { ($0.place, $0.region?.minY ?? 0, $0.region?.minX ?? 0) < ($1.place, $1.region?.minY ?? 0, $1.region?.minX ?? 0) }
+        }
     }
 
     /// Every question in the study (or every prayer), the open ones first (newest first), then the
@@ -1082,7 +1090,7 @@ extension StudyActions {
         try requireHistoryNow()
 
         var moved = false
-        for f in Questions.resolvedFlags(fetch(QuestionFlag.self)) where f.drawingUID == drawing && f.kind == "ink" && f.noteUID != noteUID {
+        for f in Questions.resolvedFlags(fetch(QuestionFlag.self, #Predicate { $0.kind == "ink" })) where f.drawingUID == drawing && f.noteUID != noteUID {
             f.noteUID = noteUID
             advanceFlag(f)
             moved = true
@@ -1255,8 +1263,17 @@ extension StudyActions {
         return leafFlagRegion(flag, leaf: leaf, pieces: writingPieces(place: uid))
     }
 
-    /// With the leaf and its pieces fetched by the caller (once per leaf for a scan of every flag).
-    func leafFlagRegion(_ flag: QuestionFlag, leaf: WritingLeaf, pieces: [WritingPiece]) -> CGRect? {
+    /// With the page's reads shared by every mark on it (`questionLeases(onLeaf:page:)`).
+    func leafFlagRegion(_ flag: QuestionFlag, _ reads: LeafPageReads) -> CGRect? {
+        // The elements only when a region is worked out (not for one kept in the cache), as each mark read them.
+        leafFlagRegion(flag, leaf: reads.leaf, pieces: reads.pieces, elements: flag.pageUID == reads.page ? reads.elements : nil,
+                       bounds: reads.bounds)
+    }
+
+    /// With the leaf and its pieces fetched by the caller (once per leaf for a scan of every flag), and the
+    /// flag's page's elements and a kept reading of each element's bounds when the caller has them.
+    func leafFlagRegion(_ flag: QuestionFlag, leaf: WritingLeaf, pieces: [WritingPiece], elements: @autoclosure () -> [WritingElement]? = nil,
+                        bounds: (WritingElement) -> CGRect? = WritingLeaves.bounds) -> CGRect? {
         guard let page = flag.pageUID else { return flag.region }
         // Kept with the leaf cache (dropped or patched with it at a save of the writing); unsaved
         // edits are read fresh (lane speed-audit-5).
@@ -1264,12 +1281,13 @@ extension StudyActions {
         let key = [flag.uid, page, flag.elementIDsJSON ?? "", leaf.uid].joined(separator: "|")
         if cacheable, let known = cache.flagRegions[key] { return known }
         ReaderWork.count("flagRegionsWorkedOut")
-        let region = workedOutFlagRegion(flag, page: page, leaf: leaf, pieces: pieces)
+        let region = workedOutFlagRegion(flag, page: page, leaf: leaf, pieces: pieces, elements: elements, bounds: bounds)
         if cacheable { cache.flagRegions[key] = .some(region) }  // a nil region kept too, not the key removed
         return region
     }
 
-    private func workedOutFlagRegion(_ flag: QuestionFlag, page: String, leaf: WritingLeaf, pieces: [WritingPiece]) -> CGRect? {
+    private func workedOutFlagRegion(_ flag: QuestionFlag, page: String, leaf: WritingLeaf, pieces: [WritingPiece], elements: () -> [WritingElement]?,
+                                     bounds: (WritingElement) -> CGRect?) -> CGRect? {
         var ids = Set((flag.elementIDsJSON.flatMap { try? JSONDecoder().decode([String].self, from: Data($0.utf8)) }) ?? [])
         var grew = true
         while grew {
@@ -1278,18 +1296,29 @@ extension StudyActions {
                 ids.insert(new); grew = true
             } }
         }
-        return leafElements(leaf, page: page).filter { ids.contains($0.id) }.compactMap(WritingLeaves.bounds)
+        return (elements() ?? leafElements(leaf, page: page, pieces: pieces)).filter { ids.contains($0.id) }.compactMap(bounds)
             .reduce(nil) { box, next in box.map { $0.union(next) } ?? next }
     }
 
     /// Keep the stored loop, but place it with the elements it originally surrounded. The
     /// original element bounds make an unmoved loop an identity transform (including padding).
     func resolvedMark(_ flag: QuestionFlag) -> QuestionMark {
+        guard let uid = flag.leafUID, let region = leafFlagRegion(flag) else { return MarkLabel.mark(flag) }
+        return placedMark(flag, region: region, pieces: writingPieces(place: uid))
+    }
+
+    /// With the page's reads shared by every mark on it; `reads` is the flag's own leaf and page.
+    func resolvedMark(_ flag: QuestionFlag, _ reads: LeafPageReads) -> QuestionMark {
+        guard flag.leafUID != nil, let region = leafFlagRegion(flag, reads) else { return MarkLabel.mark(flag) }
+        return placedMark(flag, region: region, pieces: reads.pieces, bounds: reads.bounds)
+    }
+
+    private func placedMark(_ flag: QuestionFlag, region: CGRect, pieces: [WritingPiece],
+                            bounds: (WritingElement) -> CGRect? = WritingLeaves.bounds) -> QuestionMark {
         var mark = MarkLabel.mark(flag)
-        guard let uid = flag.leafUID, let region = leafFlagRegion(flag) else { return mark }
         let originalIDs = Set((flag.elementIDsJSON.flatMap { try? JSONDecoder().decode([String].self, from: Data($0.utf8)) }) ?? [])
-        let original = writingPieces(place: uid).flatMap(\.elementList).filter { originalIDs.contains($0.id) }
-            .compactMap(WritingLeaves.bounds).reduce(nil as CGRect?) { box, next in box.map { $0.union(next) } ?? next }
+        let original = pieces.flatMap(\.elementList).filter { originalIDs.contains($0.id) }
+            .compactMap(bounds).reduce(nil as CGRect?) { box, next in box.map { $0.union(next) } ?? next }
         if let original, original.width > 0, original.height > 0 {
             mark.outline = Questions.flat(Questions.points(mark.outline).map { p in
                 CGPoint(x: region.minX + (p.x - original.minX) * region.width / original.width,
@@ -1299,6 +1328,36 @@ extension StudyActions {
         mark.x = region.minX; mark.y = region.minY; mark.width = region.width; mark.height = region.height
         return mark
     }
+}
+
+/// One leaf page's reads, shared by the leases of every mark on it: the note and its check at once, the
+/// pieces and the page's elements when first asked for (lane leases-speed). The pieces are
+/// `writingPieces(place:)`'s own (missing drawing files left out), and the elements `leafElements` given them.
+@MainActor final class LeafPageReads {
+    let leaf: WritingLeaf, page: String
+    let note: Note?
+    let moved: Bool  // the note's handwriting is in the writing pieces (a leaf with no note row yet, or none, counts)
+    private let actions: StudyActions  // a value holding the context, so no cycle
+    init(_ actions: StudyActions, leaf: WritingLeaf, page: String) {
+        self.actions = actions; self.leaf = leaf; self.page = page
+        note = leaf.noteUID.flatMap(actions.note)
+        moved = note.map { actions.noteHandwritingMoved($0) } ?? true
+    }
+    lazy var pieces: [WritingPiece] = actions.writingPieces(place: leaf.uid)
+    lazy var elements: [WritingElement] = actions.leafElements(leaf, page: page, pieces: pieces)
+
+    /// `WritingLeaves.bounds`, kept for this call by the element's kind and body (what it is worked out from), so a
+    /// mark's region and its placing decode each stroke once, not twice: 645 strokes under his sermon page's 4
+    /// marks, 11 ms of a save's 25 for the marks (2026-12-07).
+    func bounds(_ element: WritingElement) -> CGRect? {
+        let key = BoundsKey(kind: element.kind, body: element.body)
+        if let known = boundsKept[key] { return known }
+        let found = WritingLeaves.bounds(element)
+        boundsKept[key] = .some(found)
+        return found
+    }
+    private struct BoundsKey: Hashable { let kind: String, body: String }
+    private var boundsKept: [BoundsKey: CGRect?] = [:]
 }
 
 extension StudyActions {

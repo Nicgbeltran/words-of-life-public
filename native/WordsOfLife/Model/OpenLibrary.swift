@@ -228,13 +228,15 @@ final class OpenLibrary: @unchecked Sendable {
     /// {topic id: durable key}: its index and name ("nave|Adoption"), with a count for the few names
     /// an index uses twice, so references survive rebuilding the library (server/library.py `topic_keys`).
     func topicKeys() -> [Int: String] {
-        var keys: [Int: String] = [:], seen: [String: Int] = [:]
-        db?.query("SELECT id,source,name FROM topics ORDER BY id") { r in
-            let base = "\(r.text(1))|\(r.text(2))"
-            seen[base, default: 0] += 1
-            keys[r.int(0)] = seen[base] == 1 ? base : "\(base)|\(seen[base]!)"
+        memo.topicKeys {
+            var keys: [Int: String] = [:], seen: [String: Int] = [:]
+            db?.query("SELECT id,source,name FROM topics ORDER BY id") { r in
+                let base = "\(r.text(1))|\(r.text(2))"
+                seen[base, default: 0] += 1
+                keys[r.int(0)] = seen[base] == 1 ? base : "\(base)|\(seen[base]!)"
+            }
+            return keys
         }
-        return keys
     }
 
     // MARK: Positions and passages
@@ -467,39 +469,92 @@ final class OpenLibrary: @unchecked Sendable {
     /// `only`: just these sources (the iPhone's Compare, lane BOOK), in the library's order.
     func commentaries(book: String, chapter: Int, start: Int, end: Int, only: Set<String>? = nil) -> [Commentary] {
         guard let db, start >= 1, end >= start else { return [] }
-        return sources(kind: "commentary").filter { only?.contains($0.id) ?? true }.compactMap { source in
-            var comments: [Comment] = []
+        let wanted = sources(kind: "commentary").filter { only?.contains($0.id) ?? true }
+        guard !wanted.isEmpty else { return [] }
+        let wantedIDs = Set(wanted.map(\.id))
+
+        // 1. Bulk overlapping comments across all commentary sources (1 query instead of ~60).
+        var commentsBySource: [String: [Comment]] = [:]
+        db.query("""
+            SELECT source,verse,last,text FROM comments WHERE book=? AND chapter=? AND verse<=? AND last>=?
+            ORDER BY source,verse,last,rowid
+            """, [book, chapter, end, start]) { r in
+            let src = r.text(0)
+            guard wantedIDs.contains(src) else { return }
+            commentsBySource[src, default: []].append(Comment(verse: r.int(1), last: r.int(2), text: r.text(3)))
+        }
+        for (src, var list) in commentsBySource {
+            let wider = Self.sectionsFirst.contains(src) ? -1 : 1
+            list.sort { ($0.verse < start ? 1 : 0, $0.verse, $0.last * wider) < ($1.verse < start ? 1 : 0, $1.verse, $1.last * wider) }
+            commentsBySource[src] = list
+        }
+
+        // 2. Bulk fallback earlier comment for sources with no overlapping note (1 query instead of ~50).
+        if start > 1 {
+            let missing = wantedIDs.subtracting(commentsBySource.keys)
+            if !missing.isEmpty {
+                var best: [String: (verse: Int, rowid: Int, last: Int, text: String)] = [:]
+                db.query("""
+                    SELECT source,verse,last,text,rowid FROM comments WHERE book=? AND chapter=? AND verse<?
+                    """, [book, chapter, start]) { r in
+                    let src = r.text(0)
+                    guard missing.contains(src) else { return }
+                    let v = r.int(1), rowid = r.int(4)
+                    if let cur = best[src], (cur.verse, cur.rowid) > (v, rowid) { return }
+                    best[src] = (v, rowid, r.int(2), r.text(3))
+                }
+                for (src, hit) in best {
+                    commentsBySource[src] = [Comment(verse: hit.verse, last: hit.last, text: hit.text, earlier: true)]
+                }
+            }
+        }
+
+        // 3. Bulk article chips across all wanted commentary sources (1 query instead of per-source).
+        var chipToSources: [String: [String]] = [:]
+        var allChips: [String] = []
+        for s in wanted {
+            if let chips = Self.articleChips[s.id] {
+                for chip in chips {
+                    if chipToSources[chip] == nil { allChips.append(chip) }
+                    chipToSources[chip, default: []].append(s.id)
+                }
+            }
+        }
+        var articlesBySource: [String: [ArticleLink]] = [:]
+        if !allChips.isEmpty {
             db.query("""
-                SELECT verse,last,text FROM comments WHERE source=? AND book=? AND chapter=? AND verse<=? AND last>=?
-                ORDER BY verse,last,rowid
-                """, [source.id, book, chapter, end, start]) { r in
-                comments.append(Comment(verse: r.int(0), last: r.int(1), text: r.text(2)))
-            }
-            // A section's heading and opening paragraphs before its first verse's notes (the IVP commentary).
-            let wider = Self.sectionsFirst.contains(source.id) ? -1 : 1
-            comments.sort { ($0.verse < start ? 1 : 0, $0.verse, $0.last * wider) < ($1.verse < start ? 1 : 0, $1.verse, $1.last * wider) }
-            if comments.isEmpty {
-                db.query("""
-                    SELECT verse,last,text FROM comments WHERE source=? AND book=? AND chapter=? AND verse<?
-                    ORDER BY verse DESC,rowid DESC LIMIT 1
-                    """, [source.id, book, chapter, start]) { r in
-                    comments.append(Comment(verse: r.int(0), last: r.int(1), text: r.text(2), earlier: true))
+                SELECT DISTINCT a.id,a.source,a.title FROM article_refs r JOIN articles a ON a.id=r.article WHERE r.main=1
+                AND r.book=? AND r.start<=? AND r.finish>=? AND a.source IN (\(Self.placeholders(allChips)))
+                ORDER BY a.source DESC,a.title
+                """, [book, Self.position(chapter, end), Self.position(chapter, start)] + allChips) { r in
+                let link = ArticleLink(id: r.int(0), source: r.text(1), title: r.text(2))
+                for owner in chipToSources[link.source] ?? [] {
+                    articlesBySource[owner, default: []].append(link)
                 }
             }
-            var articles: [ArticleLink] = []
-            if let chips = Self.articleChips[source.id] {
-                db.query("""
-                    SELECT DISTINCT a.id,a.source,a.title FROM article_refs r JOIN articles a ON a.id=r.article WHERE r.main=1
-                    AND r.book=? AND r.start<=? AND r.finish>=? AND a.source IN (\(Self.placeholders(chips)))
-                    ORDER BY a.source DESC,a.title
-                    """, [book, Self.position(chapter, end), Self.position(chapter, start)] + chips) { r in
-                    articles.append(ArticleLink(id: r.int(0), source: r.text(1), title: r.text(2)))
-                }
-            }
-            let overview = overview(source.id, book, chapter)
+        }
+
+        // 4. Bulk chapter overviews (1 query instead of ~60).
+        var overviews: [String: String] = [:]
+        db.query("SELECT source,text FROM chapter_intros WHERE book=? AND chapter=?", [book, chapter]) { r in
+            let src = r.text(0)
+            if wantedIDs.contains(src) { overviews[src] = r.text(1) }
+        }
+
+        // 5. Bulk book introductions (1 query instead of ~60).
+        var introSources = Set<String>()
+        db.query("SELECT DISTINCT source FROM intros WHERE book=?", [book]) { r in
+            let src = r.text(0)
+            if wantedIDs.contains(src) { introSources.insert(src) }
+        }
+
+        return wanted.compactMap { source in
+            let comments = commentsBySource[source.id] ?? []
+            let overview = overviews[source.id]
+            let articles = articlesBySource[source.id] ?? []
             guard !comments.isEmpty || overview != nil || !articles.isEmpty else { return nil }
             return Commentary(source: source, comments: comments, overview: overview,
-                              introduction: introduces(source.id, book), articles: articles)
+                              introduction: introSources.contains(source.id), articles: articles)
         }
     }
 
@@ -664,15 +719,20 @@ final class OpenLibrary: @unchecked Sendable {
     func translations(book: String, chapter: Int, start: Int, end: Int) -> [Rendering] {
         guard let db, start >= 1, end >= start else { return [] }
         let last = min(end, start + 29)
-        return sources(kind: "translation").filter { $0.id != StudyBible.id }.compactMap { source in
-            var verses: [(verse: Int, text: String, notes: [String])] = []
-            db.query("SELECT verse,text,notes FROM bible WHERE source=? AND book=? AND chapter=? AND verse BETWEEN ? AND ? ORDER BY verse",
-                     [source.id, book, chapter, start, last]) { r in
-                let notes = r.optionalText(2).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String] } ?? []
-                verses.append((r.int(0), r.text(1), notes))
-            }
-            return verses.isEmpty ? nil : Rendering(source: source, verses: verses,
-                                                    numbers: numbers(source: source.id, book: book, chapter: chapter))
+        let wanted = sources(kind: "translation").filter { $0.id != StudyBible.id }
+        guard !wanted.isEmpty else { return [] }
+        let wantedIDs = wanted.map(\.id)
+        var bySource: [String: [(verse: Int, text: String, notes: [String])]] = [:]
+        db.query("SELECT source,verse,text,notes FROM bible WHERE source IN (\(Self.placeholders(wantedIDs))) AND book=? AND chapter=? AND verse BETWEEN ? AND ? ORDER BY source,verse",
+                 wantedIDs + [book, chapter, start, last]) { r in
+            let src = r.text(0)
+            let notes = r.optionalText(3).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String] } ?? []
+            bySource[src, default: []].append((r.int(1), r.text(2), notes))
+        }
+        return wanted.compactMap { source in
+            guard let verses = bySource[source.id], !verses.isEmpty else { return nil }
+            return Rendering(source: source, verses: verses,
+                             numbers: numbers(source: source.id, book: book, chapter: chapter))
         }
     }
 
@@ -841,9 +901,11 @@ final class OpenLibrary: @unchecked Sendable {
     static let septuagintColumns = ["LXX": "english", "LXXG": "greek", "LXXU": "updated"]
 
     private func hasColumn(_ table: String, _ column: String) -> Bool {
-        var found = false
-        db?.query("SELECT 1 FROM pragma_table_info(?) WHERE name=?", [table, column]) { _ in found = true }
-        return found
+        memo.hasColumn(table, column) {
+            var found = false
+            db?.query("SELECT 1 FROM pragma_table_info(?) WHERE name=?", [table, column]) { _ in found = true }
+            return found
+        }
     }
 
     // MARK: The BSB's English, word by word (server/bsb.py)
@@ -928,6 +990,14 @@ final class OpenLibrary: @unchecked Sendable {
             return (shown, n)
         }
         return BSBRenderings(total: counts.values.reduce(0, +), renderings: Array(rows))
+    }
+
+    /// Whether BSB has any rendering row for `strong` (O(1) index probe).
+    func hasBSBRenderings(_ strong: String) -> Bool {
+        guard let db, hasTable("bsb_words"), let bare = Self.bareStrong(strong) else { return false }
+        var found = false
+        db.query("SELECT 1 FROM bsb_words WHERE strong=? LIMIT 1", [bare]) { _ in found = true }
+        return found
     }
 
     /// Every way the BSB renders a Strong's number, gathered into renderings with their verses
@@ -1114,16 +1184,31 @@ final class OpenLibrary: @unchecked Sendable {
         var also: [ArticleRow]
     }
 
-    /// A dictionary's short name, as the web app labels them.
-    static func dictionaryName(_ source: String) -> String {
-        ["tyndale-dictionary": "Tyndale", "tyndale-profiles": "Profile", "tyndale-themes": "Theme", "isbe": "ISBE", "smith": "Smith",
-         "macarthur-articles": "MacArthur", "macarthur-charts": "MacArthur chart",
-         "rhb-articles": "Reformation Heritage", "rhb-helps": "Reformation Heritage",
-         "easton": "Easton", "vine": "Vine", "ats": "ATS", "hitchcock": "Hitchcock",
-         // Added 2026-10-07 (docs/native-plan.md decision 74).
-         "morrish": "Morrish", "ubs-fauna": "UBS Fauna", "ubs-flora": "UBS Flora", "ubs-realia": "UBS Realia",
-         "utley-topics": "Utley", "translation-words": "Translation Words", "translation-academy": "Translation Academy"][source] ?? source
+    /// Dictionaries' short names fixed here, where they differ or once did from the library's own
+    /// (Tyndale's profiles and themes are "Tyndale profile" and "Tyndale theme", not both "Tyndale",
+    /// and say whose beside the Life Application profiles).
+    static let dictionaryNames = [
+        "tyndale-dictionary": "Tyndale", "tyndale-profiles": "Tyndale profile", "tyndale-themes": "Tyndale theme", "isbe": "ISBE", "smith": "Smith",
+        "macarthur-articles": "MacArthur", "macarthur-charts": "MacArthur chart",
+        "rhb-articles": "Reformation Heritage", "rhb-helps": "Reformation Heritage",
+        "easton": "Easton", "vine": "Vine", "ats": "ATS", "hitchcock": "Hitchcock",
+        // Added 2026-10-07 (docs/native-plan.md decision 74).
+        "morrish": "Morrish", "ubs-fauna": "UBS Fauna", "ubs-flora": "UBS Flora", "ubs-realia": "UBS Realia",
+        "utley-topics": "Utley", "translation-words": "Translation Words", "translation-academy": "Translation Academy"]
+
+    /// A dictionary's short name: its fixed one above, else its short name (or name) in the library's
+    /// `sources`, so a dictionary added later is named with no Swift change (the badges and chips showed
+    /// "nkjv-words" and "quest-articles"); the id only when the library doesn't list it.
+    func dictionaryName(_ source: String) -> String {
+        if let fixed = Self.dictionaryNames[source] { return fixed }
+        guard let listed = sources(kind: "dictionary").first(where: { $0.id == source }) else { return source }
+        return [listed.short, listed.name].first { !$0.isEmpty } ?? source
     }
+
+    /// Not the instance method above: only the fixed label from `dictionaryNames`, else the raw id,
+    /// never the library's own name for a dictionary. For DebugScene's summary alone; screens and models
+    /// call `openLibrary.dictionaryName` (test_native_source holds every other caller to it).
+    static func dictionaryName(_ source: String) -> String { dictionaryNames[source] ?? source }
 
     private static let dictionaryRank = ["tyndale-themes": 0, "tyndale-profiles": 0, "macarthur-charts": 0, "macarthur-articles": 1,
                                          "tyndale-dictionary": 1, "isbe": 2, "easton": 2,
@@ -1140,30 +1225,84 @@ final class OpenLibrary: @unchecked Sendable {
         return found
     }
 
+    private static func formatSnippet(_ head: String, totalLength: Int, size: Int = 160) -> String {
+        let first = head.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return String(first.prefix(size)) + (totalLength > size ? "…" : "")
+    }
+
     /// Articles explaining a Greek word (Vine's, by Strong's number), for its word study.
     func articles(strong: String) -> [ArticleRow] {
         guard let db, hasTable("article_strongs"), let bare = Self.bareStrong(strong) else { return [] }
         var rows: [ArticleRow] = []
         db.query("""
-            SELECT a.id,a.source,a.title,a.refs FROM article_strongs s JOIN articles a ON a.id=s.article
+            SELECT a.id,a.source,a.title,a.refs,substr(a.text,1,400),length(a.text) FROM article_strongs s JOIN articles a ON a.id=s.article
             WHERE s.strong=? ORDER BY a.title
-            """, [bare]) { rows.append(ArticleRow(id: $0.int(0), source: $0.text(1), title: $0.text(2), refs: $0.int(3))) }
-        return rows.map { var r = $0; r.snippet = snippet(r.id); return r }
+            """, [bare]) {
+            rows.append(ArticleRow(id: $0.int(0), source: $0.text(1), title: $0.text(2), refs: $0.int(3),
+                                   snippet: Self.formatSnippet($0.text(4), totalLength: $0.int(5))))
+        }
+        return rows
     }
 
     /// Dictionary articles that cite the verses: those named by the verses' own words first, then by
     /// dictionary (Tyndale's, ISBE, Smith's), the most specific (citing fewest passages) first in each.
-    func articles(book: String, chapter: Int, start: Int, end: Int, words: Set<String> = []) -> [ArticleRow] {
+    func articles(book: String, chapter: Int, start: Int, end: Int, words: Set<String> = [], includeSnippets: Bool = true) -> [ArticleRow] {
         guard let db, start >= 1, end >= start else { return [] }
         var rows: [ArticleRow] = []
-        db.query("""
-            SELECT a.id,a.source,a.title,a.refs FROM articles a WHERE a.id IN (SELECT article FROM article_refs
-            WHERE book=? AND start<=? AND finish>=?) ORDER BY a.refs,a.title
-            """, [book, Self.position(chapter, end), Self.position(chapter, start)]) {
-            rows.append(ArticleRow(id: $0.int(0), source: $0.text(1), title: $0.text(2), refs: $0.int(3)))
+        if includeSnippets {
+            db.query("""
+                SELECT a.id,a.source,a.title,a.refs,substr(a.text,1,400),length(a.text) FROM articles a WHERE a.id IN (SELECT article FROM article_refs
+                WHERE book=? AND start<=? AND finish>=?) ORDER BY a.refs,a.title
+                """, [book, Self.position(chapter, end), Self.position(chapter, start)]) {
+                rows.append(ArticleRow(id: $0.int(0), source: $0.text(1), title: $0.text(2), refs: $0.int(3),
+                                       snippet: Self.formatSnippet($0.text(4), totalLength: $0.int(5))))
+            }
+        } else {
+            db.query("""
+                SELECT a.id,a.source,a.title,a.refs FROM articles a WHERE a.id IN (SELECT article FROM article_refs
+                WHERE book=? AND start<=? AND finish>=?) ORDER BY a.refs,a.title
+                """, [book, Self.position(chapter, end), Self.position(chapter, start)]) {
+                rows.append(ArticleRow(id: $0.int(0), source: $0.text(1), title: $0.text(2), refs: $0.int(3)))
+            }
         }
-        rows = Array(Self.stable(rows) { (Self.namedHere($0.title, words) ? 0 : 1, Self.dictionaryRank[$0.source] ?? 4) }.prefix(60))
-        return rows.map { var r = $0; r.snippet = snippet(r.id); return r }
+        return Array(Self.stable(rows) { (Self.namedHere($0.title, words) ? 0 : 1, Self.dictionaryRank[$0.source] ?? 4) }.prefix(60))
+    }
+
+    /// An article's words around its reference to this chapter and verse ("Rom. 8:28", "8:28"), from
+    /// the start of that sentence (lane Everything blurbs); its opening when it names the verse no
+    /// other way (a range, a whole chapter).
+    func around(article id: Int, chapter: Int, verse: Int, size: Int = 420) -> String {
+        var text = ""
+        db?.query("SELECT text FROM articles WHERE id=?", [id]) { text = $0.text(0) }
+        let flat = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard let at = flat.range(of: "(?<![\\d:])\(chapter):\(verse)(?!\\d)", options: .regularExpression)?.lowerBound else {
+            return String(flat.prefix(size))
+        }
+        // The sentence it's in begins after the last full stop before it with a capital after the space
+        // (a backwards regular-expression search found the first: Vine's Purpose began a word early).
+        let before = flat[..<at]
+        let stop = try? Regex("[.!?;] (?=[A-Z“\"‘'(])")
+        let start = stop.flatMap { before.ranges(of: $0).last?.upperBound } ?? flat.startIndex
+        return String(Self.withoutLabels(String(flat[start...])).prefix(size))
+    }
+
+    /// Vine's entry labels ("A-2 Noun Strongs 4286: ", "1 Strongs 2064: ") taken out of its text.
+    static func withoutLabels(_ text: String) -> String {
+        text.replacingOccurrences(of: "(?<![\\w:])(?:[A-Z]-)?\\d+ (?:[A-Z][a-z]+(?: (?:and )?[A-Z][a-z]+)* )?Strongs \\d+: ?",
+                                  with: "", options: .regularExpression)
+    }
+
+    /// Each writer's first comment on the verses, in the Fathers tab's order (lane Everything blurbs).
+    func firstComments(book: String, chapter: Int, start: Int, end: Int) -> [String: String] {
+        guard let db, start >= 1, end >= start, hasTable("father_comments") else { return [:] }
+        var found: [String: String] = [:]
+        db.query("""
+            SELECT c.father,c.text FROM father_comments c WHERE c.book=? AND c.start<=? AND c.finish>=?
+            ORDER BY (c.finish-c.start) > 1000, c.year, c.father, c.start, c.id LIMIT 400
+            """, [book, Self.position(chapter, end), Self.position(chapter, start)]) { r in
+            if found[r.text(0)] == nil { found[r.text(0)] = r.text(1) }
+        }
+        return found
     }
 
     func snippet(_ id: Int, size: Int = 160) -> String {
@@ -1614,11 +1753,7 @@ final class OpenLibrary: @unchecked Sendable {
 
     /// A library built since the hymn books came in (0.61) has each hymn's collection, number and
     /// metre; an older one is all the Open Hymnal's.
-    var hasHymnCollections: Bool {
-        var found = false
-        db?.query("SELECT 1 FROM pragma_table_info('hymns') WHERE name='collection'") { _ in found = true }
-        return found
-    }
+    var hasHymnCollections: Bool { hasColumn("hymns", "collection") }
 
     /// The columns `hymnRow` reads, as either kind of library has them.
     private var hymnColumns: String {
@@ -1746,25 +1881,27 @@ final class OpenLibrary: @unchecked Sendable {
     /// chain of verses (kept as references, so they read in NASB95).
     func devotional(day: String) -> Devotional? {
         guard let db, day.count == 5 else { return nil }
-        var readings: [Reading] = []
-        if hasTable("devotional") {
-            db.query("SELECT source,day,time,title,quote,book,start,finish,text FROM devotional WHERE day=? ORDER BY time DESC", [day]) { r in
-                let ref = r.text(5).isEmpty ? nil : Ref(book: r.text(5), start: r.int(6), finish: r.int(7))
-                readings.append(Reading(source: r.text(0), day: r.text(1), time: r.text(2), title: r.text(3), quote: r.text(4), text: r.text(8), ref: ref))
-            }
-        }
-        var light: [DailyLight] = []
-        if hasTable("daily_light") {
-            db.query("SELECT time,refs FROM daily_light WHERE day=? ORDER BY time DESC", [day]) { r in
-                let refs = ((try? JSONSerialization.jsonObject(with: Data(r.text(1).utf8))) as? [[Any]] ?? []).compactMap { item -> Ref? in
-                    guard item.count == 3, let book = item[0] as? String, let a = item[1] as? Int, let f = item[2] as? Int else { return nil }
-                    return Ref(book: book, start: a, finish: f)
+        return memo.devotional(day) {
+            var readings: [Reading] = []
+            if hasTable("devotional") {
+                db.query("SELECT source,day,time,title,quote,book,start,finish,text FROM devotional WHERE day=? ORDER BY time DESC", [day]) { r in
+                    let ref = r.text(5).isEmpty ? nil : Ref(book: r.text(5), start: r.int(6), finish: r.int(7))
+                    readings.append(Reading(source: r.text(0), day: r.text(1), time: r.text(2), title: r.text(3), quote: r.text(4), text: r.text(8), ref: ref))
                 }
-                light.append(DailyLight(time: r.text(0), refs: refs))
             }
+            var light: [DailyLight] = []
+            if hasTable("daily_light") {
+                db.query("SELECT time,refs FROM daily_light WHERE day=? ORDER BY time DESC", [day]) { r in
+                    let refs = ((try? JSONSerialization.jsonObject(with: Data(r.text(1).utf8))) as? [[Any]] ?? []).compactMap { item -> Ref? in
+                        guard item.count == 3, let book = item[0] as? String, let a = item[1] as? Int, let f = item[2] as? Int else { return nil }
+                        return Ref(book: book, start: a, finish: f)
+                    }
+                    light.append(DailyLight(time: r.text(0), refs: refs))
+                }
+            }
+            guard !readings.isEmpty || !light.isEmpty else { return nil }
+            return Devotional(sources: sources(kind: "devotional"), readings: readings, dailyLight: light)
         }
-        guard !readings.isEmpty || !light.isEmpty else { return nil }
-        return Devotional(sources: sources(kind: "devotional"), readings: readings, dailyLight: light)
     }
 
     /// "10-04" for a date, in this device's calendar.
@@ -1890,26 +2027,29 @@ final class OpenLibrary: @unchecked Sendable {
     /// that meaning in (the first 200). `here`: a verse whose meanings are marked (`Sense.here`).
     func senses(_ strong: String, at here: ReferenceData.Place? = nil) -> Senses? {
         guard let db, let bare = Self.bareStrong(strong), hasTable("senses") else { return nil }
-        var found: [Sense] = []
-        db.query("SELECT lemma,code,domains,definition,glosses,comments,refs,machine,ord FROM senses WHERE strong=? ORDER BY lemma,ord", [bare]) { r in
-            let domains = ((try? JSONSerialization.jsonObject(with: Data(r.text(2).utf8))) as? [[String: String]] ?? [])
-                .map { Sense.Domain(code: $0["code"] ?? "", label: $0["label"] ?? "") }
-            let glosses = ((try? JSONSerialization.jsonObject(with: Data(r.text(4).utf8))) as? [String] ?? []).map(Self.ubsText)
-            let refs = (try? JSONSerialization.jsonObject(with: Data(r.text(6).utf8))) as? [[Any]] ?? []
-            let places = refs.prefix(200).compactMap { item -> ReferenceData.Place? in
-                guard item.count == 3, let b = item[0] as? String, let c = item[1] as? Int, let v = item[2] as? Int else { return nil }
-                return ReferenceData.Place(book: b, chapter: c, verse: v)
+        let key = here.map { "\(bare)|\($0.book)|\($0.chapter)|\($0.verse)" } ?? bare
+        return memo.senses(key) {
+            var found: [Sense] = []
+            db.query("SELECT lemma,code,domains,definition,glosses,comments,refs,machine,ord FROM senses WHERE strong=? ORDER BY lemma,ord", [bare]) { r in
+                let domains = ((try? JSONSerialization.jsonObject(with: Data(r.text(2).utf8))) as? [[String: String]] ?? [])
+                    .map { Sense.Domain(code: $0["code"] ?? "", label: $0["label"] ?? "") }
+                let glosses = ((try? JSONSerialization.jsonObject(with: Data(r.text(4).utf8))) as? [String] ?? []).map(Self.ubsText)
+                let refs = (try? JSONSerialization.jsonObject(with: Data(r.text(6).utf8))) as? [[Any]] ?? []
+                let places = refs.prefix(200).compactMap { item -> ReferenceData.Place? in
+                    guard item.count == 3, let b = item[0] as? String, let c = item[1] as? Int, let v = item[2] as? Int else { return nil }
+                    return ReferenceData.Place(book: b, chapter: c, verse: v)
+                }
+                let isHere = here.map { h in
+                    refs.contains { $0.count == 3 && $0[0] as? String == h.book && $0[1] as? Int == h.chapter && $0[2] as? Int == h.verse }
+                } ?? false
+                found.append(Sense(lemma: r.text(0), code: r.text(1), domains: domains, definition: Self.ubsText(r.text(3)), glosses: glosses,
+                                   comments: Self.ubsText(r.text(5)), machine: r.int(7) != 0, count: refs.count, refs: places, here: isHere,
+                                   ord: r.int(8)))
             }
-            let isHere = here.map { h in
-                refs.contains { $0.count == 3 && $0[0] as? String == h.book && $0[1] as? Int == h.chapter && $0[2] as? Int == h.verse }
-            } ?? false
-            found.append(Sense(lemma: r.text(0), code: r.text(1), domains: domains, definition: Self.ubsText(r.text(3)), glosses: glosses,
-                               comments: Self.ubsText(r.text(5)), machine: r.int(7) != 0, count: refs.count, refs: places, here: isHere,
-                               ord: r.int(8)))
+            guard !found.isEmpty else { return nil }
+            let language = String(bare.prefix(1))
+            return Senses(strong: bare, language: language, senses: found, attribution: sources(kind: "senses").first { $0.id == "ubs-\(language)" }?.licence ?? "")
         }
-        guard !found.isEmpty else { return nil }
-        let language = String(bare.prefix(1))
-        return Senses(strong: bare, language: language, senses: found, attribution: sources(kind: "senses").first { $0.id == "ubs-\(language)" }?.licence ?? "")
     }
 
     /// Every word given a meaning in one semantic domain (Louw–Nida for Greek, SDBH for Hebrew).

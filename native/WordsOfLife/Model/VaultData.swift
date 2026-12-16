@@ -140,6 +140,7 @@ final class VaultData {
     private let cacheLock = NSLock()
     private var cache: (stamp: String, hashes: [String], dims: Int, flat: ContiguousArray<Float>)?
     private var dailyCache: (stamp: String, entries: [String: [DailyEntry]])?
+    private var collectionsCache: (version: String, found: [Collection])?
     var isAvailable: Bool { db != nil }
 
     init(folder: URL = ReferenceData.folder) {
@@ -155,7 +156,42 @@ final class VaultData {
         cacheLock.withLock {
             cache = nil
             dailyCache = nil
+            collectionsCache = nil
         }
+    }
+
+    /// A book or a sermon collection in the vault, counted.
+    struct Collection {
+        let name: String, author: String, kind: String
+        let documents: Int, words: Int
+    }
+    #if DEBUG
+    /// How many times the documents were counted, not found counted (the tests count them).
+    private(set) var collectionCounts = 0
+    #endif
+
+    /// Your books, then the sermon collections (Example Chapel, Desiring God, Gospel in Life). Counting them reads every
+    /// document's row (about 45 ms on the Mac), and the sidebar asks several times a redraw, so the count is kept
+    /// until the vault's file is replaced or written to.
+    func collections() -> [Collection] {
+        guard let db else { return [] }
+        let version = db.version()
+        if let version, let hit = cacheLock.withLock({ collectionsCache?.version == version ? collectionsCache?.found : nil }) { return hit }
+        var found: [Collection] = []
+        db.query("""
+            SELECT collection, COUNT(*), SUM(words), MAX(COALESCE(author,'')), MIN(kind) FROM documents WHERE kind IN ('book','sermon')
+            GROUP BY collection ORDER BY MIN(kind), collection
+            """) { r in
+            found.append(Collection(name: r.text(0), author: r.text(3), kind: r.text(4), documents: r.int(1), words: r.int(2)))
+        }
+        cacheLock.withLock {
+            #if DEBUG
+            collectionCounts += 1
+            #endif
+            // Nothing found may be a query that failed (a file mid-swap): asked again, never kept.
+            collectionsCache = found.isEmpty ? nil : version.map { ($0, found) }
+        }
+        return found
     }
 
     /// A document's id from its path in the vault (a topic study keeps documents by path).
@@ -191,11 +227,22 @@ final class VaultData {
         return s
     }
 
+    private var vaultFolderLoaded = false
+    private var vaultFolderCached: URL?
+
     /// The vault folder, for a notebook's canvas (on the Mac, where the vault is).
+    /// Reads only `meta.vault` (cached) instead of `status()`, which runs full-table `COUNT(DISTINCT hash)` queries.
     var vaultFolder: URL? {
-        let path = status().vault
-        guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { return nil }
-        return URL(fileURLWithPath: path, isDirectory: true)
+        cacheLock.withLock {
+            if vaultFolderLoaded { return vaultFolderCached }
+            var path = ""
+            db?.query("SELECT value FROM meta WHERE key='vault' LIMIT 1") { path = $0.text(0) }
+            let url = (!path.isEmpty && FileManager.default.fileExists(atPath: path))
+                ? URL(fileURLWithPath: path, isDirectory: true) : nil
+            vaultFolderCached = url
+            vaultFolderLoaded = true
+            return url
+        }
     }
 
     private static let cardColumns = "d.id,d.path,d.kind,d.grp,d.collection,d.title,d.author,d.date,d.url"

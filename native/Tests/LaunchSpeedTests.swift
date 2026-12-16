@@ -30,6 +30,7 @@ import XCTest
         DrawingFiles.busyTimeout = 2000
         StudyActions.failMarkReads = false
         LeafMigrationCache.beforeCountingForTests = nil
+        LeafMigrationCache.afterReadingForTests = nil
     }
 
     /// A study on disk with a second container on the same store: what another device's batch is to this one
@@ -409,6 +410,29 @@ import XCTest
         LeafMigrationCache.beforeCountingForTests = nil
         cache.checkArrivalsForTests()
         XCTAssertTrue(actions.acceptedLeafReading().pieces.contains { $0.uid == "arrived-as-it-counted" }, "counted, and in the reading")
+        XCTAssertEqual(actions.acceptedLeafRuleSources().rows.map(\.uid).sorted(), actions.readableWritingPieces().map(\.uid).sorted())
+    }
+
+    /// And one that commits once the pieces are read, whose rows the same call hands to the reading (lane ipad-2x).
+    func testABatchCommittingAfterTheIndexReadsThePiecesIsInTheNextReading() throws {
+        let (model, second) = try studyOnDisk()
+        let actions = model.actions, context = actions.context, cache = LeafMigrationCache.of(context)
+        context.insert(leafPiece(on: "a-leaf", at: elsewhere("Example", 1), sermon: "a-sermon"))
+        try context.save()
+        cache.dropForTests()
+        XCTAssertNil(cache.coverage, "the index isn't built")
+        var arrived = false
+        LeafMigrationCache.afterReadingForTests = { [self] in
+            guard !arrived else { return }
+            arrived = true
+            arrive("arrived-after-it-read", through: second)
+        }
+        // Built without the main queue turning: the other container's notices haven't been heard.
+        XCTAssertFalse(actions.acceptedLeafReading().pieces.isEmpty)
+        XCTAssertTrue(arrived)
+        LeafMigrationCache.afterReadingForTests = nil
+        cache.checkArrivalsForTests()
+        XCTAssertTrue(actions.acceptedLeafReading().pieces.contains { $0.uid == "arrived-after-it-read" }, "not counted, so the next look reads it again")
         XCTAssertEqual(actions.acceptedLeafRuleSources().rows.map(\.uid).sorted(), actions.readableWritingPieces().map(\.uid).sorted())
     }
 

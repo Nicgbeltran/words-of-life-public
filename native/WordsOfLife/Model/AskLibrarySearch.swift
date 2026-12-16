@@ -371,7 +371,7 @@ final class AskLibrarySearch: AskSearching {
                         target: .article(id),
                         kind: "Dictionary",
                         heading: article.row.title,
-                        detail: article.source?.name ?? OpenLibrary.dictionaryName(article.row.source),
+                        detail: article.source?.name ?? openLibrary.dictionaryName(article.row.source),
                         text: excerpt
                     ))
                 }

@@ -21,11 +21,24 @@ import UIKit
 
 @MainActor struct KeepClippingButton: View {
     let words: String
-    let source: ClippingSource
+    let resolveSource: () -> ClippingSource?
     @State private var capture: ClippingCapture?
+
+    init(words: String, source: ClippingSource) {
+        self.words = words
+        self.resolveSource = { source }
+    }
+
+    init(words: String, resolveSource: @escaping () -> ClippingSource?) {
+        self.words = words
+        self.resolveSource = resolveSource
+    }
+
     var body: some View {
         Button {
-            capture = .paragraph(words: words, source: source, selectedWords: Self.selectedWords())
+            if let source = resolveSource() {
+                capture = .paragraph(words: words, source: source, selectedWords: Self.selectedWords())
+            }
         } label: {
             Label("Keep as clipping", systemImage: "rectangle.stack.badge.plus")
                 #if os(iOS)
@@ -304,6 +317,7 @@ import UIKit
     @State private var error: String?
     @State private var quote = false
     @State private var excerptExpanded = false
+    @State private var editedComment = false
     private var passage: Daily.Passage? { card.source?.related.map { Daily.Passage(book: $0.book, chapter: $0.chapter, start: $0.start, end: $0.end) } }
 
     var body: some View {
@@ -323,6 +337,7 @@ import UIKit
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .sheet(isPresented: $quote) { QuotationSheet(quotation: card.quotation, passage: passage) }
         .task(id: "\(card.uid)/\(model.revision)") { draft.load(model.actions) }
+        .onDisappear { if editedComment { editedComment = false; model.changed() } }
         .accessibilityElement(children: .contain).accessibilityIdentifier("clippings.card.\(card.uid)")
     }
     private var excerptView: some View {
@@ -357,7 +372,7 @@ import UIKit
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 60, alignment: .topLeading)
         }
             .overlay {
-                TextEditor(text: Binding(get: { draft.text }, set: { draft.edit($0, actions: model.actions); model.changed() }))
+                TextEditor(text: Binding(get: { draft.text }, set: { draft.edit($0, actions: model.actions); editedComment = true }))
                     .font(.reading(14)).scrollDisabled(true).scrollContentBackground(.hidden)
                     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 60, alignment: .topLeading)
                     .accessibilityLabel("Your comment, saved as you type").accessibilityIdentifier("clippings.comment")

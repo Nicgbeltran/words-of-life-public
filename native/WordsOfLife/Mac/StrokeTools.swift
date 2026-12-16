@@ -421,6 +421,22 @@ final class StrokeTools {
     private var reach: Double { 10 / max(scale, 0.01) }
     var lift: Double { 30 / max(scale, 0.01) }
 
+    /// A chosen photo's picture size, for its side handles (nil while it's coming from iCloud).
+    func photoPixels(_ t: DrawingData.Text) -> CGSize? {
+        guard let uid = t.photo, let image = PagePhotos.image(uid) else { return nil }
+        return CGSize(width: image.width, height: image.height)
+    }
+
+    /// Whether a chosen photo shows its side handles at this scale (TextBoxes.photoSides).
+    func showsSides(_ t: DrawingData.Text) -> Bool {
+        t.isPhoto && TextBoxes.photoSides(t, pixels: photoPixels(t), scale: scale)
+    }
+
+    /// The chosen box's handle under a page point, as paintLasso draws them.
+    func boxHandle(at p: CGPoint, of t: DrawingData.Text) -> TextBoxes.Handle? {
+        TextBoxes.handle(at: p, of: t, reach: reach, lift: lift, sides: showsSides(t))
+    }
+
     /// The text box under a page point: front ones first, the last drawn of each layer first.
     func hit(_ p: V) -> Int? {
         let texts = page().texts
@@ -452,10 +468,10 @@ final class StrokeTools {
         // The lasso on tape: the tape's (a click lifts it, lassoEnd), even over a chosen text box,
         // all but the box's side pills.
         if tools.mode == .lasso, DrawingTape.hit(page().tapes, at: p, slop: 3 / max(scale, 0.01)) != nil,
-           !(single.map { now.indices.contains($0) && [.left, .right].contains(TextBoxes.handle(at: point, of: now[$0], reach: reach)) } ?? false) {
+           !(single.map { now.indices.contains($0) && boxHandle(at: point, of: now[$0]).map { $0 != .inside } == true } ?? false) {
             return false
         }
-        if let i = single, now.indices.contains(i), let h = TextBoxes.handle(at: point, of: now[i], reach: reach) {
+        if let i = single, now.indices.contains(i), let h = boxHandle(at: point, of: now[i]) {
             press = h == .inside ? .box(i, now[i], p, chosen: true) : .handle(h, i, now[i], p)
             return true
         }
@@ -477,7 +493,8 @@ final class StrokeTools {
         switch press {
         case .handle(let h, let i, let t0, let start):
             pressMoved = true
-            now.texts[i] = TextBoxes.dragged(t0, h, from: CGPoint(x: start.x, y: start.y), to: CGPoint(x: p.x, y: p.y), centred: centred, page: size)
+            now.texts[i] = TextBoxes.dragged(t0, h, from: CGPoint(x: start.x, y: start.y), to: CGPoint(x: p.x, y: p.y), centred: centred, page: size,
+                                             pixels: photoPixels(t0))
             show(now)
         case .box(let i, let t0, let start, _):
             if !pressMoved, ShapeRecognizer.distance(p, start) * scale < 4 { return }
@@ -498,7 +515,8 @@ final class StrokeTools {
         guard let pressed = press else { return }
         press = nil
         switch pressed {
-        case .handle(_, let i, _, _):
+        case .handle(let h, let i, let t0, _):
+            if pressMoved, t0.isPhoto, page().texts.indices.contains(i), page().texts[i] != t0 { PhotoHandlesUse.count(h) }
             keep(i)
         case .box(let i, _, _, let chosen):
             if pressMoved {
@@ -619,8 +637,14 @@ final class StrokeTools {
                 let b = DrawingTexts.bounds(now.texts[i])
                 menu = .init(rect: CGRect(x: b.minX * scale, y: b.minY * scale, width: b.width * scale, height: b.height * scale),
                              strokes: 0, texts: 1, style: TextStyle(now.texts[i]), locked: now.texts[i].locked, front: now.texts[i].front, editing: true)
-            } else if let b = box {
+            } else if var b = box {
                 let chosen = selectedTexts.filter { now.texts.indices.contains($0) }
+                if let i = single, now.texts.indices.contains(i), now.texts[i].isPhoto, !now.texts[i].locked,
+                   let r = TextBoxes.handles(now.texts[i], lift: lift, sides: false).first(where: { $0.0 == .rotate })?.1 {
+                    // The bar keeps clear of a chosen photo's Rotate handle (lane photo-handles).
+                    let s = 14 / max(scale, 0.01)
+                    b = b.union(CGRect(x: r.x - s, y: r.y - s, width: 2 * s, height: 2 * s))
+                }
                 let shape = selectedShapes.first { now.shapes.indices.contains($0) }.map { now.shapes[$0] }
                 menu = .init(rect: CGRect(x: b.minX * scale, y: b.minY * scale, width: b.width * scale, height: b.height * scale),
                              strokes: selected.count, texts: chosen.count, style: chosen.first { !now.texts[$0].isPhoto }.map { TextStyle(now.texts[$0]) },

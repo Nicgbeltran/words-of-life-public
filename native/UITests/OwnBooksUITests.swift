@@ -32,7 +32,7 @@ final class OwnBooksUITests: XCTestCase {
         app.launchEnvironment["WOL_DEMO"] = "ownbook=\(pdf),ownbook-add"
         app.launchArguments = ["-drawingTypedWordsOpen", "NO", "-readingTabs", "()", "-readingTabs.library", "-1",
                                "-readingTabs.showing", "", "-readingTabs.tiles", "", "-besideOpen", "NO"]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
         #endif
     }

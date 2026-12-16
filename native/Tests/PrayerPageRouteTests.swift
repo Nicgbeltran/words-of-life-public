@@ -20,6 +20,9 @@ final class PrayerPageRouteTests: XCTestCase {
         try container.mainContext.save()
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         model = AppModel(library: try Library.inMemory(), context: container.mainContext, defaults: defaults, keepsArchive: false)
+        // Not the tabs another test (or an earlier run) saved: a window's tiles are kept in UserDefaults.standard
+        // whatever the model's own defaults are, and a saved tab in front changes what these tests read.
+        model.tiles = AppModel.startingTiles()
     }
 
     override func tearDown() async throws {

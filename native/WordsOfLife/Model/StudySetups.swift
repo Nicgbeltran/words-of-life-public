@@ -299,7 +299,23 @@ final class StudyArrangement {
         }
     }
 
-    var setup: Setup { (try? JSONDecoder().decode(Setup.self, from: Data(setupJSON.utf8))) ?? Setup() }
+    private static let setupCacheLock = NSLock()
+    nonisolated(unsafe) private static var setupCache: [String: Setup] = [:]
+
+    var setup: Setup {
+        Self.setupCacheLock.lock()
+        if let hit = Self.setupCache[setupJSON] {
+            Self.setupCacheLock.unlock()
+            return hit
+        }
+        Self.setupCacheLock.unlock()
+        let decoded = (try? JSONDecoder().decode(Setup.self, from: Data(setupJSON.utf8))) ?? Setup()
+        Self.setupCacheLock.lock()
+        if Self.setupCache.count > 256 { Self.setupCache.removeAll() }
+        Self.setupCache[setupJSON] = decoded
+        Self.setupCacheLock.unlock()
+        return decoded
+    }
 
     static func json(_ setup: Setup) -> String {
         let encoder = JSONEncoder()

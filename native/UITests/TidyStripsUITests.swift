@@ -28,7 +28,7 @@ final class TidyStripsUITests: XCTestCase {
         app = XCUIApplication()
         app.launchEnvironment["WOL_LOCAL_ONLY"] = "1"
         app.launchEnvironment["WOL_REFERENCE_SYNC"] = "0"
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
         #endif
     }

@@ -123,11 +123,13 @@ extension AppModel {
         let note = leaf.noteUID.flatMap(actions.note)
         if let note, note.deletedAt != nil { problem = "Note is in Trash. Restore it first."; return }
         let parked = tab.flatMap { boxTabs.parked[$0] }
-        let pages = actions.leafPages(leaf)
-        let pageUID = page ?? parked?.page ?? pages.first?.0 ?? UUID().uuidString.lowercased()
-        guard !actions.unsupportedLeafPages(leaf).contains(pageUID) else { problem = WritingLeaves.newerPageMessage; return }
-        let saved = pages.first { $0.0 == pageUID }?.1
-        let baseline = actions.leafElements(leaf, page: pageUID)
+        let rows = actions.writingPieces(place: leaf.uid)
+        let empty = actions.nothingWritten(on: leaf, rows: rows)  // then nothing of the study is read for it (lane ipad-2x)
+        let pageUIDs = empty ? [] : actions.leafPageUIDs(leaf, pieces: rows)
+        let pageUID = page ?? parked?.page ?? pageUIDs.first ?? UUID().uuidString.lowercased()
+        guard !actions.unsupportedLeafPages(leaf, pieces: rows).contains(pageUID) else { problem = WritingLeaves.newerPageMessage; return }
+        let saved = empty ? nil : actions.leafPage(leaf, page: pageUID, pieces: rows)
+        let baseline = empty ? [] : actions.leafElements(leaf, page: pageUID, pieces: rows)
         // Its writing is here but not the page it continues: a blank canvas saved over it would read as all
         // of it erased (as a sermon's page is refused, Model/SermonBox.swift).
         if saved == nil, !baseline.isEmpty {
@@ -338,6 +340,7 @@ extension AppModel {
                 if let savedLeaf = actions.leaf(leafUID) { adoptLeafMarkReading(controller, leaf: savedLeaf, page: page, drawing: data) }
             }
             finishDrawingRecovery(request)
+            controller?.savedRequest = request
             editing = next; drawing = request
             changed(); message = "The leaf is saved as a new note"; return true
         } catch { if staged { context.rollback() }; report(error); return false }
@@ -390,6 +393,19 @@ extension AppModel {
             controller?.saved(data)
             finishDrawingRecovery(request)
             drawing = close ? nil : request
+            return true
+        }
+        // A leaf removed while its page was open, here or on another device (the author, 2026-12-07: two leaves removed
+        // with their tabs open left the box unable to save, park or close, its alert back at every turn and its
+        // recovery copy reopening it at launch). The leaf stays removed and its writing is kept with it, so Restore
+        // brings back every stroke; with nothing new on the page there is nothing to keep. The box closes only when
+        // its caller closes it (Done, the tab's ×) or it parks (`parkLeafBox` closes it and its tab): a save at a
+        // pause in the writing never takes the box from under the Pencil.
+        let removedLeaf = actions.leaf(uid).map { $0.removedAt != nil } ?? false
+        if removedLeaf, !request.hasUnsavedRecovery, controller?.questionsChanged != true,
+           !(controller.map { $0.modified(data, from: request.initial) } ?? (data != request.initial)) {
+            controller?.saved(data)
+            if close { closeDrawingBox() }
             return true
         }
         // Whether this save began a journal day (its first writing): the journal's lists and Today's line
@@ -456,7 +472,7 @@ extension AppModel {
                 }
                 kept = try actions.writeLeaf(leaf, page: page, baseline: controller?.canvasLeafBaseline ?? request.leafBaseline, drawing: data,
                                       replaces: controller?.leafReplacements ?? request.leafReplacements, history: controller?.leafHistory, saving: false,
-                                      appendedTo: appendedTo)
+                                      appendedTo: appendedTo, toRemoved: removedLeaf)
                 try actions.recordLeafQuestions(marks, baseline: markBaseline, leaf: leaf, page: page, requiringComparison: comparing)
             }
             staged = false
@@ -480,7 +496,8 @@ extension AppModel {
                 request.questions = controller.questions; request.questionsBaseline = controller.questionsBaseline
             }
             finishDrawingRecovery(request)
-            drawing = close ? nil : request
+            controller?.savedRequest = request
+            if close { drawing = nil } else { keepSavedPage(request) }
             if journalBegan { journalChanged(); changed() }
             if let savedEditor {
                 if let unsaved { workSaved(savedEditor, was: unsaved, work: work); noteSavedForDrawing(savedEditor, was: unsaved) }
@@ -497,7 +514,8 @@ extension AppModel {
                 // closes or goes behind, not for every pause in the writing (1.5 s on the iPad simulator).
                 scrollWritten(ink: false, leaf: true)
             }
-            if close { message = "Leaf saved" }
+            if removedLeaf, close { message = "Kept with the removed leaf (Restore brings it back)" }
+            else if close { message = "Leaf saved" }
             return true
         } catch { if staged { context.rollback() }; report(error); return false }
     }

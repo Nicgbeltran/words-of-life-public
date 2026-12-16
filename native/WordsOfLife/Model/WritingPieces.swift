@@ -11,6 +11,22 @@ import SwiftData
 /// What was written at one place in one go (a Pencil lift, a Pen go). Never changed once saved.
 @Model
 final class WritingPiece {
+    // Lane journal-speed: the journal adds a day of pieces every day, each carrying its strokes inline, so a read
+    // scoped by session or place walked the whole table (1.1 GB on five years: 0.22 s warm, 5.3 s cold, each time).
+    // Indexed, the store answers those reads from the index: a day's rows in 0.1 ms, the journal's count in 3 ms.
+    // Local to the store: CloudKit mirrors fields and records, not indexes. `Store.fingerprint` names them, so the
+    // build that adds one copies the study before SwiftData migrates it. An index alone leaves the entity's version
+    // hash as it was, so a study made before it never migrated and kept walking the table (the five-years seed opened
+    // by the indexed build had no index, 2026-12-06): the hash modifier on `sessionUID` changes the hash once, and
+    // SwiftData's migration builds the indexes. Change it again only to rebuild them.
+    // The session's index carries the note too: whether a row is a journal day's own is then answered from the
+    // index alone (`JournalWriting.studyRows`, the journal's count), and a read by session alone still uses it.
+    // The uid's: a piece looked for by its uid (a journal day's printed section, at every save of its first page)
+    // walked the table, 0.21 s of the screen's thread at each save on five years.
+    // The chapter's (lane ipad-2x): whether a sermon could mark a chapter (`sermonMarkCandidates`) is asked at every
+    // change to a page, and walked the table each time, 0.2 s and more of the iPad's thread.
+    #Index<WritingPiece>([\.sessionUID, \.noteUID], [\.placeUID], [\.sessionUID, \.pageUID], [\.uid], [\.book, \.chapter])
+
     /// A UUID when written; a migrated piece's is a hash of its whole content.
     var uid: String = ""
     /// "words" (ink on the text), "margin", "room". N3 adds "leaf", N4 "scroll": a device that
@@ -50,7 +66,7 @@ final class WritingPiece {
     var pageGeometryJSON: String?
     /// Frozen first-move coverage; later legacy revisions never change this leaf.
     @Attribute(.allowsCloudEncryption) var leafMoveJSON: String?
-    var sessionUID: String?
+    @Attribute(hashModifier: "ipad-2x-indexes") var sessionUID: String?
     var createdAt: Date = Date.now
     /// The device's name; "" on every migrated row.
     var device: String = ""
@@ -146,6 +162,74 @@ enum WritingBodies {
     }
 }
 
+/// A whole page's bodies, the ones not yet kept worked out side by side (lane ipad-2x): opening a page works out two
+/// bodies a stroke in one go, and one thread did it, 0.4 s of the freeze on a page of 5,000 strokes. Each body is a
+/// function of its one value, and they're kept in the page's order, so every body given is the one `stroke(_:)` and
+/// `canvas(_:_:)` would have given, one at a time.
+extension WritingBodies {
+    /// Fewer than this and one thread is as quick.
+    static let sideBySide = 64
+
+    static func strokes(_ list: [DrawingData.Stroke]) -> [String] {
+        var bodies = lookUp(list.count) { strokes.body(for: list[$0]) }
+        let missing = bodies.indices.filter { bodies[$0] == nil }
+        let made = workOut(missing.count) { WritingElement.make(list[missing[$0]], kind: "stroke", id: "").body }
+        lock.lock()
+        for (n, i) in missing.enumerated() {
+            if let known = strokes.body(for: list[i]) { bodies[i] = known; continue }  // the same stroke, earlier on the page
+            strokes.keep(made[n], for: list[i])
+            workedOut += 1
+            bodies[i] = made[n]
+        }
+        lock.unlock()
+        return bodies.enumerated().map { $0.element ?? WritingElement.make(list[$0.offset], kind: "stroke", id: "").body }
+    }
+
+    static func canvases(_ list: [WritingElement], _ make: @Sendable (WritingElement) -> String) -> [String] {
+        let keys = list.map { BodyKey($0.kind, $0.body) }
+        var bodies = lookUp(list.count) { canvases.body(for: keys[$0]) }
+        let missing = bodies.indices.filter { bodies[$0] == nil }
+        let made = workOut(missing.count) { make(list[missing[$0]]) }
+        lock.lock()
+        for (n, i) in missing.enumerated() {
+            if let known = canvases.body(for: keys[i]) { bodies[i] = known; continue }
+            canvases.keep(made[n], for: keys[i])
+            workedOut += 1
+            bodies[i] = made[n]
+        }
+        lock.unlock()
+        return bodies.enumerated().map { $0.element ?? list[$0.offset].body }
+    }
+
+    /// What's kept for each number below `count`, the lock taken for a run at a time: a worker going through a full
+    /// page must not hold up a lift that asks for one stroke.
+    private static func lookUp(_ count: Int, _ kept: (Int) -> String?) -> [String?] {
+        var found = [String?]()
+        found.reserveCapacity(count)
+        for first in stride(from: 0, to: count, by: 256) {
+            lock.lock()
+            for i in first..<min(count, first + 256) { found.append(kept(i)) }
+            lock.unlock()
+        }
+        return found
+    }
+
+    /// `make` for each number below `count`, in order; a page's worth shared among the cores, this thread one of them.
+    private static func workOut(_ count: Int, _ make: @Sendable (Int) -> String) -> [String] {
+        guard count >= sideBySide else { return (0..<count).map(make) }
+        ReaderWork.count("bodiesSideBySide")
+        let run = 16
+        var made = [String](repeating: "", count: count)
+        made.withUnsafeMutableBufferPointer { buffer in
+            nonisolated(unsafe) let out = buffer  // each number is written by one run alone
+            DispatchQueue.concurrentPerform(iterations: (count + run - 1) / run) { n in
+                autoreleasepool { for i in (n * run)..<min(count, (n + 1) * run) { out[i] = make(i) } }
+            }
+        }
+        return made
+    }
+}
+
 /// Bodies kept in two halves, the newer filled first. When it's full the older half goes and the newer
 /// becomes the older, and a body found in the older half moves to the newer: what was asked for lately
 /// stays, and the cache is never emptied whole in the middle of a save.
@@ -185,6 +269,7 @@ enum PieceElements {
         let found = WritingElement.decode(data)
         // A launch's count of what it decoded, and on which thread (LaunchPhases.swift): one ask of its table.
         LaunchPhases.decoded(elements: found.count)
+        ReaderWork.count("piecesDecoded")
         lock.lock()
         if cache.count > 20_000 { cache.removeAll() }
         cache[key] = found
@@ -196,7 +281,8 @@ enum PieceElements {
 /// A removal, or a removal taken back (never changed once saved).
 @Model
 final class WritingChange {
-    var uid: String = ""
+    #Index<WritingChange>([\.placeUID], [\.uid])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var placeUID: String = ""
     /// "remove"; "history-remove", a removal that hides only the elements it names and isn't carried
     /// to what replaces them (lane N7's Bring Back of a place to a moment: a move made since on a
@@ -439,10 +525,13 @@ enum WritingRule {
     struct Owner: Hashable, Sendable { var note: String?; var place: String? }
     static func owners(of pieces: [Piece], into start: [String: Set<Owner>] = [:]) -> [String: Set<Owner>] {
         var owners = start
+        addOwners(of: pieces, to: &owners)
+        return owners
+    }
+    static func addOwners(of pieces: [Piece], to owners: inout [String: Set<Owner>]) {
         for source in pieces {
             for e in source.elements { owners[e.id, default: []].insert(Owner(note: source.noteUID, place: source.placeUID)) }
         }
-        return owners
     }
 
     static func copiedIDs(pieces: [Piece], owners: [String: Set<Owner>], ancestrySources: [Piece] = []) -> Set<String> {
@@ -479,10 +568,10 @@ enum WritingRule {
     final class Sources {
         /// The inputs alone, as plain values, to work out a leaf's elements away from the main thread.
         var values: SourceValues { SourceValues(pieces: pieces, changes: changes, owners: owners) }
-        let rows: [WritingPiece]
-        let pieces: [Piece]
-        let changes: [Change]
-        let owners: [String: Set<Owner>]
+        private(set) var rows: [WritingPiece]
+        private(set) var pieces: [Piece]
+        private(set) var changes: [Change]
+        private(set) var owners: [String: Set<Owner>]
         private var erased: [String?: [WritingElement]] = [:]
         private var bodies: [String?: Set<String>] = [:]
         convenience init(rows: [WritingPiece], changes: [Change]) {
@@ -497,6 +586,23 @@ enum WritingRule {
             let morePieces = more.map(WritingRule.piece)
             return Sources(rows: rows + more, pieces: pieces + morePieces, changes: changes + added,
                            owners: WritingRule.owners(of: morePieces, into: owners))
+        }
+        /// `adding`, to new sources that take these ones' storage instead of copying it: only for sources nobody else
+        /// holds, which are empty after it. A save's one new row copied every element of the study and freed the copy
+        /// before it, on the main thread at each pause in his writing (lane ipad-2x).
+        static func grown(_ held: inout Sources?, rows more: [WritingPiece], changes added: [Change]) {
+            guard let old = held else { return }
+            held = nil
+            var last: Sources? = old
+            _ = consume old
+            guard isKnownUniquelyReferenced(&last), let last else { held = last?.adding(rows: more, changes: added); return }
+            ReaderWork.count("ruleSourcesGrownInPlace")
+            var rows = last.rows, pieces = last.pieces, changes = last.changes, owners = last.owners
+            last.rows = []; last.pieces = []; last.changes = []; last.owners = [:]
+            let morePieces = more.map(WritingRule.piece)
+            rows += more; pieces += morePieces; changes += added
+            WritingRule.addOwners(of: morePieces, to: &owners)
+            held = Sources(rows: rows, pieces: pieces, changes: changes, owners: owners)
         }
         /// The rule's pieces for the rows kept, already converted.
         func pieces(where keep: (WritingPiece) -> Bool) -> [Piece] {
@@ -571,6 +677,20 @@ enum JournalWriting {
         }
     }
 
+    /// Every piece that is not a journal day's own, in two reads the index serves (lane journal-speed): the rows'
+    /// identifiers, from the index on session and note alone, then those rows by identifier. Read at once, the
+    /// store walked every row and its strokes, the journal's 1.1 GB on five years, to find the few that aren't
+    /// the journal's: SwiftData wraps "starts with" on an optional in a CASE that no index can search, but SQLite
+    /// works it out over the index's own columns without reading a row. Unsaved rows are found as before, and the
+    /// rows come in the order they were saved, as the single read gave them (SQLite takes a list of row ids in
+    /// order: measured on 20,000 rows). Sorting them by when made instead cost 0.43 s a read on those 20,000, each
+    /// comparison reading two of the model's properties: the plain launch's freeze went from 2.3 s to 3.1 s.
+    static func studyRows(_ context: ModelContext) throws -> [WritingPiece] {
+        let ids = try context.fetchIdentifiers(FetchDescriptor<WritingPiece>(predicate: outside()))
+        guard !ids.isEmpty else { return [] }
+        return try context.fetch(FetchDescriptor<WritingPiece>(predicate: #Predicate { ids.contains($0.persistentModelID) }))
+    }
+
     /// How many journal days' own pieces the store holds; nil when it couldn't say.
     @MainActor static func count(in context: ModelContext) -> Int? {
         try? context.fetchCount(FetchDescriptor<WritingPiece>(predicate: inside()))
@@ -631,10 +751,10 @@ extension StudyActions {
     }
 
     /// Every piece row but a journal day's own, missing files included. The store leaves the journal's out
-    /// (`JournalWriting.outside`); should it refuse that read, every row is read and the journal's left out
+    /// (`JournalWriting.studyRows`); should it refuse that read, every row is read and the journal's left out
     /// here: slower, never fewer rows.
     func studyWritingPieces() -> [WritingPiece] {
-        do { return try context.fetch(FetchDescriptor<WritingPiece>(predicate: JournalWriting.outside())) }
+        do { return try JournalWriting.studyRows(context) }
         catch {
             JournalWriting.readWhole()
             return fetch(WritingPiece.self).filter { !$0.isJournalDays }

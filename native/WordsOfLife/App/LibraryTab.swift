@@ -148,18 +148,19 @@ extension AppModel {
     func findWorks(_ text: String, limit: Int = 5) -> [Catalog.Work] {
         let words = Catalog.terms(text)
         guard !words.isEmpty else { return [] }
-        let found = catalog.filter { work in words.allSatisfy { work.searchText.contains($0) } }
+        let found = catalog.filter { $0.matchesSearchTerms(words) }
         guard !found.isEmpty else { return [] }
         let open = Set(openBooks.map(\.tabID))
         let reading = Dictionary(readingPlaces().map { ($0.uid, $0.updatedAt) }, uniquingKeysWith: max)
         let first = words[0]
-        func rank(_ w: Catalog.Work) -> (Int, Double, Int, String) {
+        // Schwartzian transform: compute rank tuple once per hit instead of O(N log N) inside comparator.
+        let ranked = found.map { w -> (work: Catalog.Work, key: (Int, Double, Int, String)) in
             let tier = open.contains(w.id) ? 0 : reading[w.id] != nil ? 1 : 2
             let when = -(reading[w.id]?.timeIntervalSince1970 ?? 0)
-            let starts = w.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).hasPrefix(first) ? 0 : 1
-            return (tier, when, starts, w.title)
+            let starts = Catalog.hasPrefixFolded(w.title, first) ? 0 : 1
+            return (w, (tier, when, starts, w.title))
         }
-        return Array(found.sorted { rank($0) < rank($1) }.prefix(limit))
+        return ranked.sorted { $0.key < $1.key }.prefix(limit).map(\.work)
     }
 
     /// What the Library knows of his reading: when each book was last opened (by its reading
@@ -704,9 +705,9 @@ extension AppModel {
 
     /// A tab's name in the strip and the overview.
     func title(of tab: ReaderTab) -> String {
-        let place = "\(location.book == "Psalms" ? "Psalm" : location.book) \(location.chapter)"
         switch tab {
         case .bible, .bibleTab:
+            let place = "\(location.book == "Psalms" ? "Psalm" : location.book) \(location.chapter)"
             // The tab in front names what its page shows ("ESV · with NASB95"); the others their Bible.
             let id = bible(of: tab) ?? Self.studyBible
             if id != Self.studyBible, !openLibrary.bible(id, has: location.book) {

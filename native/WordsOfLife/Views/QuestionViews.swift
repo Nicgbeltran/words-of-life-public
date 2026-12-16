@@ -536,13 +536,13 @@ struct TodayPrayers: View {
                 Text("Prayers from your notes").font(Theme.zoneTitle).foregroundStyle(Theme.ink)
                 Spacer()
             }
-            if open.isEmpty {
+            if open.isEmpty, model.pulse.prayerPresentation.snapshot != nil {
                 Text("A note line starting “Prayer:” is listed here, and so is handwriting marked with Prayer in the drawing box. Answered keeps it, marked answered; so does changing the line to “Answered:”.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             OpenAndAnswered(items: items, limit: Self.shown, showsCounts: false)
         }
-        .modifier(PrayerPresentationLoader())
+        .modifier(PrayerPresentationLoader(afterLaunch: true))
     }
 }
 

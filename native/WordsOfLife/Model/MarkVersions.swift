@@ -13,7 +13,8 @@ import SwiftData
 /// A highlight as it was at one change (never changed once saved).
 @Model
 final class MarkVersion {
-    var uid: String = ""
+    #Index<MarkVersion>([\.uid], [\.markUID])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     /// The highlight.
     var markUID: String = ""
     /// The version it was made from (nil: the first).
@@ -260,7 +261,10 @@ extension StudyActions {
     /// `Mark` fetch is refused by tests/test_native_source.py outside this file, the archive and
     /// the importer (lane N2).
     func liveMarks(_ predicate: Predicate<Mark>? = nil) -> [Mark] {
-        fetch(Mark.self, predicate).filter { $0.removedAt == nil }
+        if let predicate { return fetch(Mark.self, predicate).filter { $0.removedAt == nil } }
+        return LeafMigrationCache.of(context).liveMarks(in: context) {
+            fetch(Mark.self, #Predicate { $0.removedAt == nil })
+        }
     }
 
     /// Every highlight row, removed ones too: Undo, the versions and the archive.
@@ -491,5 +495,12 @@ extension StudyActions {
         }
         if changed > 0, save { try context.save() }
         return changed
+    }
+
+    /// Predicate-filtered Mark rows for a specific set of UIDs (removed ones included, for Undo).
+    func marksByUIDs(_ ids: Set<String>) -> [Mark] {
+        let idList = Array(ids)
+        guard !idList.isEmpty else { return [] }
+        return fetch(Mark.self, #Predicate { idList.contains($0.uid) })
     }
 }

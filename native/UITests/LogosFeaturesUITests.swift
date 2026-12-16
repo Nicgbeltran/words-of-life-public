@@ -28,9 +28,7 @@ final class LogosFeaturesUITests: XCTestCase {
         app.launchEnvironment["WOL_REFERENCE_SYNC"] = "0"
         // No note recovered from an earlier run; the commentary not beside the text.
         app.launchArguments += ["-besideOpen", "NO", "-fontSize", "20", "-unsavedNote:" + store, ""]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in
-            alert.label.contains("Keyboard Detected")
-        }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 

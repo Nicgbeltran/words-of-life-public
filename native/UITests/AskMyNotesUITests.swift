@@ -23,7 +23,7 @@ final class AskMyNotesUITests: XCTestCase {
         app.launchEnvironment["WOL_REFERENCE_SYNC"] = "0"
         app.launchEnvironment["WOL_DEMO"] = "askseed"
         app.launchArguments += ["-besideOpen", "NO", "-unsavedNote:" + store, ""]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { $0.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 

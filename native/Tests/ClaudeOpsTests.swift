@@ -218,6 +218,84 @@ final class ClaudeOpsTests: XCTestCase {
         XCTAssertEqual(run([["op": "setCommentaryOrder"]], model).outcomes.map(\.status), ["problem"])
     }
 
+    /// Commentary templates (lane Commentary templates): `template` names one (made when no kept
+    /// template has the name), `others` orders the rest and is kept when left out; rename, remove
+    /// (Your order stays) and restore; a removed name makes a new template; a dry run makes nothing.
+    func testCommentaryTemplateOps() throws {
+        let model = makeModel()
+        let work = Sermons.expositions.id
+        let none = [String]()
+        try model.actions.setCommentaryOrder(.init(others: [work]))
+        XCTAssertEqual(run([["op": "setCommentaryOrder", "works": none]], model).outcomes.map(\.status), ["skip"], "left out, others are kept")
+        XCTAssertEqual(model.actions.commentaryOrder().others, [work])
+        XCTAssertEqual(run([["op": "setCommentaryOrder", "template": "Gospels", "works": [work]]], model, dryRun: true).outcomes.map(\.status), ["would"])
+        XCTAssertEqual(model.actions.commentaryTemplates().count, 1, "a dry run makes nothing")
+        let made = run([["op": "setCommentaryOrder", "template": "Gospels", "works": [work]]], model)
+        XCTAssertEqual(made.outcomes.map(\.status), ["did"])
+        let uid = try XCTUnwrap(made.outcomes.first?.made["commentaryOrder"])
+        XCTAssertEqual(model.actions.commentaryOrder(uid).works, [work])
+        XCTAssertEqual(model.actions.commentaryOrder().others, [work], "Your order is left as it was")
+        XCTAssertEqual(run([["op": "setCommentaryOrder", "template": "gospels", "works": [work]]], model).outcomes.map(\.status), ["skip"])
+        XCTAssertEqual(run([["op": "setCommentaryOrder", "template": "Gospels", "works": none, "others": [work]]], model).outcomes.map(\.status), ["did"])
+        XCTAssertEqual(model.actions.commentaryOrder(uid), .init(others: [work]))
+        XCTAssertEqual(run([["op": "setCommentaryOrder", "works": none, "others": ["No Such Work"]]], model).outcomes.map(\.status), ["problem"])
+        XCTAssertEqual(run([["op": "renameCommentaryTemplate", "template": "Gospels", "name": "John"]], model).outcomes.map(\.status), ["did"])
+        XCTAssertEqual(model.actions.commentaryTemplates().map(\.name), ["Your order", "John"])
+        XCTAssertEqual(run([["op": "removeCommentaryTemplate", "template": "Your order"]], model).outcomes.map(\.status), ["problem"])
+        XCTAssertEqual(run([["op": "removeCommentaryTemplate", "template": "John"]], model).outcomes.map(\.status), ["did"])
+        XCTAssertEqual(model.actions.commentaryTemplates().map(\.name), ["Your order"])
+        let again = run([["op": "setCommentaryOrder", "template": "John", "works": [work]]], model)
+        XCTAssertEqual(again.outcomes.map(\.status), ["did"])
+        XCTAssertNotEqual(again.outcomes.first?.made["commentaryOrder"], uid, "a removed name makes a new template")
+        XCTAssertEqual(run([["op": "restoreCommentaryTemplate", "template": uid]], model).outcomes.map(\.status), ["did"])
+        XCTAssertEqual(run([["op": "renameCommentaryTemplate", "template": "John", "name": "Luke"]], model).outcomes.map(\.status), ["problem"],
+                       "two templates called John: by name is refused")
+        XCTAssertEqual(model.actions.fetch(CommentaryOrder.self).count, 3, "nothing is deleted")
+    }
+
+    /// The branch review's cases (lane Commentary templates): a name made twice in one file is one
+    /// template; a removed template's id is refused, never a template named after it; "Your order"
+    /// still names the first template once he has renamed it.
+    func testCommentaryTemplateOpsNeverMakeATemplateNamedAfterAnIDOrTwice() throws {
+        let model = makeModel()
+        let work = Sermons.expositions.id
+        let none = [String]()
+        let twice = run([["op": "setCommentaryOrder", "template": "Acts", "works": [work]],
+                         ["op": "setCommentaryOrder", "template": "Acts", "works": none, "others": [work]]], model)
+        XCTAssertEqual(twice.outcomes.map(\.status), ["did", "did"])
+        XCTAssertEqual(model.actions.commentaryTemplates().filter { $0.name == "Acts" }.count, 1, "one Acts, not two")
+        let acts = try XCTUnwrap(model.actions.commentaryTemplates().first { $0.name == "Acts" }?.uid)
+        XCTAssertEqual(model.actions.commentaryOrder(acts), .init(others: [work]), "the second op set the one the first made")
+        XCTAssertEqual(run([["op": "removeCommentaryTemplate", "template": "Acts"]], model).outcomes.map(\.status), ["did"])
+        XCTAssertEqual(run([["op": "setCommentaryOrder", "template": acts, "works": [work]]], model).outcomes.map(\.status), ["problem"],
+                       "a removed template's id is refused")
+        XCTAssertFalse(model.actions.commentaryTemplates().contains { $0.name == acts }, "no template named after a uid")
+        XCTAssertEqual(run([["op": "renameCommentaryTemplate", "name": "Mine"]], model).outcomes.map(\.status), ["did"])
+        XCTAssertEqual(run([["op": "setCommentaryOrder", "template": "Your order", "works": [work]]], model).outcomes.map(\.status), ["did"])
+        XCTAssertEqual(model.actions.commentaryTemplates().map(\.name), ["Mine"], "Your order is the first template, renamed")
+        XCTAssertEqual(model.actions.commentaryOrder().works, [work])
+    }
+
+    /// A drag in Every source while another template shows lands in that template, never in Your
+    /// order (the branch review); removed on another device, the device falls back to Your order.
+    func testADropLandsInTheTemplateShowing() throws {
+        let model = makeModel()
+        defer { model.commentaryTemplate = CommentaryOrder.mine }
+        try model.actions.setCommentaryOrder(.init(works: ["alpha"]))
+        model.newCommentaryTemplate(named: "Acts", .init(works: ["alpha"]))
+        let acts = try XCTUnwrap(model.actions.commentaryTemplates().first { $0.name == "Acts" }?.uid)
+        XCTAssertEqual(model.commentaryTemplateShowing, acts, "a new template shows on this device")
+        model.dropCommentary("beta", onto: "alpha", shown: ["alpha", "beta"], crossing: true)
+        XCTAssertEqual(model.actions.commentaryOrder(acts).works, ["beta", "alpha"], "dropped above alpha, into Your works")
+        XCTAssertEqual(model.actions.commentaryOrder().works, ["alpha"], "Your order is left as it was")
+        try model.actions.removeCommentaryTemplate(acts)
+        XCTAssertEqual(model.commentaryTemplateShowing, CommentaryOrder.mine)
+        model.dropCommentary("beta", onto: "alpha", shown: ["alpha", "beta"], crossing: false)
+        XCTAssertEqual(model.actions.fetch(CommentaryOrder.self).filter { $0.uid == acts }.map(\.template.works), [["beta", "alpha"]],
+                       "a removed template is never written to")
+        XCTAssertEqual(model.actions.commentaryOrder().others.first, "beta", "the drop went to Your order")
+    }
+
     /// The Library's Finished (lane Lib): a work he has opened is marked Finished on every copy of
     /// its place, or taken up again with `"finished": false`; nothing is deleted, and a resource
     /// that isn't a reader work, or a work never opened, is refused.
@@ -339,8 +417,9 @@ final class ClaudeOpsTests: XCTestCase {
             var ink = original
             ink.strokes.append(.init(tool: "pen", color: "ink", size: 4, points: [[500, 10, 0.5], [540, 60, 0.6]]))
             surface.strokesList = ink.strokes; controller.changes += 1
-            // A remote removal leaves this canvas open. Saving its new stroke is refused.
-            try first.actions.remove(leaf)
+            // Its note trashed on another device leaves this canvas open. Saving its new stroke is refused.
+            // (A removed leaf no longer refuses: its ink is kept with it, 2026-12-07.)
+            try first.actions.trash(note)
             XCTAssertFalse(first.keepLeafDrawing(ink, close: false))
             let request = try XCTUnwrap(first.drawing)
             let checkpoint = DrawingCheckpoint(editing: try XCTUnwrap(first.editing), replacing: nil, drawing: ink,
@@ -385,16 +464,16 @@ final class ClaudeOpsTests: XCTestCase {
             model.clearClosedDrawingCheckpoint(opened, folder: folder)
             XCTAssertEqual(model.drawing?.id, openID, "a refused save keeps its box open")
             XCTAssertEqual(try? Data(contentsOf: DrawingCheckpoint.url(in: folder)), checkpointBytes)
-            XCTAssertFalse(model.finishDrawing(ink), "Done also refuses while the leaf is removed")
+            XCTAssertFalse(model.finishDrawing(ink), "Done also refuses while the note is trashed")
             XCTAssertEqual(model.drawing?.id, openID)
             XCTAssertEqual(DrawingCheckpoint.read(in: folder)?.drawing, ink)
 
-            // A restart still has every stroke. Restore the leaf and keep that recovery in it. The window
+            // A restart still has every stroke. Restore the note and keep that recovery in it. The window
             // that had the page went with the old process (a leaf is never live in two, lane leaf-tabs).
             model.drawing = nil
             let resumed = makeModel(); resumed.recoverDrawing(folder: folder)
             XCTAssertEqual(resumed.drawing?.initial, ink)
-            try resumed.actions.remove(leaf, restore: true)
+            try resumed.actions.trash(note, restore: true)
             if let recovered = resumed.drawing?.initial { XCTAssertTrue(resumed.keepLeafDrawing(recovered, close: false)) }
             XCTAssertFalse(try XCTUnwrap(resumed.drawing).hasUnsavedRecovery, "a successful leaf save finishes recovery")
             XCTAssertEqual(run([["op": "showNotePage", "open": false]], resumed).outcomes.map(\.status), ["did"],
@@ -411,6 +490,7 @@ final class ClaudeOpsTests: XCTestCase {
     func testTwoRecoveredLeafWindowsKeepTheirOwnCheckpointsWhenClosingOrSwitchingPages() throws {
         for order in [[0, 1], [1, 0]] { for switchPage in [false, true] { for discardA in [false, true] {
             var pages: [(leaf: WritingLeaf, ink: DrawingData)] = []
+            var notes: [Note] = []
             let owner = makeModel()
             for slot in 0...1 {
                 let note = try owner.actions.newNote(anchor(1 + slot), body: "Synthetic window recovery")
@@ -427,8 +507,9 @@ final class ClaudeOpsTests: XCTestCase {
                     leafBaseline: WritingElement.encode(try XCTUnwrap(owner.drawing).leafBaseline))
                 try copy.write(in: folder, slot: slot)
                 owner.closeSavedDrawing()
-                try owner.actions.remove(leaf)
-                pages.append((leaf, ink))
+                // Its note trashed elsewhere refuses the save (a removed leaf keeps its ink, 2026-12-07).
+                try owner.actions.trash(note)
+                pages.append((leaf, ink)); notes.append(note)
             }
             var windows: [(model: AppModel, box: DrawingController, surface: StrokeStore, request: AppModel.DrawingRequest, bytes: Data)] = []
             for slot in order {
@@ -445,7 +526,7 @@ final class ClaudeOpsTests: XCTestCase {
                 box.leafHistory.adoptBaseline(box.canvasLeafBaseline)
                 box.saving.inStudy = false; box.changesChecked = box.changes
                 XCTAssertFalse(box.modified(ink, from: request.initial))
-                XCTAssertFalse(model.keepLeafDrawing(ink, close: false), "the removed leaf refuses this window's recovery")
+                XCTAssertFalse(model.keepLeafDrawing(ink, close: false), "the trashed note refuses this window's recovery")
                 windows.append((model, box, surface, request, try Data(contentsOf: DrawingCheckpoint.url(in: folder, slot: slot))))
             }
             windows.sort { $0.model.slot < $1.model.slot }
@@ -472,7 +553,7 @@ final class ClaudeOpsTests: XCTestCase {
             let a = windows[0], b = windows[1]
             if discardA { a.model.closeDrawingBox() }
             else {
-                try a.model.actions.remove(pages[0].leaf, restore: true)
+                try a.model.actions.trash(notes[0], restore: true)
                 XCTAssertTrue(a.model.keepLeafDrawing(pages[0].ink, close: false))
                 XCTAssertEqual(run([["op": "showNotePage", "open": false]], a.model).outcomes.map(\.status), ["did"])
                 XCTAssertEqual(a.model.actions.leafPages(pages[0].leaf).first?.1, pages[0].ink)
@@ -491,7 +572,7 @@ final class ClaudeOpsTests: XCTestCase {
             b.model.drawing = nil
             let resumed = makeModel(slot: 1); resumed.recoverDrawing(folder: folder)
             XCTAssertEqual(resumed.drawing?.initial, pages[1].ink)
-            try resumed.actions.remove(pages[1].leaf, restore: true)
+            try resumed.actions.trash(notes[1], restore: true)
             if let ink = resumed.drawing?.initial { XCTAssertTrue(resumed.keepLeafDrawing(ink, close: false)) }
             let kept = try XCTUnwrap(resumed.actions.leafPages(pages[1].leaf).first?.1)
             XCTAssertEqual(kept, pages[1].ink); XCTAssertEqual(kept.width, 1700)

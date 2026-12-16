@@ -4,14 +4,27 @@
 Reads the author's reference files read-only (the data home) and writes filtered copies for the
 public (TestFlight) build into native/build/public-library/, which the public targets bundle.
 It never copies the study, the vault, meaning vectors, NASB95's notes or the cover images, and
-it drops every row whose licence doesn't let a free app give it away (the MacArthur, IVP, RHB,
-NIV and ESV notes and texts, the author's own books, non-commercial and "unmodified only" works).
+it drops every row that may not be given away (the MacArthur, IVP, RHB, NIV and ESV notes and
+texts, the author's own books, "unmodified only" works, and what only he was given permission for).
+
+What goes in (the author, 2026-12-15: "the library and ALL the open source books allowed"), since the
+same files are public beside the source code and anyone may copy them:
+
+- writing in the public domain in the United States (published by 1930), unless the site that typed
+  it up asks that it not be republished. CCEL, SermonIndex and the Google scans ask only that it
+  not be sold, so those go in with that said beside each work (`TERMS`);
+- works under an open licence (CC0, CC BY, CC BY-SA, GFDL) or a Creative Commons non-commercial
+  one, which lets anyone share the work for free.
+
+A permission given to the author for his own app is not one anybody else can use: STEM Publishing's
+texts, allowed for the app in December 2026, are never in these files.
 
     python3 scripts/public_library.py            # build, then print what went in and what didn't
     python3 scripts/public_library.py --report   # only classify the sources, write nothing
+    python3 scripts/public_library.py --works docs/library.md   # list what a built library holds
 
 The classification is in `classify()`, with each decision by name in OVERRIDES. Its report
-(`report.json` beside the files) lists every source kept or left out and why; nothing in it is
+(`public-library.report.json`, beside the folder) lists every source kept or left out and why; nothing in it is
 text from a work. Run `--check` on the output to scan it for the restricted sources again.
 
 Sending the library without a new build (lane library-packs, docs/testflight.md › "Sending content
@@ -41,16 +54,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'scripts'))
+
+import public_book_edits  # noqa: E402
 
 DATA_HOME = Path.home() / 'Library' / 'Application Support' / 'Words of Life'
+DOWNLOADS = Path.home() / 'Downloads' / 'Words of Life data'
 OUT = ROOT / 'native' / 'build' / 'public-library'
 
 # The files a public build carries. Everything else in the data home stays out: the study and its
 # backups, vault.sqlite3 (the author's Obsidian notes), meaning.sqlite3 (vectors of his vault),
 # nasb95-notes.sqlite3 (Lockman's footnotes), coverimages.sqlite3 (publishers' covers),
-# facsimiles.sqlite3 (points at PDFs in his Downloads) and sermons.sqlite3 (CCEL's edition,
-# "personal, educational and non-profit use": left out until CCEL says a free app may carry it).
-FILES = ['library', 'books', 'crossrefs', 'wordstudy', 'people', 'atlas', 'linguistics', 'variants']
+# facsimiles.sqlite3 (points at PDFs in his Downloads). sermons.sqlite3 is Spurgeon's only.
+FILES = ['library', 'books', 'crossrefs', 'wordstudy', 'people', 'atlas', 'linguistics', 'variants', 'sermons']
+
+# What the people who typed or scanned a public-domain work ask, read on 2026-12-15.
+CCEL_TERMS = ('Text from the Christian Classics Ethereal Library (ccel.org), which asks that its files not be sold.')
+SERMONINDEX_TERMS = ('Text from SermonIndex.net, which asks that it be shared for free and never sold.')
+GOOGLE_TERMS = ('Scanned by Google, which asks that its scans be used non-commercially.')
+NC_TERMS = 'Creative Commons, non-commercial: free to share with credit, never sold'
 
 # Decisions by source id, each with its reason. They win over the rules in classify().
 OVERRIDES: dict[str, tuple[bool, str]] = {
@@ -62,17 +84,28 @@ OVERRIDES: dict[str, tuple[bool, str]] = {
     'garland': (False, 'only unmodified copies may be distributed; the app splits it by verse'),
     'garland-topics': (False, 'only unmodified copies may be distributed'),
     'tgc': (False, 'TGC allows only the whole work without changes'),
-    'kingcomments': (False, 'non-commercial only'),
-    'robertson': (False, 'volumes 5-6 are in by permission for the author, not for others'),
-    'rossier': (False, "the English translations are STEM Publishing's, by kind permission"),
-    'bhsa': (False, 'CC BY-NC: left out so the package stays free of non-commercial terms'),
+    'kingcomments': (False, 'kingcomments.com says "All rights reserved. No part … may be reproduced" (read 2026-12-15)'),
+    'robertson': (True, 'volumes 1-3 only (Matthew to Acts, 1930): public domain in the US since 2026; the rest is later'),
+    'darby': (True, "the New Testament only, from SermonIndex's module; the rest is STEM Publishing's edition"),
+    'rossier': (False, "the English translations are Believers Bookshelf's, on STEM by its kind permission"),
     'speaker-quotations': (False, "keyed to NASB95's words"),
     'koechlin': (False, "STEM Publishing's English edition, free for personal study, not to be published"),
     'gaebelein': (False, 'a distinctive NKJV sample matched this edition (October audit); provenance unproven'),
-    'kretzmann': (False, 'the Kretzmann Project edition may only be copied unaltered'),
-    'fathers': (False, 'mixed excerpts from the HCF database; held out rather than inferred (October audit)'),
-    'creeds': (False, 'some confessions are modern translations; held out pending a per-document review'),
-    'open-hymnal': (False, 'mixed: each hymn as its own copyright line says; held out (October audit)'),
+    'kretzmann': (True, 'public domain, "the original volumes were not copyrighted"; the Kretzmann Project gives "full '
+                        'permission … to replicate and distribute the text in any form" unaltered (read 2026-12-15)'),
+    'vine': (False, 'published in Britain in 1940: its US copyright was most likely restored in 1996 and runs to 2035'),
+    'hamilton-smith': (False, 'Smith wrote until 1943 and the module gives no dates: some is later than 1930'),
+    'fathers': (True, 'only excerpts found word for word in the public-domain translations carried here'),
+    'creeds': (True, 'only the documents in a public-domain translation (CREEDS_HELD)'),
+    'open-hymnal': (True, 'only the hymns whose words and music are public domain'),
+    'dore': (True, 'public domain; scans by Felix Just, S.J., who encourages anyone to copy and distribute them '
+                   'for any non-commercial purpose, with credit'),
+    'book:berkhof-systematic-theology': (False, '1941: CCEL marks it public domain, but a US renewal is not ruled out'),
+    'book:berkhof-summary': (False, '1938: as Berkhof’s Systematic Theology'),
+    'book:pink-the-antichrist': (True, 'public domain in the US (1923)'),
+    'book:pink-the-redeemers-return': (True, 'public domain in the US (1918)'),
+    'book:pink-divine-inspiration': (True, 'public domain in the US (1917)'),
+    'book:origin-of-pauls-religion': (True, 'public domain in the US (1921)'),
     'fiveday': (True, 'reading plan: "make all the copies you want, as long as you don\'t alter or sell" (kept as printed)'),
     'natural-earth': (True, 'Natural Earth: public domain'),
     'OEB': (True, 'Open English Bible: public domain (CC0)'),
@@ -87,10 +120,26 @@ TABLE_SOURCE = {'fathers': 'fathers', 'father_comments': 'fathers', 'creeds': 'c
                 'creed_proofs': 'creeds', 'creeds_fts': 'creeds', 'hymns': 'open-hymnal', 'hymn_refs': 'open-hymnal',
                 'daily_light': 'daily-light', 'people_groups': None}
 
-# Words that keep a licence out whatever else it says (lower case).
-HARD_NO = ('the author', 'not freely licensed', 'all rights reserved', 'non-commercial', 'noncommercial',
-           'cc by-nc', 'not to be republished', 'personal use', 'personal study', 'personal, educational',
-           'public domain in canada', 'ccel', 'stem publishing', 'by permission')
+# Creeds.json's documents whose English is, or may be, a translation still in copyright, though
+# Creeds.json calls its whole collection free (each compared by its opening words, 2026-12-15).
+CREEDS_HELD = {
+    'belgic_confession_of_faith': 'the Christian Reformed Church’s translation of 1985',
+    'heidelberg_catechism': 'the Canadian Reformed Churches’ modern translation',
+    'second_helvetic_confession': 'Cochrane’s translation (1966)',
+    'first_confession_of_basel': 'Cochrane’s translation (1966)',
+    'council_of_orange': 'a modern translation whose source is not given',
+    'apostles_creed': 'the modern ecumenical wording (ELLC, 1988)',
+    'ignatius_creed': 'a modern translation whose source is not given',
+    'irenaeus_rule_of_faith': 'a modern translation whose source is not given',
+}
+ROBERTSON_BOOKS = ('Matthew', 'Mark', 'Luke', 'Acts')   # volumes 1-3, all 1930
+
+# Words that keep a licence out whatever else it says (lower case): not free at all, or free only
+# for the reader's own use, or only by permission.
+NEVER_FREE = ('the author', 'not freely licensed', 'all rights reserved', 'not to be republished',
+              'stem publishing', 'by permission', 'sold or modified', 'public domain in canada')
+# And these, unless the writing is in the public domain and the site asks only that it not be sold.
+HARD_NO = NEVER_FREE + ('non-commercial', 'noncommercial', 'personal use', 'personal study', 'personal, educational')
 
 
 def clearable(out: Path, marker: str) -> None:
@@ -117,6 +166,28 @@ def never_private(out: Path) -> Path:
     return out
 
 
+def terms(licence: str) -> str:
+    """What the site a public-domain text came from asks of people who share it, or nothing."""
+    low = licence.lower()
+    if 'ccel' in low:
+        return CCEL_TERMS
+    if 'sermonindex' in low:
+        return SERMONINDEX_TERMS
+    if 'google' in low:
+        return GOOGLE_TERMS
+    return ''
+
+
+def with_terms(licence: str) -> str:
+    """A work's licence line as the public library shows it: the site named, with what it asks."""
+    asked = terms(licence) if licence.lower().startswith('public domain') else ''
+    if not asked or asked in licence:
+        return licence
+    # The loaders wrote "for personal use" before the sites had answered; what they ask is said once.
+    shown = re.sub(r',? free for personal(?:, educational and non-profit)? use', '', licence)
+    return f'{shown.rstrip(". ")}. {asked}'
+
+
 def classify(source_id: str, licence: str | None) -> tuple[bool, str]:
     """Whether a free app may carry this source, and why."""
     if source_id in OVERRIDES:
@@ -125,11 +196,18 @@ def classify(source_id: str, licence: str | None) -> tuple[bool, str]:
     low = text.lower()
     if not text:
         return False, 'no licence recorded'
+    for word in NEVER_FREE:
+        if word in low:
+            return False, f'licence says "{word}"'
+    if low.startswith('public domain') and terms(text):
+        return True, 'public domain; ' + terms(text)
+    if 'cc by-nc' in low:
+        return True, NC_TERMS
     for word in HARD_NO:
         if word in low:
             return False, f'licence says "{word}"'
     if 'cc0' in low or 'cc by-sa' in low or 'cc by 4.0' in low or 'cc by 3.0' in low or 'cc by,' in low \
-            or low.endswith('cc by') or 'cc by 2.' in low:
+            or low.endswith('cc by') or 'cc by 2.' in low or low in ('gfdl', 'free art license'):
         return True, 'Creative Commons (attribution shown in Sources)'
     if low.startswith('public domain'):
         return True, 'public domain'
@@ -172,6 +250,120 @@ def tables(db: sqlite3.Connection) -> list[str]:
                                      "AND name NOT LIKE '%_fts%' ORDER BY name")]
 
 
+def partial_sources(db: sqlite3.Connection, keep: set[str], report: dict) -> None:
+    """The collections that go in only in part: what isn't shown to be free is taken out row by row."""
+    parts = report.setdefault('parts', {})
+    if 'robertson' in keep:
+        marks = ','.join('?' * len(ROBERTSON_BOOKS))
+        for table in ('comments', 'intros'):
+            db.execute(f"DELETE FROM {table} WHERE source='robertson' AND book NOT IN ({marks})", ROBERTSON_BOOKS)
+        db.execute("UPDATE sources SET licence='Public domain in the USA: volumes 1–3 (Matthew, Mark, Luke and Acts), "
+                   "published 1930; the later volumes are not here. CrossWire module' WHERE id='robertson'")
+        parts['robertson'] = list(ROBERTSON_BOOKS)
+    if 'darby' in keep:
+        from server.wordstudy import BOOKS
+        new = BOOKS[BOOKS.index('Matthew'):]
+        db.execute(f"DELETE FROM comments WHERE source='darby' AND book NOT IN ({','.join('?' * len(new))})", new)
+        db.execute("DELETE FROM intros WHERE source='darby'")
+        db.execute("UPDATE sources SET licence='Public domain (Darby died in 1882; the Synopsis 1857–1867): the New "
+                   "Testament. SermonIndex.net module' WHERE id='darby'")
+        parts['darby'] = 'the New Testament'
+    if 'numerical-bible' in keep:
+        for table in ('comments', 'intros'):
+            db.execute(f"DELETE FROM {table} WHERE source='numerical-bible' AND book='Ezekiel'")
+        db.execute("UPDATE sources SET licence='Public domain (Grant died in 1902), without Ezekiel, which J. Bloore "
+                   "finished in 1931. SermonIndex.net module' WHERE id='numerical-bible'")
+        parts['numerical-bible'] = 'without Ezekiel (1931)'
+    if 'creeds' in keep:
+        for cid in CREEDS_HELD:
+            for table, column in (('creed_proofs', 'creed'), ('creed_items', 'creed'), ('creeds', 'id')):
+                db.execute(f'DELETE FROM {table} WHERE {column}=?', (cid,))
+        db.execute('DROP TABLE creeds_fts')
+        db.execute("CREATE VIRTUAL TABLE creeds_fts USING fts5(creed UNINDEXED, ord UNINDEXED, question, text, "
+                   "tokenize='porter unicode61')")
+        db.execute('INSERT INTO creeds_fts SELECT creed, ord, question, text FROM creed_items')
+        parts['creeds'] = {'held': CREEDS_HELD, 'kept': db.execute('SELECT COUNT(*) FROM creeds').fetchone()[0]}
+    if 'open-hymnal' in keep:
+        gone = [r['id'] for r in db.execute("SELECT id, copyright FROM hymns WHERE collection='open-hymnal'")
+                if not hymn_is_free(r['copyright'])]
+        db.executemany('DELETE FROM hymn_refs WHERE hymn=?', [(g,) for g in gone])
+        db.executemany('DELETE FROM hymns WHERE id=?', [(g,) for g in gone])
+        parts['open-hymnal'] = {'held': len(gone)}
+    # The other hymn books share the table: each stays only if its own source does.
+    others = [r[0] for r in db.execute('SELECT DISTINCT collection FROM hymns') if r[0] not in keep]
+    for collection in others:
+        db.execute('DELETE FROM hymn_refs WHERE hymn IN (SELECT id FROM hymns WHERE collection=?)', (collection,))
+        db.execute('DELETE FROM hymns WHERE collection=?', (collection,))
+
+
+def hymn_is_free(copyright_line: str | None) -> bool:
+    """Only a hymn whose own line says public domain and claims nothing for anybody."""
+    low = (copyright_line or '').lower().strip()
+    return 'public domain' in low and not any(w in low for w in ('copyright', 'reserved', 'cpdl', 'reproduced', '©'))
+
+
+RUN = 8          # words in a run
+RUNS = 24        # runs looked for in an excerpt, spread over it
+FOUND = 0.75     # how many must be there
+
+
+def word_runs(words: list[str], most: int | None = None) -> list[int]:
+    starts = range(max(0, len(words) - RUN + 1))
+    if most and len(starts) > most:
+        step = len(starts) / most
+        starts = [int(i * step) for i in range(most)]
+    return [hash(' '.join(words[i:i + RUN])) for i in starts]
+
+
+def proven_excerpts(excerpts, corpus) -> set[int]:
+    """The ids of the excerpts (id, text) whose words are in `corpus` (texts known to be free).
+    Their database calls most of its excerpts public domain and warns that some are not, without
+    marking which, so an excerpt goes in only when its own words are found in a free translation."""
+    wanted, runs_of = {}, {}
+    for ident, text in excerpts:
+        runs = set(word_runs(re.findall(r"[a-z0-9]+", text.lower()), RUNS))
+        if runs:
+            runs_of[ident] = runs
+            for run in runs:
+                wanted[run] = False
+    for text in corpus:
+        for run in word_runs(re.findall(r"[a-z0-9]+", text.lower())):
+            if run in wanted:
+                wanted[run] = True
+    return {i for i, runs in runs_of.items() if sum(wanted[r] for r in runs) >= FOUND * len(runs)}
+
+
+# The free translations of the fathers this library carries: books by id, and commentaries.
+FATHERS_BOOKS = ('early-church-fathers', 'luthers-works', 'institutes', 'summa')
+FATHERS_COMMENTARIES = ('catena-aurea', 'chrysostom', 'augustine', 'john-calvin', 'luther', 'lightfoot-paul',
+                        'lightfoot-notes')
+
+
+def filter_fathers(db: sqlite3.Connection, books: Path, report: dict) -> None:
+    from server.books import plain
+
+    def corpus():
+        with ro(books) as source:
+            for book in FATHERS_BOOKS:
+                for row in source.execute('SELECT body FROM sections WHERE book=? AND body IS NOT NULL', (book,)):
+                    yield plain(json.loads(zlib.decompress(row['body'])))
+        for work in FATHERS_COMMENTARIES:
+            for row in db.execute('SELECT text FROM comments WHERE source=?', (work,)):
+                yield re.sub(r'<[^>]+>', ' ', row['text'] or '')
+
+    total = db.execute('SELECT COUNT(*) FROM father_comments').fetchone()[0]
+    kept = proven_excerpts(db.execute('SELECT id, text FROM father_comments').fetchall(), corpus())
+    db.execute('CREATE TEMP TABLE proven(id INTEGER PRIMARY KEY)')
+    db.executemany('INSERT INTO proven VALUES(?)', [(k,) for k in kept])
+    db.execute('DELETE FROM father_comments WHERE id NOT IN (SELECT id FROM proven)')
+    db.execute('DELETE FROM fathers WHERE name NOT IN (SELECT father FROM father_comments)')
+    db.execute("UPDATE sources SET licence=?, rows=? WHERE id='fathers'",
+               ('Church fathers by verse, public domain: excerpts placed by the Historical Christian Faith Commentaries '
+                'Database, only those found word for word in the public-domain translations in this library', len(kept)))
+    db.commit()
+    report.setdefault('parts', {})['fathers'] = {'kept': len(kept), 'of': total}
+
+
 def filter_library(db: sqlite3.Connection, report: dict) -> None:
     kept, dropped = [], []
     for row in db.execute('SELECT id, kind, name, licence FROM sources ORDER BY ord, id'):
@@ -200,6 +392,10 @@ def filter_library(db: sqlite3.Connection, report: dict) -> None:
             db.execute(f'DELETE FROM "{table}"')
     # Reading plans by their id, which is their source's.
     db.execute('DELETE FROM reading_calendar WHERE plan IN (SELECT id FROM sources_gone)')
+    partial_sources(db, keep, report)
+    report['expositor_passages'] = public_book_edits.clean_comments(db)
+    for row in list(db.execute('SELECT id, licence FROM sources')):
+        db.execute('UPDATE sources SET licence=? WHERE id=?', (with_terms(row['licence'] or ''), row['id']))
     # NASB95's words, one per row (the one-tap word card on NASB95): the public study text is the
     # BSB, whose words are in bsb_words.
     db.execute('DELETE FROM verse_words')
@@ -227,6 +423,19 @@ def filter_books(db: sqlite3.Connection, report: dict) -> None:
     db.execute('DELETE FROM section_writers WHERE section IN (SELECT id FROM sections WHERE book NOT IN (SELECT id FROM keep))')
     db.execute('DELETE FROM section_refs WHERE section IN (SELECT id FROM sections WHERE book NOT IN (SELECT id FROM keep))')
     db.execute('DELETE FROM sections WHERE book NOT IN (SELECT id FROM keep)')
+    # Before the index is made below, so it holds none of what they take out.
+    report['books_edited'] = {}
+    for bid in public_book_edits.EDITS:
+        if bid in keep:
+            report['books_edited'][bid] = public_book_edits.read_again(db, DOWNLOADS, bid)
+    for row in list(db.execute('SELECT id, written, licence FROM books')):
+        licence = row['licence']
+        if licence.startswith('Public domain in Canada') and 'USA' not in licence:
+            licence = licence.replace('Public domain in Canada', f"Public domain in the USA (published {row['written']}) and Canada", 1)
+        licence = with_terms(licence)
+        if row['id'] in public_book_edits.WHY:  # the Creative Commons licences ask that changes be said
+            licence = f"{licence.rstrip('. ')}. Here {public_book_edits.WHY[row['id']]}."
+        db.execute('UPDATE books SET licence=? WHERE id=?', (licence, row['id']))
     # The index has no content of its own (content=''), so build it again from what's kept.
     db.execute('DROP TABLE sections_fts')
     db.execute("CREATE VIRTUAL TABLE sections_fts USING fts5(title, body, content='', tokenize='porter unicode61')")
@@ -266,6 +475,10 @@ def filter_linguistics(db: sqlite3.Connection, report: dict) -> None:
     report['linguistics'] = {'kept': kept, 'dropped': dropped}
 
 
+def report_path(out: Path) -> Path:
+    return out.with_name(out.name + '.report.json')
+
+
 def build(out: Path) -> dict:
     report: dict = {'files': {}}
     for name in FILES:
@@ -274,6 +487,14 @@ def build(out: Path) -> dict:
         db = copy_db(src, dst)
         if name == 'library':
             filter_library(db, report)
+            if classify('fathers', '')[0]:
+                filter_fathers(db, DATA_HOME / 'books.sqlite3', report)
+        elif name == 'sermons':
+            licence = db.execute("SELECT value FROM meta WHERE key='licence'").fetchone()[0]
+            if not classify('sermons', licence)[0]:
+                raise SystemExit('sermons.sqlite3 is not free to share: ' + licence)
+            db.execute("UPDATE meta SET value=? WHERE key='licence'", (with_terms(licence),))
+            db.commit()
         elif name == 'books':
             filter_books(db, report)
         elif name == 'linguistics':
@@ -282,7 +503,9 @@ def build(out: Path) -> dict:
         db.execute('VACUUM')
         db.close()
         report['files'][name] = dst.stat().st_size
-    (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=1) + '\n')
+    # Beside the folder, never in it: the folder is bundled whole in the public apps, and the report names
+    # the works held back, the author's own books among them.
+    report_path(out).write_text(json.dumps(report, ensure_ascii=False, indent=1) + '\n')
     write_library_manifest(out)
     return report
 
@@ -482,11 +705,13 @@ def check_packs(folder: Path) -> list[str]:
 
 
 # Sources that must never be in a public file, by id (a second check, apart from classify()).
-NEVER = ('macarthur', 'ivp', 'rhb', 'lasb', 'quest', 'keller', 'beale-carson', 'ESV', 'NIV', 'tgc', 'garland',
-         'kingcomments', 'speaker-quotations', 'bhsa', 'koechlin', 'gaebelein', 'kretzmann', 'utley')
+NEVER = ('macarthur', 'ivp', 'rhb', 'lasb', 'quest', 'nkjv', 'keller', 'beale-carson', 'ESV', 'NIV', 'tgc', 'garland',
+         'kingcomments', 'speaker-quotations', 'koechlin', 'gaebelein', 'utley', 'macdonald-bbc', 'rossier', 'dennett',
+         'morrish', 'vine', 'hamilton-smith', 'pink', 'ironside', 'morgan', 'hole')
 
 
 def check(out: Path) -> list[str]:
+    from server.books import plain
     problems = []
     for name in FILES:
         path = out / f'{name}.sqlite3'
@@ -505,19 +730,70 @@ def check(out: Path) -> list[str]:
             if name == 'library':
                 if db.execute('SELECT COUNT(*) FROM verse_words').fetchone()[0]:
                     problems.append('library.verse_words still holds NASB95 words')
-                for table in ('people_groups', 'father_comments', 'hymns', 'creeds'):
-                    if db.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]:
-                        problems.append(f'library.{table} should be empty')
+                if db.execute('SELECT COUNT(*) FROM people_groups').fetchone()[0]:
+                    problems.append('library.people_groups should be empty')
+                for row in db.execute('SELECT id, licence FROM sources'):
+                    if not classify(row['id'], row['licence'])[0]:
+                        problems.append(f'library: {row["id"]} is not free to share')
+                for cid in CREEDS_HELD:
+                    if db.execute('SELECT COUNT(*) FROM creeds WHERE id=?', (cid,)).fetchone()[0]:
+                        problems.append(f'library.creeds still holds {cid}')
+                for row in db.execute("SELECT id, collection, copyright FROM hymns"):
+                    if row['collection'] == 'little-flock-1881' or not hymn_is_free(row['copyright']):
+                        problems.append(f'library.hymns: hymn {row["id"]} is not free')
+                later = db.execute("SELECT COUNT(*) FROM comments WHERE source='robertson' AND book NOT IN (?,?,?,?)",
+                                   ROBERTSON_BOOKS).fetchone()[0]
+                if later:
+                    problems.append(f'library.comments: {later} rows of Robertson after 1930')
+                for work, book, why in (('darby', 'Genesis', 'STEM Publishing’s edition'),
+                                        ('numerical-bible', 'Ezekiel', 'published 1931')):
+                    if db.execute('SELECT COUNT(*) FROM comments WHERE source=? AND book=?', (work, book)).fetchone()[0]:
+                        problems.append(f'library.comments: {work} still holds {book} ({why})')
+                for row in db.execute("SELECT book, chapter, verse, text FROM comments WHERE source='expositors-bible'"):
+                    if public_book_edits.PASTED_BIBLE.search(row['text']):
+                        problems.append(f"library.comments: a modern Bible pasted into the Expositor's {row['book']} {row['chapter']}:{row['verse']}")
                 if not db.execute("SELECT COUNT(*) FROM bible WHERE source='BSB'").fetchone()[0]:
                     problems.append('library has no BSB')
             if name == 'books':
                 for row in db.execute('SELECT id, licence FROM books'):
                     if not book_classify(row['id'], row['licence'])[0]:
                         problems.append(f'books: {row["id"]} is not open')
-    for name in ('vault', 'meaning', 'nasb95-notes', 'coverimages', 'study', 'sermons', 'facsimiles'):
+                for row in db.execute('SELECT book, title, body FROM sections WHERE body IS NOT NULL'):
+                    words = ' '.join(plain(json.loads(zlib.decompress(row['body']))).split())
+                    if found := public_book_edits.TELLTALES.search(words):
+                        problems.append(f'books: {row["book"]} › {row["title"]} still has a modern addition ({found[0]})')
+    if (out / 'report.json').exists():
+        problems.append('report.json is in the folder the public apps bundle, and it names the works held back')
+    for name in ('vault', 'meaning', 'nasb95-notes', 'coverimages', 'study', 'facsimiles'):
         if (out / f'{name}.sqlite3').exists():
             problems.append(f'{name}.sqlite3 must not be in the public library')
     return problems
+
+
+def works_list(library: Path) -> str:
+    """Every work a built library holds, with its terms, as a page for the public repository."""
+    def line(*cells):
+        return '| ' + ' | '.join(' '.join(str(c or '').split()).replace('|', '/') for c in cells) + ' |'
+
+    with ro(library / 'library.sqlite3') as db, ro(library / 'books.sqlite3') as books, \
+            ro(library / 'sermons.sqlite3') as sermons:
+        sources = db.execute('SELECT kind, name, licence FROM sources ORDER BY kind, name').fetchall()
+        rows = books.execute('SELECT author, title, written, licence FROM books ORDER BY author, title').fetchall()
+        spurgeon = sermons.execute("SELECT (SELECT COUNT(*) FROM sermons), value FROM meta WHERE key='licence'").fetchone()
+    out = ['# What is in the library', '',
+           'Made by `python3 scripts/public_library.py --works docs/library.md` from the library itself.',
+           '`python3 scripts/fetch_library.py` downloads it (docs/open-source.md).', '',
+           'The MIT licence covers the code only. Each work below keeps its own terms. The writing marked public',
+           'domain is so in the United States; another country may differ. Where a site that typed up or scanned',
+           'an old book asks that its files not be sold, the line says so: please respect it. Works marked',
+           '"CC BY-NC" may not be used commercially at all.', '',
+           f'## Books ({len(rows)})', '', line('Author', 'Title', 'Written', 'Terms'), line(*['---'] * 4)]
+    out += [line(r['author'], r['title'], r['written'], r['licence']) for r in rows]
+    out += ['', f'## Sermons', '', f'C. H. Spurgeon: {spurgeon[0]:,} sermons. {spurgeon[1]}', '',
+            f'## Commentaries, Bibles, dictionaries and the rest ({len(sources)})', '',
+            line('Kind', 'Work', 'Terms'), line(*['---'] * 3)]
+    out += [line(r['kind'], r['name'], r['licence']) for r in sources]
+    return '\n'.join(out) + '\n'
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -528,7 +804,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--packs', type=Path, metavar='DIR',
                         help='write the library as built (--out) into DIR as packs and manifest.json; builds nothing')
     parser.add_argument('--packs-check', type=Path, metavar='DIR', help='check a packs folder against its manifest')
+    parser.add_argument('--works', type=Path, metavar='FILE', help='write the list of works in a built library (--out)')
     args = parser.parse_args(argv)
+    if args.works:
+        args.works.write_text(works_list(args.out), encoding='utf-8')
+        print(f'wrote {args.works}')
+        return 0
     if args.packs_check:
         problems = check_packs(args.packs_check)
         for p in problems:
@@ -561,7 +842,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{'IN ' if ok else 'OUT'}  {row['kind']:<12} {row['id']:<28} {why}")
         return 0
     if not args.check:
-        clearable(args.out, 'report.json')
+        clearable(args.out, LIBRARY_MANIFEST)
         if args.out.exists():
             shutil.rmtree(args.out)
         report = build(args.out)

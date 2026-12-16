@@ -364,7 +364,7 @@ enum LiveStyle {
     static let highlight = UIColor.systemYellow.withAlphaComponent(0.35)
     #endif
 
-    static var baseAttributes: [NSAttributedString.Key: Any] { [.font: base, .foregroundColor: text] }
+    static func baseAttributes(_ font: PlatformFont? = nil) -> [NSAttributedString.Key: Any] { [.font: font ?? base, .foregroundColor: text] }
 
     /// What the references in the words need to be coloured as links (Logos's typed references):
     /// the Bible's books, and the note's own passage for "v. 5".
@@ -387,8 +387,8 @@ enum LiveStyle {
 
     /// Restyles the whole text in place (attributes only; the characters stay as they are), its
     /// references blue when `links` is given (`caret`: the cursor, when nothing is selected).
-    static func apply(to storage: NSTextStorage, links: Links?, caret: Int?) {
-        apply(to: storage)
+    static func apply(to storage: NSTextStorage, links: Links?, caret: Int?, font: PlatformFont? = nil) {
+        apply(to: storage, font: font)
         guard let links else { return }
         let found = references(in: storage.string, links: links, caret: caret)
         guard !found.isEmpty else { return }
@@ -400,9 +400,9 @@ enum LiveStyle {
     }
 
     /// Restyles the whole text in place (attributes only; the characters stay as they are).
-    static func apply(to storage: NSTextStorage) {
+    static func apply(to storage: NSTextStorage, font: PlatformFont? = nil) {
+        let font = font ?? base
         let text = storage.string, all = NSRange(location: 0, length: storage.length)
-        let font = base
         storage.beginEditing()
         storage.setAttributes([.font: font, .foregroundColor: Self.text], range: all)
         for span in NoteMarkup.spans(in: text) {
@@ -423,11 +423,33 @@ enum LiveStyle {
     }
 }
 
+/// The editor as a Study Board card's (lane board-text-boxes): the card's own type at the board's zoom, as tall as its
+/// words, the cursor in it as it opens, Escape to end, and "v. 5" read against the board's book.
+struct LiveCardSetup {
+    var family: String
+    var size: CGFloat
+    var book: String
+    var escape: () -> Void
+    /// The cursor's place in the text view, after a key or a click.
+    var caret: (CGRect) -> Void = { _ in }
+
+    @MainActor var font: LiveStyle.PlatformFont { LiveStyle.PlatformFont(name: family, size: size) ?? .systemFont(ofSize: size) }
+}
+
+/// What a board card's editor holds on its text view; empty in a note.
+@MainActor final class LiveCardState {
+    var font: LiveStyle.PlatformFont?
+    var escape: (() -> Void)?
+    var caret: ((CGRect) -> Void)?
+}
+
 #if os(macOS)
 /// ⌘B and ⌘I format the selection (or what's typed next) while the note's words have the
 /// keyboard (⇧⌘H is Hymns…); the arrow keys, Delete and Copy go through the editor's rules.
 final class LiveTextView: NSTextView, LiveTextHost {
     var onFormat: ((String) -> Void)?
+    lazy var card = LiveCardState()
+    var wordsFont: LiveStyle.PlatformFont { card.font ?? LiveStyle.base }
     lazy var workflowFocus = StudyWorkflowEditorFocus()
 
     /// The words as shown, markers left out, for VoiceOver (LiveMarkup.spoken; W1-38).
@@ -455,7 +477,7 @@ final class LiveTextView: NSTextView, LiveTextHost {
     /// Restyles the words (LiveStyle), their references blue but the one being typed.
     func restyle() {
         guard let storage = textStorage else { return }
-        links.restyle(storage, selection: selectedRange())
+        links.restyle(storage, selection: selectedRange(), font: wordsFont)
     }
 
     /// The pointer's tracking area, found again by its key rather than kept in a stored value
@@ -519,6 +541,7 @@ final class LiveTextView: NSTextView, LiveTextHost {
     /// taken again past hidden markers (LiveEditing.keyMove).
     override func doCommand(by selector: Selector) {
         let name = NSStringFromSelector(selector)
+        if name == "cancelOperation:", !hasMarkedText(), let escape = card.escape { return escape() }
         guard !hasMarkedText(), name.hasPrefix("move") || name.hasPrefix("page") else { return super.doCommand(by: selector) }
         // ← and → one shown character (the text view's own step lands among null glyphs and can
         // jump to the line's start), except in a line with right-to-left words, where they move
@@ -580,7 +603,7 @@ final class LiveTextView: NSTextView, LiveTextHost {
         view.textContainer?.widthTracksTextView = true
         view.layoutManager?.delegate = view.editing
         view.editing.selectionNow = { [weak view] in view?.selectedRange() ?? NSRange(location: 0, length: 0) }
-        view.typingAttributes = LiveStyle.baseAttributes
+        view.typingAttributes = LiveStyle.baseAttributes()
         view.string = text
         if let storage = view.textStorage { LiveStyle.apply(to: storage) }
         view.editing.refresh(view, all: true)
@@ -595,6 +618,7 @@ struct LiveTextRepresentable: NSViewRepresentable {
     @Binding var text: String
     let handle: LiveEditorHandle
     var workflowAnswer: StudyWorkflowTypingRequest? = nil
+    var card: LiveCardSetup? = nil
     @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.passageLinks) private var passageActions
 
@@ -603,16 +627,39 @@ struct LiveTextRepresentable: NSViewRepresentable {
     /// The books and the note's own passage, for its typed references.
     private func linking(_ view: LiveTextView) {
         view.links.actions = passageActions
-        let links = model.map { LiveStyle.Links(books: $0.referenceBooks, context: $0.editing.flatMap { PassageLinks.context(of: $0.anchor) }) }
+        let links = model.map { LiveStyle.Links(books: $0.referenceBooks, context: card.map { PassageRef(book: $0.book, chapter: 1) } ?? $0.editing.flatMap { PassageLinks.context(of: $0.anchor) }) }
         let changed = (view.links.links?.books.count, view.links.links?.context) != (links?.books.count, links?.context)
         view.links.links = links
         if changed { view.restyle() }
+    }
+
+    /// A board card's type and Escape on the view; its words restyled only when the size changed (the board zoomed).
+    private func setCard(_ view: LiveTextView) {
+        guard let card else { return }
+        view.card.escape = card.escape
+        view.card.caret = card.caret
+        // As the iPad's: the words start and wrap where the card draws them, so nothing moves when typing ends.
+        if view.textContainer?.lineFragmentPadding != 0 { view.textContainer?.lineFragmentPadding = 0 }
+        guard view.card.font?.pointSize != card.size else { return }
+        view.card.font = card.font
+        view.restyle()
+        view.typingAttributes = LiveStyle.baseAttributes(view.wordsFont)
     }
 
     func makeNSView(context: Context) -> LiveTextView {
         let view = LiveTextView.make(text: text, delegate: context.coordinator, handle: handle)
         view.workflowFocus.update(workflowAnswer, in: view)
         linking(view)
+        if card != nil {
+            setCard(view)
+            view.setAccessibilityIdentifier("studyBoard.cardEditor")
+            // In the window by the next turn: the cursor after its words.
+            DispatchQueue.main.async { [weak view] in
+                guard let view else { return }
+                view.window?.makeFirstResponder(view)
+                view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
+            }
+        }
         return view
     }
 
@@ -621,6 +668,7 @@ struct LiveTextRepresentable: NSViewRepresentable {
         handle.view = view
         defer { view.workflowFocus.update(workflowAnswer, in: view) }
         linking(view)
+        setCard(view)
         guard !LiveMarkup.same(view.string, text) else { return }
         // Changed elsewhere (Add to note, a drawing inserted, Discard changes): take it, keeping
         // the cursor where it can stay.
@@ -639,7 +687,7 @@ struct LiveTextRepresentable: NSViewRepresentable {
         container.containerSize = NSSize(width: width - 2 * view.textContainerInset.width, height: .greatestFiniteMagnitude)
         layout.ensureLayout(for: container)
         let used = layout.usedRect(for: container).height + 2 * view.textContainerInset.height
-        return CGSize(width: width, height: max(160, ceil(used) + 8))
+        return CGSize(width: width, height: card == nil ? max(160, ceil(used) + 8) : ceil(used))
     }
 
     @MainActor
@@ -682,7 +730,17 @@ struct LiveTextRepresentable: NSViewRepresentable {
             if !view.hasMarkedText(), !view.editing.busy, view.links.needsRestyle(view.string, selection: view.selectedRange()) {
                 view.restyle()
             }
-            view.typingAttributes = LiveStyle.baseAttributes
+            view.typingAttributes = LiveStyle.baseAttributes(view.wordsFont)
+            if let onCaret = view.card.caret {
+                // Once the words are laid out (a change's own turn still has the old lines).
+                DispatchQueue.main.async { [weak view] in
+                    guard let view, let layout = view.layoutManager, let box = view.textContainer else { return }
+                    let at = min(view.selectedRange().location, max(0, (view.string as NSString).length - 1))
+                    let glyphs = layout.glyphRange(forCharacterRange: NSRange(location: at, length: 1), actualCharacterRange: nil)
+                    let extra = view.selectedRange().location == (view.string as NSString).length && layout.extraLineFragmentTextContainer != nil
+                    onCaret(extra ? layout.extraLineFragmentRect : layout.boundingRect(forGlyphRange: glyphs, in: box))
+                }
+            }
         }
     }
 }
@@ -691,6 +749,8 @@ struct LiveTextRepresentable: NSViewRepresentable {
 /// ← and →, Delete and Copy go through the editor's rules.
 final class LiveTextView: UITextView, LiveTextHost {
     var onFormat: ((String) -> Void)?
+    lazy var card = LiveCardState()
+    var wordsFont: LiveStyle.PlatformFont { card.font ?? LiveStyle.base }
     // Lazy for UIKit's init(usingTextLayoutManager:), like the existing editing state.
     lazy var workflowFocus = StudyWorkflowEditorFocus()
 
@@ -715,7 +775,7 @@ final class LiveTextView: UITextView, LiveTextHost {
 
     /// Restyles the words (LiveStyle), their references blue but the one being typed.
     func restyle() {
-        links.restyle(textStorage, selection: selectedRange)
+        links.restyle(textStorage, selection: selectedRange, font: wordsFont)
     }
     /// The pasteboard Copy, Cut and Paste use (a test's own, never the device's, in tests).
     lazy var pasteboard = UIPasteboard.general
@@ -753,15 +813,17 @@ final class LiveTextView: UITextView, LiveTextHost {
     /// ← and → (with ⇧ to select) cross one shown character, never a hidden marker; ⌥ and ⌘ with
     /// them, ↑ and ↓ are the text view's own, the cursor then rested where Notes would.
     override var keyCommands: [UIKeyCommand]? {
-        let commands = [
+        var commands = [
             UIKeyCommand(input: UIKeyCommand.inputLeftArrow, modifierFlags: [], action: #selector(liveLeft)),
             UIKeyCommand(input: UIKeyCommand.inputRightArrow, modifierFlags: [], action: #selector(liveRight)),
             UIKeyCommand(input: UIKeyCommand.inputLeftArrow, modifierFlags: .shift, action: #selector(liveShiftLeft)),
             UIKeyCommand(input: UIKeyCommand.inputRightArrow, modifierFlags: .shift, action: #selector(liveShiftRight)),
         ]
+        if card.escape != nil { commands.append(UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(liveEscape))) }
         for c in commands { c.wantsPriorityOverSystemBehavior = true }
         return (super.keyCommands ?? []) + commands
     }
+    @objc func liveEscape() { card.escape?() }
     @objc func liveLeft() { editing.arrow(self, by: -1, extending: false) }
     @objc func liveRight() { editing.arrow(self, by: 1, extending: false) }
     @objc func liveShiftLeft() { editing.arrow(self, by: -1, extending: true) }
@@ -799,6 +861,7 @@ struct LiveTextRepresentable: UIViewRepresentable {
     @Binding var text: String
     let handle: LiveEditorHandle
     var workflowAnswer: StudyWorkflowTypingRequest? = nil
+    var card: LiveCardSetup? = nil
     @Environment(AppModel.self) private var model: AppModel?
     @Environment(\.passageLinks) private var passageActions
 
@@ -807,7 +870,7 @@ struct LiveTextRepresentable: UIViewRepresentable {
     /// The books and the note's own passage, for its typed references.
     private func linking(_ view: LiveTextView) {
         view.links.actions = passageActions
-        let links = model.map { LiveStyle.Links(books: $0.referenceBooks, context: $0.editing.flatMap { PassageLinks.context(of: $0.anchor) }) }
+        let links = model.map { LiveStyle.Links(books: $0.referenceBooks, context: card.map { PassageRef(book: $0.book, chapter: 1) } ?? $0.editing.flatMap { PassageLinks.context(of: $0.anchor) }) }
         let changed = (view.links.links?.books.count, view.links.links?.context) != (links?.books.count, links?.context)
         view.links.links = links
         if changed, view.markedTextRange == nil {
@@ -815,6 +878,19 @@ struct LiveTextRepresentable: UIViewRepresentable {
             view.restyle()
             view.selectedRange = selection
         }
+    }
+
+    /// A board card's type and Escape on the view; its words restyled only when the size changed (the board zoomed).
+    private func setCard(_ view: LiveTextView) {
+        guard let card else { return }
+        view.card.escape = card.escape
+        view.card.caret = card.caret
+        guard view.card.font?.pointSize != card.size else { return }
+        view.card.font = card.font
+        let selection = view.selectedRange
+        view.restyle()
+        view.selectedRange = selection
+        view.typingAttributes = LiveStyle.baseAttributes(view.wordsFont)
     }
 
     func makeUIView(context: Context) -> LiveTextView {
@@ -835,13 +911,23 @@ struct LiveTextRepresentable: UIViewRepresentable {
         view.text = text
         LiveStyle.apply(to: view.textStorage)
         view.editing.refresh(view, all: true)
-        view.typingAttributes = LiveStyle.baseAttributes
+        view.typingAttributes = LiveStyle.baseAttributes()
         view.onFormat = { [weak handle] marker in handle?.wrap(marker) }
         view.accessibilityIdentifier = "note-text"
         handle.view = view
         view.workflowFocus.update(workflowAnswer, in: view)
         view.watchPassageLinks()
         linking(view)
+        if card != nil {
+            setCard(view)
+            view.textContainerInset = UIEdgeInsets(top: 2, left: 0, bottom: 2, right: 0)
+            view.accessibilityIdentifier = "studyBoard.cardEditor"
+            DispatchQueue.main.async { [weak view] in
+                guard let view else { return }
+                view.becomeFirstResponder()
+                view.selectedRange = NSRange(location: (view.text as NSString).length, length: 0)
+            }
+        }
         return view
     }
 
@@ -850,6 +936,7 @@ struct LiveTextRepresentable: UIViewRepresentable {
         handle.view = view
         defer { view.workflowFocus.update(workflowAnswer, in: view) }
         linking(view)
+        setCard(view)
         guard !LiveMarkup.same(view.text ?? "", text) else { return }
         let selection = view.selectedRange
         view.text = text
@@ -863,7 +950,7 @@ struct LiveTextRepresentable: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize, uiView view: LiveTextView, context: Context) -> CGSize? {
         guard let width = proposal.width, width > 0 else { return nil }
         let fitted = view.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-        return CGSize(width: width, height: max(160, ceil(fitted.height)))
+        return CGSize(width: width, height: card == nil ? max(160, ceil(fitted.height)) : ceil(fitted.height))
     }
 
     @MainActor
@@ -900,7 +987,14 @@ struct LiveTextRepresentable: UIViewRepresentable {
                 view.restyle()
                 view.selectedRange = selection
             }
-            view.typingAttributes = LiveStyle.baseAttributes
+            view.typingAttributes = LiveStyle.baseAttributes(view.wordsFont)
+            if let onCaret = view.card.caret {
+                DispatchQueue.main.async { [weak view] in
+                    guard let view, let end = view.selectedTextRange?.end else { return }
+                    let rect = view.caretRect(for: end)
+                    if rect.minY.isFinite, rect.height.isFinite { onCaret(rect) }
+                }
+            }
         }
     }
 }

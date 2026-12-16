@@ -4,6 +4,11 @@
     python3 scripts/decisions.py new "<title>" [--area "<index heading>"]
     python3 scripts/decisions.py check                 # numbers used once, index and files agree
 
+Not every lane has a decision (lane paper, 2026-12): one is written only when a choice was made
+between real alternatives, or a rule changes, about one lane in four. A lane that only builds what
+was asked writes none; its pitch and its landing's record say what was built, and its feature's
+trial row goes under its lane (docs/trials.md).
+
 A lane takes its number when it lands, after merging origin/main, never when it starts: five
 lanes once claimed the same number. `new` writes docs/decisions/NNNN-<slug>.md with the next
 number and adds it to the index under its area (the last area if none is given); fill in the

@@ -23,30 +23,23 @@ struct ZoneSheet: View {
     @State private var problem: String?
 
     var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Name (e.g. Sermon on the Mount)", text: $title)
+        AskSheet(title: "Zone", action: "Save", actionID: "studyBoard.zone.save",
+                 ready: !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !chapters.trimmingCharacters(in: .whitespaces).isEmpty,
+                 problem: problem, cancel: cancel) {
+            do { try save(title, try StudyBoards.parseChapters(chapters, book: book)) } catch { problem = error.localizedDescription }
+        } content: {
+            AskField(label: "Name") {
+                TextField("Name", text: $title, prompt: Text("Sermon on the Mount"))
+                    .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("studyBoard.zone.name")
-                TextField("Chapters of \(book) (5, 5–7, or 5, 7, 9)", text: $chapters)
-                    .accessibilityIdentifier("studyBoard.zone.chapters")
-                if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
             }
-            .navigationTitle("Zone")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        do { try save(title, try StudyBoards.parseChapters(chapters, book: book)) } catch { problem = error.localizedDescription }
-                    }
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chapters.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .accessibilityIdentifier("studyBoard.zone.save")
-                }
+            AskField(label: "Chapters of \(book)", detail: "One chapter, a range or a list: 5, 5–7, or 5, 7, 9") {
+                TextField("Chapters of \(book)", text: $chapters, prompt: Text("5–7"))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("studyBoard.zone.chapters")
             }
         }
         .onAppear { title = start.title; chapters = start.chapters }
-        #if os(macOS)
-        .frame(width: 420, height: 220)
-        #endif
     }
 }
 
@@ -62,29 +55,22 @@ struct BoardNameSheet: View {
     @State private var problem: String?
 
     var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Title", text: $name).accessibilityIdentifier("studyBoard.board.title")
+        AskSheet(title: "Name and Book", action: "Save", actionID: "studyBoard.board.save", problem: problem, cancel: cancel) {
+            do { try save(name, chosen) } catch { problem = error.localizedDescription }
+        } content: {
+            AskField(label: "Title") {
+                TextField("Title", text: $name).textFieldStyle(.roundedBorder).accessibilityIdentifier("studyBoard.board.title")
+            }
+            AskField(label: "Book") {
                 Picker("Book", selection: $chosen) {
                     if book.isEmpty { Text("None").tag("") }
                     ForEach(LinksOut.books, id: \.self) { Text($0).tag($0) }
                 }
+                .labelsHidden()
                 .accessibilityIdentifier("studyBoard.board.book")
-                if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
-            }
-            .navigationTitle("Name and Book")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { do { try save(name, chosen) } catch { problem = error.localizedDescription } }
-                        .accessibilityIdentifier("studyBoard.board.save")
-                }
             }
         }
         .onAppear { name = title; chosen = book }
-        #if os(macOS)
-        .frame(width: 420, height: 220)
-        #endif
     }
 }
 

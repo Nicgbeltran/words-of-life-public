@@ -396,11 +396,15 @@ struct LeafMoveSnapshot: Codable, Sendable {
     /// posts the store's remote-change notice too, and a count that moved would read as an arrival).
     private static func countPlain(_ rows: SavedRows?) {
         ReaderWork.count("leafCacheKeptThroughNotes")
-        for cache in caches.values {
+        for cache in caches.values where cache.container != nil {
             cache.announced = nil
             cache.announcedSermon = nil
+            cache.announcedLeaf = nil
             if let rows, var counts = cache.writingCounts, counts.count == 5 {
-                counts[2] += rows.inserted["NoteRevision"]?.count ?? 0; counts[3] += rows.inserted["Note"]?.count ?? 0
+                let revDelta = rows.inserted["NoteRevision"]?.count ?? 0
+                let noteDelta = rows.inserted["Note"]?.count ?? 0
+                if counts[2] >= 0, counts[2] <= Int.max - revDelta { counts[2] += revDelta }
+                if counts[3] >= 0, counts[3] <= Int.max - noteDelta { counts[3] += noteDelta }
                 cache.writingCounts = counts
             }
         }
@@ -429,12 +433,16 @@ struct LeafMoveSnapshot: Codable, Sendable {
         // counted apart, `journalCounted`, and takes only the journal's own pages with it). Every piece less
         // the journal's, each one count; every piece when the store can't count the journal's apart: then such
         // an arrival drops everything, as it always did.
-        let every = (try? context.fetchCount(FetchDescriptor<WritingPiece>())) ?? -1
+        func valid(_ n: Int?) -> Int {
+            guard let n, n >= 0, n < Int.max / 2 else { return -1 }
+            return n
+        }
+        let every = valid(try? context.fetchCount(FetchDescriptor<WritingPiece>()))
         let journal = every < 0 ? nil : JournalWriting.count(in: context)
         let pieces = journal.map { every - $0 } ?? every
-        return ([pieces, (try? context.fetchCount(FetchDescriptor<WritingChange>())) ?? -1,
-                 (try? context.fetchCount(FetchDescriptor<NoteRevision>())) ?? -1, (try? context.fetchCount(FetchDescriptor<Note>())) ?? -1,
-                 (try? context.fetchCount(FetchDescriptor<Note>(predicate: #Predicate { $0.deletedAt != nil }))) ?? -1], journal)
+        return ([pieces, valid(try? context.fetchCount(FetchDescriptor<WritingChange>())),
+                 valid(try? context.fetchCount(FetchDescriptor<NoteRevision>())), valid(try? context.fetchCount(FetchDescriptor<Note>())),
+                 valid(try? context.fetchCount(FetchDescriptor<Note>(predicate: #Predicate { $0.deletedAt != nil })))], journal)
     }
     /// The notes in the Trash when the rows were counted: a batch from elsewhere that trashes one page and
     /// restores another leaves every count the same, and what a sermon leaf shows follows it.
@@ -483,6 +491,9 @@ struct LeafMoveSnapshot: Codable, Sendable {
         cache.sermonVisible = nil
         cache.sermonVisiblePieces = nil
         cache.flagRegions = [:]
+        cache.resolvedNotes = nil
+        cache.liveMarks = nil
+        cache.readDaysMemo = nil
         if let container = cache.container { plainLock.lock(); trashedByContainer[ObjectIdentifier(container)] = nil; plainLock.unlock() }
     }
     private static func invalidateAll() { for cache in caches.values { drop(cache) } }
@@ -510,9 +521,13 @@ struct LeafMoveSnapshot: Codable, Sendable {
             else if let sermon = cache.announcedSermon, let names, let rows, keepsThroughNewSermon(sermon, names: names, rows: rows) {
                 ReaderWork.count("leafCacheKeptThroughNewSermon")
             }
+            else if let leaf = cache.announcedLeaf, let names, let rows, keepsThroughNewLeaf(leaf, names: names, rows: rows) {
+                ReaderWork.count("leafCacheKeptThroughNewLeaf")
+            }
             else { drop(cache) }
             cache.announced = nil
             cache.announcedSermon = nil
+            cache.announcedLeaf = nil
         }
     }
     /// The save held the announced sermon, newly inserted, and nothing else the caches read, inserted or changed.
@@ -520,6 +535,18 @@ struct LeafMoveSnapshot: Codable, Sendable {
         let read = Set(names.map { $0.split(separator: ".").last.map(String.init) ?? $0 }).intersection(reads)
         guard read == ["SermonSession"], rows.touched.isDisjoint(with: reads) else { return false }
         return rows.inserted.filter { reads.contains($0.key) } == ["SermonSession": [sermon.persistentModelID]]
+    }
+    /// The save held the announced leaf, newly inserted, and of the other kinds the caches read nothing inserted,
+    /// changed or deleted (lane ipad-2x). Its own history rows are none of those kinds. A fresh leaf with no note,
+    /// sermon or board has no writing yet and is in no reading kept here: its pieces are read by its place when they
+    /// come. Its own new leaf dropped the index and the study-wide reading, and the box opening on it built both
+    /// again on the main thread: 2.7-3.6 s at each New Leaf After on his iPad (0.180.0's timing log, 2026-12-12).
+    static func keepsThroughNewLeaf(_ leaf: WritingLeaf, names: Set<String>, rows: SavedRows) -> Bool {
+        let read = Set(names.map { $0.split(separator: ".").last.map(String.init) ?? $0 }).intersection(reads)
+        guard read == ["WritingLeaf"], rows.touched.isDisjoint(with: reads),
+              rows.inserted.filter({ reads.contains($0.key) }) == ["WritingLeaf": [leaf.persistentModelID]] else { return false }
+        // Read only once the row is known to be saved: a leaf whose save failed and was rolled back has no fields to read.
+        return leaf.noteUID == nil && leaf.sessionUID == nil && leaf.boardUID == nil
     }
 
     /// A save of one place's own new writing rows, announced by its writer before `context.save()`: a
@@ -543,6 +570,8 @@ struct LeafMoveSnapshot: Codable, Sendable {
     func dropForTests() { Self.drop(self) }
     /// Tests: run as the index is about to count the study's rows (a batch arriving at that moment).
     static var beforeCountingForTests: (() -> Void)?
+    /// Tests: run once it has counted them and read every piece.
+    static var afterReadingForTests: (() -> Void)?
     #endif
     func announce(place: String, pieces: [WritingPiece], changes: [WritingChange]) {
         announced = Announced(place: place, pieces: pieces, changes: changes)
@@ -586,10 +615,12 @@ struct LeafMoveSnapshot: Codable, Sendable {
         if changes != nil { changes! += a.changes }
         if reading != nil, !journalOnly {
             let rows = a.pieces.filter { $0.sourceRecordUID?.hasPrefix("leaf-revision/") != true && !$0.isJournalDays }, added = a.changes.map(WritingRule.change)
-            let sources = ruleSources
+            var sources = ruleSources
+            ruleSources = nil
             reading!.pieces += rows
             reading!.changes += added
-            ruleSources = sources?.adding(rows: rows, changes: added)
+            WritingRule.Sources.grown(&sources, rows: rows, changes: added)
+            ruleSources = sources
         }
         if coverage != nil {
             for piece in a.pieces { if let note = piece.noteUID { coverage!.placeOwners[piece.placeUID, default: []].insert(note) } }
@@ -658,6 +689,45 @@ struct LeafMoveSnapshot: Codable, Sendable {
         }
     }
     var coverage: Coverage?
+
+    // Entity-stamped caches for hot full-table resolutions (cleared on any save/remote change
+    // of the matching entity, bypassed whenever `context.hasChanges`, and held with a weak
+    // `ModelContext` reference so cached rows never retain a `ModelContainer` past its lifetime).
+    private struct WeakContextRows<T> {
+        var stamp: String
+        weak var context: ModelContext?
+        var rows: [T]
+    }
+    private var resolvedNotes: WeakContextRows<Note>?
+    private var liveMarks: WeakContextRows<Mark>?
+    private var readDaysMemo: (stamp: String, days: [String: Set<String>])?
+
+    func resolvedNotes(in context: ModelContext, fetch: () throws -> [Note]) throws -> [Note] {
+        guard !context.hasChanges else { return try fetch() }
+        let stamp = Self.stamp(of: ["Note"], for: context) + "|\(Self.remoteChanges)"
+        if let known = resolvedNotes, known.stamp == stamp, known.context === context { return known.rows }
+        let built = try fetch()
+        resolvedNotes = WeakContextRows(stamp: stamp, context: context, rows: built)
+        return built
+    }
+
+    func liveMarks(in context: ModelContext, fetch: () -> [Mark]) -> [Mark] {
+        guard !context.hasChanges else { return fetch() }
+        let stamp = Self.stamp(of: ["Mark"], for: context) + "|\(Self.remoteChanges)"
+        if let known = liveMarks, known.stamp == stamp, known.context === context { return known.rows }
+        let built = fetch()
+        liveMarks = WeakContextRows(stamp: stamp, context: context, rows: built)
+        return built
+    }
+
+    func readDays(in context: ModelContext, fetch: () -> [String: Set<String>]) -> [String: Set<String>] {
+        guard !context.hasChanges else { return fetch() }
+        let stamp = Self.stamp(of: ["ReadingEntry"], for: context) + "|\(Self.remoteChanges)"
+        if let known = readDaysMemo, known.stamp == stamp { return known.days }
+        let built = fetch()
+        readDaysMemo = (stamp, built)
+        return built
+    }
     /// Unsaved changes the index reads. Others (a mark about to be saved) keep it: with any change
     /// pending it was built again for every note the questions asked about.
     private static func pendingWriting(_ context: ModelContext) -> Bool {
@@ -711,7 +781,9 @@ struct LeafMoveSnapshot: Codable, Sendable {
             try? data.write(to: file, options: .atomic)
         }
     }
-    func index(_ actions: StudyActions) -> Coverage {
+    /// `took`: the pieces this build read, handed to the one call that asked for it (`acceptedLeafReading`), which
+    /// reads the same rows. Never kept: a stroke saved before a later step would be missing from them (lane ipad-2x).
+    func index(_ actions: StudyActions, took: (([WritingPiece]) -> Void)? = nil) -> Coverage {
         if let coverage, !Self.pendingWriting(actions.context) { return coverage }
         // Timed for a launch's row (LaunchPhases.swift): in the first layout, or in its own step after the frame.
         let phase = LaunchPhases.begin(.index)
@@ -734,6 +806,10 @@ struct LeafMoveSnapshot: Codable, Sendable {
         // Without a journal day's own pieces (lane journal, `readableWritingPieces`): none has a note or a
         // migration source, which is all this index reads of a piece.
         let pieces = actions.readableWritingPieces(), revisions = actions.fetch(NoteRevision.self)
+        took?(pieces)
+        #if DEBUG
+        Self.afterReadingForTests?()
+        #endif
         let grouped = Dictionary(grouping: revisions, by: \.noteUID)
         var sourceSnapshots: [(String, LeafMoveSnapshot)] = []
         for piece in pieces {
@@ -857,6 +933,9 @@ struct LeafMoveSnapshot: Codable, Sendable {
     /// back matches no later save (the data-safety review, 2026-11-07).
     var announcedSermon: SermonSession?
     func announceNewSermon(_ sermon: SermonSession) { announcedSermon = sermon }
+    /// A brand-new leaf's own save, announced by `addLeaf` before it (lane ipad-2x).
+    var announcedLeaf: WritingLeaf?
+    func announceNewLeaf(_ leaf: WritingLeaf) { announcedLeaf = leaf }
     /// Every writing change, and the accepted readable pieces and changes as the rule reads them
     /// (`studyWritingChanges`, `acceptedLeafReading`), kept the same way.
     var changes: [WritingChange]?
@@ -1075,8 +1154,10 @@ extension StudyActions {
         // built yet), a batch that arrived between the fetch and the count was counted and never in the reading,
         // and no check ever dropped it (lane launch-speed's data-safety review).
         let read = {
-            _ = LeafMigrationCache.of(self.context).index(self)
-            return (pieces: self.acceptedLeafPieces(self.readableWritingPieces()), changes: self.acceptedLeafChanges(self.studyWritingChanges()).map(WritingRule.change))
+            // Built here, the index has just read the very rows this does, after its count: the same rows, once.
+            var rows: [WritingPiece]?
+            _ = LeafMigrationCache.of(self.context).index(self) { rows = $0 }
+            return (pieces: self.acceptedLeafPieces(rows ?? self.readableWritingPieces()), changes: self.acceptedLeafChanges(self.studyWritingChanges()).map(WritingRule.change))
         }
         guard !context.hasChanges else { return read() }
         let cache = LeafMigrationCache.of(context)

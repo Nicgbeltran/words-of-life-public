@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-05",
+  "generated": "2026-12-07",
   "areas": [
     {
       "id": "window",
@@ -765,12 +765,13 @@
         "ipad",
         "iphone"
       ],
-      "purpose": "With words selected: Add to note (one box on a handwritten page, or Box per verse), Note or Open note, Write by hand, Space to write, Cross refs, the highlight colours and Styles, and More.",
+      "purpose": "With words selected: Add to note (one box on a handwritten page, or Box per verse), Note or Open note, Write by hand, Space to write, Cross refs, Pin (while a board of the book shows), the highlight colours and Styles, and More.",
       "words": [
         "verse actions",
         "action bar",
         "Copy",
-        "Add reference only"
+        "Add reference only",
+        "pin to board"
       ],
       "shows": [
         "Verse, passage",
@@ -801,7 +802,7 @@
         "ipad",
         "iphone"
       ],
-      "purpose": "What the bar has no room for, plus Title from these words, the Greek or Hebrew, Compare translations, Copy with reference and Share quote… (a plain quote, the words then their reference and edition, decision 177; the iPhone's Copy is on its row), Memorize, Keep as clipping, Copy link, Open in Logos, Clause outline, Erase, Undo, Prayer from these verses… (the prayer editor with the passage, presented at the window's root) and Link…",
+      "purpose": "What the bar has no room for, plus Title from these words, the Greek or Hebrew, Compare translations, Copy with reference and Share quote… (a plain quote, the words then their reference and edition, decision 177; the iPhone's Copy is on its row), Memorize, Keep as clipping, Copy link, Open in Logos, Clause outline, Erase, Undo, Prayer from these verses… (the prayer editor with the passage, presented at the window's root), Link… and Pin to <board> (a submenu with several boards of the book; Pin to a New Board for <Book> with none; lane board-zones-pin)",
       "words": [
         "three dots",
         "ellipsis",
@@ -867,7 +868,7 @@
         "ipad",
         "iphone"
       ],
-      "purpose": "Right-click or two-finger click (Mac) or the edit menu (iPad, iPhone) on selected words: Greek (or Hebrew) Under Verse N first, which shows the selected verses' whole Greek under them in its own order (Hide … puts it away; decision 121), then Space to Write, Cross References, Greek or Hebrew words, Clause Outline, with the system's Copy.",
+      "purpose": "Right-click or two-finger click (Mac) or the edit menu (iPad, iPhone) on selected words: Greek (or Hebrew) Under Verse N first, which shows the selected verses' whole Greek under them in its own order (Hide … puts it away; decision 121), then Space to Write, Cross References, Greek or Hebrew words, Clause Outline, This Verse's History and an Earlier Versions… for each highlight or group of ink there that has one, with the system's Copy.",
       "words": [
         "context menu",
         "long press",
@@ -974,13 +975,14 @@
       ],
       "files": [
         "Views/WordCard.swift",
+        "Views/ChapterText.swift",
         "Model/OriginalSentence.swift",
         "Model/WordCardFacts.swift",
         "Views/WordFactsLines.swift",
         "Views/WordPartsRow.swift"
       ],
       "noteEntries": 0,
-      "notes": "A card over the word, 330 points wide (the window's width less a margin on a narrow iPhone); with words beside the text on, it shows on the Mac and the iPad in the Word tab, which follows each tap (Show in a Tab, lane Every tab's choice 5); on the iPhone there is no Show beside the text (W1-13), and while the column beside is open a tap still goes to its top, ⋯ › Show Words in a Card Instead the way out. Words in a Card Instead puts it back. It shows the dictionary form beside the form in the verse; its link chip (Linked, Probably, Possibly) says how the link was made when tapped; a word with nothing linked opens the Greek or Hebrew sentence and says to tap its word there. Off on another Bible's page. A ★ (In My words) beside the word when it's kept (lane my-words). Built from (lane word-parts): a Greek word's parts in plain words under Means here, wrapping on narrow cards, up to two steps back; a part with an entry opens its study once the card has closed; a checked word's tag (Parts fit, Memory aid only) on its own line, its reason shown by a tap on every device. From wordstudy.sqlite3's word_parts tables (server/word_parts.py, shared/word-parts-checked.json). Since lane old-findings (decision 201) Show in a Tab puts the Word tab where it shows: a tile of its own under the commentary's or at the Bible's right (below the Bible only on the iPad held upright) where every tile still shows, else a tab in the tile already beside the Bible, never in front of a sermon's tab; with no such place the card stays and Show in a Tab is off, its reason under it. A word tapped while the Word tab is folded away, behind Hide Other Tiles or behind a sermon's tab gets its card. Lane content-wordcard: under the form line, a verb's roles (Who does it: “God” · Whom or what: “world”; MACULA's semantic frames, named by NASB95's linked words, a pronoun with who it is), the form line then without its doer sentence; on a Greek \"if\", CanIL's reading (This “if”: the speaker takes it as true · a warning); on a Hebrew word, The Greek Old Testament (Septuagint) has ἔλεος “mercy” here, the Greek opening its study; each line's source a tap away (ⓘ on the Septuagint line). Who is speaking follows the verse label on NASB95's page only (John 3:16 · Jesus speaking). The word study's In this verse shows the same lines. From linguistics.sqlite3 (server/syntax.py: frames, septuagint, greek_words, conditional_words, speeches); Model/WordCardFacts.swift, Views/WordFactsLines.swift."
+      "notes": "On the Mac, a plain click opens the card below the word when space allows. The card is 330 points wide (the window's width less a margin on a narrow iPhone); with words beside the text on, it shows on the Mac and the iPad in the Word tab, which follows each tap (Show in a Tab, lane Every tab's choice 5); on the iPhone there is no Show beside the text (W1-13), and while the column beside is open a tap still goes to its top, ⋯ › Show Words in a Card Instead the way out. Words in a Card Instead puts it back. It shows the dictionary form beside the form in the verse; its link chip (Linked, Probably, Possibly) says how the link was made when tapped; a word with nothing linked opens the Greek or Hebrew sentence and says to tap its word there. A ★ (In My words) beside the word when it's kept (lane my-words). Built from (lane word-parts): a Greek word's parts in plain words under Means here, wrapping on narrow cards, up to two steps back; a part with an entry opens its study once the card has closed; a checked word's tag (Parts fit, Memory aid only) on its own line, its reason shown by a tap on every device. From wordstudy.sqlite3's word_parts tables (server/word_parts.py, shared/word-parts-checked.json). Since lane old-findings (decision 201) Show in a Tab puts the Word tab where it shows: a tile of its own under the commentary's or at the Bible's right (below the Bible only on the iPad held upright) where every tile still shows, else a tab in the tile already beside the Bible, never in front of a sermon's tab; with no such place the card stays and Show in a Tab is off, its reason under it. A word tapped while the Word tab is folded away, behind Hide Other Tiles or behind a sermon's tab gets its card. Lane content-wordcard: under the form line, a verb's roles (Who does it: “God” · Whom or what: “world”; MACULA's semantic frames, named by NASB95's linked words, a pronoun with who it is), the form line then without its doer sentence; on a Greek \"if\", CanIL's reading (This “if”: the speaker takes it as true · a warning); on a Hebrew word, The Greek Old Testament (Septuagint) has ἔλεος “mercy” here, the Greek opening its study; each line's source a tap away (ⓘ on the Septuagint line). Who is speaking follows the verse label on NASB95's page only (John 3:16 · Jesus speaking). The word study's In this verse shows the same lines. From linguistics.sqlite3 (server/syntax.py: frames, septuagint, greek_words, conditional_words, speeches); Model/WordCardFacts.swift, Views/WordFactsLines.swift."
     },
     {
       "id": "passage-preview",
@@ -1468,50 +1470,6 @@
       "notes": "View › Arrange is the window's tiles' now (decision 118); Study Arrangements became the sidebar's Layouts. The iPhone's only."
     },
     {
-      "id": "beside-commentary",
-      "name": "Commentary (linked)",
-      "area": "beside",
-      "kind": "page",
-      "sits": "column-tab",
-      "inside": {
-        "mac": [
-          "tiles"
-        ],
-        "ipad": [
-          "tiles"
-        ],
-        "iphone": [
-          "beside"
-        ]
-      },
-      "platforms": [
-        "mac",
-        "ipad",
-        "iphone"
-      ],
-      "purpose": "One commentary's notes on the verses being read, with its introduction, quotes into a note, and Read this commentary as a book.",
-      "words": [
-        "Commentary Linked to the Bible",
-        "⌥⌘C",
-        "follows the Bible",
-        "Unlink from the Bible"
-      ],
-      "shows": [
-        "Commentary",
-        "Spurgeon's sermon",
-        "Vault document"
-      ],
-      "files": [
-        "App/ColumnTabs.swift",
-        "Views/BesideViews.swift",
-        "Views/SourceChooser.swift",
-        "Views/TabPageViews.swift",
-        "Views/PrintedVerseViews.swift"
-      ],
-      "noteEntries": 0,
-      "notes": "A second Commentary lives in the study column's Commentary tab: two places read the same commentaries. On the Mac and the iPad (lane Every tab, E3) it's a tab of its own in the tiles, linked to the Bible, opened at the Bible's right (below it on the iPad held upright); the iPhone keeps the column below the text. Its tab's menu: Link to the Bible / Unlink from the Bible; the link shows on its mark. The same commentary read through as a work is the book's own tab (Read this commentary as a book): two kinds of commentary tab until lane Every tab's E4. Its head's Verse by verse chip turns the tab into Verse by Verse (lane Verse by verse). Lane printed-verse: a note whose work prints the verse again before it (Geneva, Matthew Henry, Calvin, Trapp and others) starts at the writer's first words; As printed at the end of its verses row opens the verse as the work prints it, and closes it. Geneva's notes stand each beside the words its key marks."
-    },
-    {
       "id": "crossrefs-band",
       "name": "Cross refs band",
       "area": "beside",
@@ -1545,55 +1503,6 @@
       "notes": "Lane Cross refs in the column (2026-11-01: the margin's cross references were \"blocking my ability to write and read\"). The selection bar's Cross refs, the words' menu and a study method's Read alongside open it (open, kept so), opening the commentary tab first if it's closed. Beside the iPad's drawing box it heads the column's tab in the Bible's pane. Never on the iPhone (no commentary tab there) and never beside the verses."
     },
     {
-      "id": "every-work",
-      "name": "Every Source on This Verse",
-      "area": "beside",
-      "kind": "page",
-      "sits": "column-tab",
-      "inside": {
-        "mac": [
-          "tiles"
-        ],
-        "ipad": [
-          "tiles"
-        ],
-        "iphone": [
-          "beside"
-        ]
-      },
-      "platforms": [
-        "mac",
-        "ipad",
-        "iphone"
-      ],
-      "purpose": "Every commentary, father and book on the verse, one card each, with At a glance on top; quote one into a note or put it on the page.",
-      "words": [
-        "Every work",
-        "Your works",
-        "Choose Your Works",
-        "Your order",
-        "Commentary order"
-      ],
-      "shows": [
-        "Commentary",
-        "Book",
-        "Commentary read",
-        "Cross reference",
-        "Note",
-        "Your works"
-      ],
-      "files": [
-        "App/ColumnTabs.swift",
-        "Model/CommentaryOrder.swift",
-        "Model/EveryWork.swift",
-        "Views/CommentaryOrderSheet.swift",
-        "Views/EveryWorkViews.swift",
-        "Views/TabPageViews.swift"
-      ],
-      "noteEntries": 1,
-      "notes": "Two homes: a tab beside the text, and the study column's Commentary tab switched to Every source on this verse. Way 64. On the Mac and the iPad (lane Every tab, E3) it's a tab of its own in the tiles, linked to the Bible, opened at the Bible's right (below it on the iPad held upright); the iPhone keeps the column below the text. Lane Commentary order: its order menu has Your order and Choose Your Works… (a sheet: his works at the top, dragged into order; the rest below to tick in), its head All works / Your works, a card's name menu Move to the Top of Your Order and Add to / Take Out of Your Works; a commentary tab's head has the Every source on this verse chip that turns it into this tab. Lane printed-verse: a card's opening words are what the work says, not the verse it prints again before its note; the note in full has As printed over it."
-    },
-    {
       "id": "every-work-menu",
       "name": "Every source on this verse's ⋯",
       "area": "beside",
@@ -1620,38 +1529,6 @@
       ],
       "noteEntries": 0,
       "notes": "Named for VoiceOver \"Follow your reading, compare, or a book beside\"; a × beside it puts the column away."
-    },
-    {
-      "id": "at-a-glance",
-      "name": "At a glance",
-      "area": "beside",
-      "kind": "pane",
-      "sits": "part",
-      "inside": [
-        "every-work"
-      ],
-      "platforms": [
-        "mac",
-        "ipad",
-        "iphone"
-      ],
-      "purpose": "The verse at a glance: tiles for the works, words and his notes, and Where they differ.",
-      "words": [
-        "Fathers on the verse",
-        "church fathers"
-      ],
-      "shows": [
-        "Commentary",
-        "Greek or Hebrew word",
-        "Note",
-        "Book"
-      ],
-      "files": [
-        "Views/VerseGlanceViews.swift",
-        "Model/VerseGlance.swift"
-      ],
-      "noteEntries": 1,
-      "notes": "Way 61. Holds Fathers on the verse (a sheet): read what the church fathers say on the verse. Lane printed-verse: a work's line is what its note says, not the verse it prints again."
     },
     {
       "id": "beside-handwriting",
@@ -1831,41 +1708,6 @@
       ],
       "noteEntries": 1,
       "notes": "Way 63. Lane printed-verse: a work's reprinted verse is folded behind As printed over the note (and in the iPhone's Compare)."
-    },
-    {
-      "id": "tab-context",
-      "name": "Context",
-      "area": "study",
-      "kind": "pane",
-      "sits": "notes-part",
-      "inside": [
-        "study-column"
-      ],
-      "platforms": [
-        "mac",
-        "ipad",
-        "iphone"
-      ],
-      "purpose": "The people and places the chapter names, pictures, hymns, then the library on the verses (Everything, with Verses · Chapter · Book: where the books, sermons and vault cite the chapter verse by verse or the book chapter by chapter, and the works citing it most; with no verses selected, Chapter and Book alone), links to read elsewhere online, and his Obsidian vault on the verses.",
-      "words": [
-        "Study Board",
-        "Discourse Arc",
-        "Sermon Replay",
-        "Voice Note",
-        "Study Heatmap"
-      ],
-      "shows": [
-        "People, places, maps",
-        "Vault document",
-        "Book"
-      ],
-      "files": [
-        "Model/CitationSpread.swift",
-        "Views/CitationViews.swift",
-        "Views/ResearchTabs.swift",
-        "Views/StudyPanels.swift"
-      ],
-      "noteEntries": 0
     },
     {
       "id": "translations",
@@ -2825,7 +2667,7 @@
         "Model/PhotoCrop.swift"
       ],
       "noteEntries": 0,
-      "notes": "Floats over the selection on all three (objects.md assumed it was the Mac's only). Take Screenshot and Convert to Text each open a sheet of their own. A photo on the page (PagePhotos.swift) shows no word styles or Edit Text, and Lock / Unlock without “Textbox”. Photos alone show no Colour (it changed nothing on them); one photo, unlocked and on this device, shows Crop: after Resize with the lasso, in Colour's place with Cut, Duplicate and Delete when tapped, and in More after Take Screenshot. Crop opens the Crop Photo sheet (PhotoCropSheet.swift, lane photo-crop): Rectangle | Freehand, Reset, Cancel and Crop; a page-sized sheet on the iPad, a sheet on the Mac, full screen on the iPhone."
+      "notes": "Floats over the selection on all three (objects.md assumed it was the Mac's only). Take Screenshot and Convert to Text each open a sheet of their own. A photo on the page (PagePhotos.swift) shows no word styles or Edit Text, and Lock / Unlock without “Textbox”. Photos alone show no Colour (it changed nothing on them); one photo, unlocked and on this device, shows Crop: after Resize with the lasso, in Colour's place with Cut, Duplicate and Delete when tapped, and in More after Take Screenshot. Crop opens the Crop Photo sheet (PhotoCropSheet.swift, lane photo-crop): Rectangle | Freehand, Reset, Cancel and Crop; a page-sized sheet on the iPad, a sheet on the Mac, full screen on the iPhone. A photo tapped (one, unlocked) shows Goodnotes' handles instead of the side pills (lane photo-handles): corner squares resize it from the opposite corner, shape kept; round side handles crop that edge with Crop's Rectangle crop (only when its picture is here, its crop isn't Freehand and it shows 64 points across); Rotate on a stem under the bottom edge. The bar is placed clear of Rotate."
     },
     {
       "id": "export-handwriting",
@@ -6378,48 +6220,6 @@
       "notes": "NASB95 only in N4; book marks are deferred. With a recording, each mark has its stretch's ▶︎ \"12:34\" beside it; on the Mac its right-click says Listen from 12:34 (decision 175)."
     },
     {
-      "id": "verse-by-verse",
-      "name": "Verse by Verse",
-      "area": "beside",
-      "kind": "page",
-      "sits": "column-tab",
-      "inside": {
-        "mac": [
-          "tiles"
-        ],
-        "ipad": [
-          "tiles"
-        ],
-        "iphone": [
-          "beside"
-        ]
-      },
-      "platforms": [
-        "mac",
-        "ipad",
-        "iphone"
-      ],
-      "purpose": "Your works read down the chapter together: each verse's comments from the commentaries he picked, in his order, each named and drawn as a commentary tab's entry (quote into a note, keep as a clipping).",
-      "words": [
-        "One work",
-        "Choose Your Works"
-      ],
-      "shows": [
-        "Commentary",
-        "Your works",
-        "Spurgeon's sermon"
-      ],
-      "files": [
-        "Model/VerseByVerse.swift",
-        "Views/VerseByVerseViews.swift",
-        "Views/CommentaryOrderSheet.swift",
-        "Views/TabPageViews.swift",
-        "Views/BesideViews.swift"
-      ],
-      "noteEntries": 0,
-      "notes": "Lane Verse by verse (2026-10-31). Linked like a commentary tab: the verse being read stays at the top. Its works are Your works (Choose Your Works…, the sheet Every source on this verse uses); while he has none his recent commentaries stand in, and it never opens the sheet by itself. Not Every source on this verse (one verse, cards) and not Box per verse (decision 140, the drawing box). One Work turns it back into the last commentary. Lane printed-verse: a work's reprinted verse is folded behind As printed on its entry, as in a commentary tab."
-    },
-    {
       "id": "your-handwriting",
       "name": "Your handwriting",
       "area": "writing",
@@ -7044,12 +6844,14 @@
         "ipad",
         "iphone"
       ],
-      "purpose": "A board of passage cards, note and text cards and arrows (decision 214); a board for a book (lane study-board-zones) holds zones he makes with Set Up Zones, each a chapter or chapters he picks, and Book notes, the open area outside every zone. He writes on it with the drawing box itself: its bars along the board's top and its canvas over the zone written in, at the board's zoom; every tool of the box, Add room, Pages › New Page and the papers, nothing growing by itself.",
+      "purpose": "A board of passage cards, text cards typed on the board, notes and arrows (decision 214); a board for a book (lane study-board-zones) holds zones he makes with Set Up Zones, each a chapter or chapters he picks, and Book notes, the open area outside every zone. He writes on it with the drawing box itself: its bars along the board's top and its canvas over the zone written in, at the board's zoom; every tool of the box, Add room, Pages › New Page and the papers, nothing growing by itself.",
       "words": [
         "Advent",
         "whiteboard",
         "whole book",
-        "one board per book"
+        "one board per book",
+        "add verses",
+        "type verses"
       ],
       "shows": [
         "Passage",
@@ -7060,13 +6862,20 @@
         "Views/StudyBoardViews.swift",
         "Views/StudyBoardZoneViews.swift",
         "Views/StudyBoardWriting.swift",
+        "Views/BoardTextCardViews.swift",
+        "Model/BoardTextCard.swift",
+        "Model/BoardCardText.swift",
         "Model/StudyBoard.swift",
         "Model/StudyBoardZones.swift",
         "Model/BoardWriting.swift",
-        "Model/BoardInk.swift"
+        "Model/BoardInk.swift",
+        "Model/BoardZonesPin.swift",
+        "Model/BoardAddVerses.swift",
+        "App/BoardPin.swift",
+        "Model/BoardCardTouch.swift"
       ],
       "noteEntries": 0,
-      "notes": "A stroke belongs to the zone where the Pencil (or the Mac's mouse) first touched down; ink past a zone's edge is kept where it went. A stroke begun on another zone is kept there and moves the box there (a tap only moves it); the topmost zone takes a stroke where zones overlap. Add room on any side grows the zone with it; the box's pages menu reads Zone Pages; Board › Name and Book… sets the board's title and book; zoom goes down to 10% on a book's board. While the one drawing box is open elsewhere the board shows its ink as pictures and a line with Write Here Instead. The iPhone shows a board read-only. Zones as leaves of kind zone, Book notes a leaf of kind board, under board_writing in the archive."
+      "notes": "A stroke belongs to the zone where the Pencil (or the Mac's mouse) first touched down; ink past a zone's edge is kept where it went. A stroke begun on another zone is kept there and moves the box there (a tap only moves it); the topmost zone takes a stroke where zones overlap. Add room on any side grows the zone with it; the box's pages menu reads Zone Pages; Board › Name and Book… sets the board's title and book; zoom goes down to 10% on a book's board. While the one drawing box is open elsewhere the board shows its ink as pictures and a line with Write Here Instead. The iPhone shows a board’s zones and writing read-only; its text cards are made, typed in, coloured and removed there, but not sized. Zones as leaves of kind zone, Book notes a leaf of kind board, under board_writing in the archive. Lane board-zones-pin: Pin (the board’s and the selection bar’s) puts the passage in its chapter’s zone, down its right edge clear of its ink, making that zone (the least that holds the card, at the first free place) when the chapter has none, Book notes with Make Zone for <Book> <chapter> on the line only while a zone is arriving or there's no room; in Set Up Zones a tap or a small drag makes a zone of the least size (200 by 100), eight handles size it (top and left dimmed on a zone with writing), and moving a zone carries the cards on it. Lane board-fill-pan: the board fills its tab to the foot (no scroll view round it on the Mac and iPad); with the Pen on, on the iPad a finger's drag pans it (two fingers where fingers draw) and a tap on a zone moves the writing there, and on the Mac a two-finger scroll pans it, the Pen on or off. A card is laid out in board units with fixed type and scaled with the board's zoom, like ink and photos; its words never re-wrap (lane board-card-shape). A card's corner grip (the Pen off, Mac and iPad) sizes it, text and all, about its centre, 120 to 600 wide (240 the usual), kept in `width` (lane board-card-grip). Lane board-add-verses: the Pin field beside Pin (its own row on the iPhone, below 600 points of board, or wherever the one row wouldn't fit; the buttons then wrap, every one whole) pins typed or Scribbled verses on Return, a card per chapter, one board row per Return; what doesn't read stays in the field with a line under it. A tap on open board (not in Set Up Zones or Connect, never on a zone) sets the landing point, a small cross where the next card goes, each after it 140 below; a tap on the cross or Escape clears it, and it ends when a pan or zoom takes the cross out of view or when the board closes or changes; writing again, or turning the Pen on, puts the field's keyboard away. Pin with the field empty pins the selection; with none it puts the cursor in the field. Lane board-finger-cards (decision 265): on the iPad with the Pen on, where fingers don't write, a finger's drag that starts on a card moves it and one on its corner grip (shown there now) sizes it, under Book notes and on a card in another zone, written once at the lift; a palm, a second finger, the Pencil down, hovering or lifted within a second, or the page's own object on top refuses or puts it back; the Pencil writes over cards and grips as before. Lane board-text-boxes: a text card is typed on the board itself, no title needed. Double-click (double-tap with the Pen off) on open board or a zone's paper makes one there; Text Card makes one at the landing point. The note's live editor types in it (Markdown, its references read against the board's book); Escape or a click outside ends it, and one left empty is never made. Words typed in one card on two devices before they sync are both kept, the older ones in a card beside it. A click selects a card; on a text card that shows its sides and corner, which re-wrap its words at the same type size (a height is the least; it always shows every word), and a small bar with Edit and Colour. Delete or the × removes a card, with Undo on the line."
     },
     {
       "id": "journal",
@@ -7112,7 +6921,7 @@
         "Views/PhoneRoot.swift"
       ],
       "noteEntries": 0,
-      "notes": "A tab on the Mac and the iPad, one per window, opened by the sidebar's Journal row as a place; on the iPhone it is pushed on Browse, with Back. Its head: \"Journal\", \"A fresh page every day. Yesterday’s stays as you left it.\", and the page's one main button, Write today’s page (Keep writing once today has writing). Today's card says Today over the day (\"Wednesday, 2 December\") and its first passage; no button is a bare \"Today\". In the calendar a dot means a day has writing and today is filled; a day to come shows and isn't opened; an empty past day opens and can be written on. It counts nothing: no number of days, no days in a row. A day is listed under Earlier once it has writing or a cited passage (a day only opened isn't). Move to Trash is in a day's menu (right-click, or touch and hold; today's card once the day has writing or a passage), refused while that day's page is open in the box; In Trash at the foot (only while there are any) has Restore on each. The lists are two small reads (the days' records, their first passages), kept until one of those is next saved; no ink is read, and a row's little page is a fixed drawing. The day turns at 3 a.m. on the device's clock, and the page turns with it. Ways J2 and J3 in objects.md (the button; a day): ways onto a day's page, not ways to write a note."
+      "notes": "A tab on the Mac and the iPad, one per window, opened by the sidebar's Journal row as a place; on the iPhone it is pushed on Browse, with Back. Its head: \"Journal\", \"A fresh page every day. Yesterday’s stays as you left it.\", and the page's one main button, Write today’s page (Keep writing once today has writing). Today's card says Today over the day (\"Wednesday, 2 December\") and its first passage; no button is a bare \"Today\". In the calendar a dot means a day has writing and today is filled; a day to come shows and isn't opened; an empty past day opens and can be written on. It counts nothing: no number of days, no days in a row. Figures live on FASTER Scale Statistics (his build), which a plain row here opens, with no figure on the row: under today's card where the page is wide, under the Write today’s page button where it is narrow; absent on the public edition and without the behaviours' file. A day is listed under Earlier once it has writing or a cited passage (a day only opened isn't). Move to Trash is in a day's menu (right-click, or touch and hold; today's card once the day has writing or a passage), refused while that day's page is open in the box; In Trash at the foot (only while there are any) has Restore on each. The lists are two small reads (the days' records, their first passages), kept until one of those is next saved; no ink is read, and a row's little page is a fixed drawing. The day turns at 3 a.m. on the device's clock, and the page turns with it. Ways J2 and J3 in objects.md (the button; a day): ways onto a day's page, not ways to write a note."
     },
     {
       "id": "journal-day",
@@ -7166,6 +6975,55 @@
       "notes": "The same tab and box as a sermon's (`TabPage.sermonScroll` of a journal day's uid); Drawing box and Sermon's tab say what its sermon-worded parts show. A journal day is never the sermon he's in: writing in the journal leaves the Sermon button, ⌥⌘S, Back to writing, the reader's sermon bar and After the sermon on the sermon. Opening a day makes one small record, the same on every device, and nothing else; the day begins, and is listed on the Journal page, at its first save or first cited passage. The headings are small bold text boxes, not locked, so a lasso sweep carries a heading down with the writing under it. Pages › New Page gives a blank 1900 × 6000 page, never his sermon template. With a day's page open, Go to & cite, Add reference only and the cited-verse marks act on that day, not on the sermon he's in. A day's page stands on no chapter of the Bible and is never in This verse's history. A day in Trash doesn't open for writing. It has no title, speaker, main passage, End sermon, recording, Sermon's Page or template choice. Two limits as built: no Earlier Versions or Bring Back on a day's page yet (the task tracker, wol-1202-journal-earlier-versions), and handwriting search covers the newest 31 journal days (wol-1202-journal-search-all-days). With a sermon and a journal day in two tiles only one box is live; the other says \"Another page is open…\". Ways J1 to J4 in objects.md open it. One writing tab a window: opening a day finishes a sermon's page that is open (it is saved) and closes its tab, and Sermon Notes (⌥⌘S) over an open day does the same the other way; the other comes back from its own way in. A day in Trash asked for from Today's line, the calendar or Today’s Journal says so and opens the Journal page with In Trash showing. Under the SWORD headings the first page prints the FASTER Scale check-in (seven stages, then Today’s Summary's three lines), on his own edition only."
     },
     {
+      "id": "faster-stats",
+      "name": "FASTER Scale Statistics",
+      "area": "writing",
+      "kind": "page",
+      "sits": {
+        "mac": "tab",
+        "ipad": "tab",
+        "iphone": "pushed"
+      },
+      "inside": {
+        "mac": [
+          "tiles"
+        ],
+        "ipad": [
+          "tiles"
+        ],
+        "iphone": [
+          "journal"
+        ]
+      },
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ],
+      "words": [
+        "FASTER scale",
+        "dashboard",
+        "check-ins"
+      ],
+      "builds": [
+        "his"
+      ],
+      "purpose": "What the behaviours on his journal days show over the last 30, 90 or 180 days (lane faster-stats; his Obsidian note's dashboard): the period's check-ins, Restoration days, average stage and furthest stage; behaviours by stage as a ring; stage over time, a slot a day; the most frequent behaviours; and the recent check-ins, each opening its day's page.",
+      "shows": [
+        "Journal day"
+      ],
+      "files": [
+        "Views/FasterStatsPage.swift",
+        "Model/FasterStats.swift",
+        "Model/FasterCheckIns.swift",
+        "App/TabPagesModel.swift",
+        "Views/TabPageViews.swift",
+        "Views/PhoneRoot.swift"
+      ],
+      "noteEntries": 0,
+      "notes": "A tab on the Mac and the iPad, one per window, opening beside the Journal's; on the iPhone pushed after the Journal page, Back to it. A check-in here is a journal day with at least one behaviour under a printed stage on its first page: what he tapped in a Stage dropdown, and what he typed in a stage's room (the rule the dropdown ticks by). The day's stage is the furthest stage holding one; a Restoration day has behaviours under Restoration only. A journal day with nothing under a stage is not counted at all, never as Restoration. Handwriting isn't read, and the page's foot says all three. Stages are named as the day's page prints them; where room is tight, by their letter (Restoration in full). With no check-in in the period it says so and how to make one; while a device reads a period's days for the first time it says \"Reading 41 of 180 days…\" and shows no figure. Nothing is kept in the study: the figures are worked out from the days' own pages and what was read is kept in the device's caches, so a visit reads only the days written since (two counts when nothing was). It counts check-ins and never days in a row; no streaks, goals or reminders. Not his note's Reflection focus, \"reached out\" or \"lied\": the day's page has no place for them. The period (30 days at first) is kept on the device. A day in Trash isn't counted. Recent check-ins is a second list of days that opens a day (beside the Journal page's Earlier), a reopen-only way, not a way J5."
+    },
+    {
       "id": "faster-stage",
       "name": "Stage dropdown",
       "area": "writing",
@@ -7179,7 +7037,7 @@
         "ipad",
         "iphone"
       ],
-      "purpose": "One FASTER stage's behaviours, to read, in a list over a journal day's page (lane journal, amended 2026-12-05): the stage's name, then its behaviours in his template's order, two columns (one on the iPhone; a list taller than the screen scrolls).",
+      "purpose": "One FASTER stage's behaviours in a list over a journal day's page, to read and to tap onto the page (lane journal, amended 2026-12-05): the stage's name, then its behaviours in his template's order, two columns (one on the iPhone; a list taller than the screen scrolls). A tap on one puts it on the page under its stage.",
       "words": [
         "FASTER scale"
       ],
@@ -7189,13 +7047,261 @@
       "files": [
         "Views/FasterStages.swift",
         "Model/FasterScale.swift",
-        "iOS/CanvasTools.swift"
+        "iOS/CanvasTools.swift",
+        "Mac/MouseCanvas.swift",
+        "App/DrawingController.swift"
       ],
       "noteEntries": 0,
-      "notes": "Opened by the small button after a printed stage's words: how many behaviours it has, and a chevron. One list at a time; a touch outside closes it and does nothing else, so the first stroke after reading is spent closing it. Not on the page: the buttons and the list are never saved, exported, searched or taken by the lasso, and opening one moves nothing. With Apple Pencil in use the Pencil writes through a button and a finger's tap opens it; where a finger writes (the iPhone, Draw with Finger) and on the Mac the button takes its own tap. While a Question, Prayer or Action is being placed, a tap on a stage is the mark's. A dropdown follows a stage the lasso moved; a stage he typed over or deleted has none. There only when faster-scale.json is among the reference files (scripts/faster_scale.py writes it from his daily note template; ReferenceSync carries it to the iPad and iPhone). It reads only: nothing is ticked or added to the page.",
+      "notes": "Opened by the small button after a printed stage's words: how many behaviours it has, and a chevron. One list at a time; a touch outside closes it and does nothing else, so the first stroke after reading is spent closing it. Not on the page: the buttons and the list are never saved, exported, searched or taken by the lasso, and opening one moves nothing. With Apple Pencil in use the Pencil writes through a button and a finger's tap opens it; where a finger writes (the iPhone, Draw with Finger) and on the Mac the button takes its own tap. While a Question, Prayer or Action is being placed, a tap on a stage is the mark's. A dropdown follows a stage the lasso moved; a stage he typed over or deleted has none. There only when faster-scale.json is among the reference files (scripts/faster_scale.py writes it from his daily note template; ReferenceSync carries it to the iPad and iPhone). A tapped behaviour lands under its stage as a plain text box of his, in rows that keep clear of what is written there and fill what the box shows before running on to the right; the list stays open, ticks and dims what is under its own stage, and a ticked row takes no tap. When the stage's room has no clear place left nothing is added and the list says so. Taking one off is Undo or the lasso, never the list.",
       "builds": [
         "his"
       ]
+    },
+    {
+      "id": "beside-commentary",
+      "name": "Commentary (linked)",
+      "area": "beside",
+      "kind": "page",
+      "sits": "column-tab",
+      "inside": {
+        "mac": [
+          "tiles"
+        ],
+        "ipad": [
+          "tiles"
+        ],
+        "iphone": [
+          "beside"
+        ]
+      },
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ],
+      "purpose": "One commentary's notes on the verses being read, with its introduction, quotes into a note, and Read this commentary as a book.",
+      "words": [
+        "Commentary Linked to the Bible",
+        "⌥⌘C",
+        "follows the Bible",
+        "Unlink from the Bible"
+      ],
+      "shows": [
+        "Commentary",
+        "Spurgeon's sermon",
+        "Vault document"
+      ],
+      "files": [
+        "App/ColumnTabs.swift",
+        "Views/BesideViews.swift",
+        "Views/SourceChooser.swift",
+        "Views/TabPageViews.swift",
+        "Views/PrintedVerseViews.swift"
+      ],
+      "noteEntries": 0,
+      "notes": "A second Commentary lives in the study column's Commentary tab: two places read the same commentaries. On the Mac and the iPad (lane Every tab, E3) it's a tab of its own in the tiles, linked to the Bible, opened at the Bible's right (below it on the iPad held upright); the iPhone keeps the column below the text. Its tab's menu: Link to the Bible / Unlink from the Bible; the link shows on its mark. The same commentary read through as a work is the book's own tab (Read this commentary as a book): two kinds of commentary tab until lane Every tab's E4. Its head's Verse by verse chip turns the tab into Verse by Verse (lane Verse by verse). Lane printed-verse: a note whose work prints the verse again before it (Geneva, Matthew Henry, Calvin, Trapp and others) starts at the writer's first words; As printed at the end of its verses row opens the verse as the work prints it, and closes it. Geneva's notes stand each beside the words its key marks. Lane Everything beside: its head's Everything chip turns the tab into Every Source on This Verse in Everything (or brings that tab forward); where the three don't fit by name, the commentary's name is cut shorter first, then Everything alone goes into a Show menu, and only then all three."
+    },
+    {
+      "id": "every-work",
+      "name": "Every Source on This Verse",
+      "area": "beside",
+      "kind": "page",
+      "sits": "column-tab",
+      "inside": {
+        "mac": [
+          "tiles"
+        ],
+        "ipad": [
+          "tiles"
+        ],
+        "iphone": [
+          "beside"
+        ]
+      },
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ],
+      "purpose": "Every commentary on the verse, one card each, with At a glance on top and, beside the text, Everything: the whole library citing the verse (books, sermons, fathers, confessions, dictionaries, his own), then the chapter or the book; quote a commentary into a note or put it on the page.",
+      "words": [
+        "Every work",
+        "Your works",
+        "Templates",
+        "Your order",
+        "Commentary template",
+        "Commentary order"
+      ],
+      "shows": [
+        "Commentary",
+        "Book",
+        "Commentary read",
+        "Cross reference",
+        "Note",
+        "Your works",
+        "Spurgeon's sermon",
+        "Vault document",
+        "Confession item",
+        "Work (in the Library)"
+      ],
+      "files": [
+        "App/ColumnTabs.swift",
+        "Model/CommentaryOrder.swift",
+        "Model/EveryWork.swift",
+        "Views/CommentaryOrderSheet.swift",
+        "Views/EveryWorkViews.swift",
+        "Views/TabPageViews.swift",
+        "Model/EveryWorkMode.swift",
+        "Views/CitationViews.swift"
+      ],
+      "noteEntries": 1,
+      "notes": "Two homes: a tab beside the text, and the study column's Commentary tab switched to Every source on this verse. Way 64. On the Mac and the iPad (lane Every tab, E3) it's a tab of its own in the tiles, linked to the Bible, opened at the Bible's right (below it on the iPad held upright); the iPhone keeps the column below the text. Lane Commentary order, then lane Commentary templates: its order menu lists his templates by name (Your order first) above By group / Oldest first / Shortest first, then Templates… (the Templates sheet); with more than one, its button names the template showing. A line or a card's name drags onto another work (only that one move changes the order, and the Order becomes the template's; across the Your works / Others headings the drop ticks or unticks the work). Its head All works / Your works, a card's name menu Move to the Top of <the template> and Add to / Take Out of Your Works; which template shows is each device's choice; a commentary tab's head has the Every source on this verse chip that turns it into this tab. Lane printed-verse: a card's opening words are what the work says, not the verse it prints again before its note; the note in full has As printed over it. Lane Everything beside: beside the text it has three modes, told apart by the line under the verse: At a glance (the first of each kind), Every source (N commentaries · M read) and Everything (the whole library · N works: Notes › Context's Everything list with Verses · Chapter · Book, in the tab's place, gathered once with At a glance's). The study column's has the first two only. Narrower, the modes are short (Glance · Every · Everything · One); only where those don't fit are they one menu named for the mode showing, with One work in it. Everything's lines open where Context's do; a commentary's opens its card in Every source, a father's the fathers' sheet. Lane Everything blurbs: in Everything each work's first place has a few lines of it (the paragraph citing the verse, the verse it prints again passed over; a father's first comment under his name), two lines in a narrow column and three wide, a tap opening it there; topics keep their headings. Lane Everything commentary card: the commentaries are At a glance's rows (one row and line rule for both), a line each with its count, his works first, the first five then All N in place (the rest's lines read then). The works past a group's first five (eight fathers) get theirs when the group is shown whole (All N)."
+    },
+    {
+      "id": "at-a-glance",
+      "name": "At a glance",
+      "area": "beside",
+      "kind": "pane",
+      "sits": "part",
+      "inside": [
+        "every-work"
+      ],
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ],
+      "purpose": "The verse at a glance: tiles for the works, words and his notes, and Where they differ.",
+      "words": [
+        "Fathers on the verse",
+        "church fathers"
+      ],
+      "shows": [
+        "Commentary",
+        "Greek or Hebrew word",
+        "Note",
+        "Book"
+      ],
+      "files": [
+        "Views/VerseGlanceViews.swift",
+        "Model/VerseGlance.swift"
+      ],
+      "noteEntries": 1,
+      "notes": "Way 61. Holds Fathers on the verse (a sheet): read what the church fathers say on the verse. Lane printed-verse: a work's line is what its note says, not the verse it prints again. Lane Everything beside: a card holding more than its lines ends in All N, which opens Everything on the verse with that kind whole and scrolled to (Dictionaries: the dictionaries and the topical indexes); in the study column it opens Notes › Context's Everything."
+    },
+    {
+      "id": "tab-context",
+      "name": "Context",
+      "area": "study",
+      "kind": "pane",
+      "sits": "notes-part",
+      "inside": [
+        "study-column"
+      ],
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ],
+      "purpose": "The people and places the chapter names, pictures, hymns, then the library on the verses (Everything, with Verses · Chapter · Book: where the books, sermons and vault cite the chapter verse by verse or the book chapter by chapter, and the works citing it most; with no verses selected, Chapter and Book alone), links to read elsewhere online, and his Obsidian vault on the verses.",
+      "words": [
+        "Study Board",
+        "Discourse Arc",
+        "Sermon Replay",
+        "Voice Note",
+        "Study Heatmap"
+      ],
+      "shows": [
+        "People, places, maps",
+        "Vault document",
+        "Book"
+      ],
+      "files": [
+        "Model/CitationSpread.swift",
+        "Views/CitationViews.swift",
+        "Views/ResearchTabs.swift",
+        "Views/StudyPanels.swift"
+      ],
+      "noteEntries": 0,
+      "notes": "Lane Everything beside: Everything has a second home beside the text, Every Source on This Verse's Everything mode (the same list and scope, kept on this device). Lane Everything blurbs: in Everything each work's first place has a few lines of it (the paragraph citing the verse, the verse it prints again passed over; a father's first comment under his name), two lines in a narrow column and three wide, a tap opening it there; topics keep their headings. Lane Everything commentary card: the commentaries are At a glance's rows (one row and line rule for both), a line each with its count, his works first, the first five then All N in place (the rest's lines read then). The works past a group's first five (eight fathers) get theirs when the group is shown whole (All N)."
+    },
+    {
+      "id": "verse-by-verse",
+      "name": "Verse by Verse",
+      "area": "beside",
+      "kind": "page",
+      "sits": "column-tab",
+      "inside": {
+        "mac": [
+          "tiles"
+        ],
+        "ipad": [
+          "tiles"
+        ],
+        "iphone": [
+          "beside"
+        ]
+      },
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ],
+      "purpose": "Your works read down the chapter together: each verse's comments from the commentaries he picked, in his order, each named and drawn as a commentary tab's entry (quote into a note, keep as a clipping).",
+      "words": [
+        "One work",
+        "Templates",
+        "Commentary template"
+      ],
+      "shows": [
+        "Commentary",
+        "Your works",
+        "Spurgeon's sermon"
+      ],
+      "files": [
+        "Model/VerseByVerse.swift",
+        "Views/VerseByVerseViews.swift",
+        "Views/CommentaryOrderSheet.swift",
+        "Views/TabPageViews.swift",
+        "Views/BesideViews.swift"
+      ],
+      "noteEntries": 0,
+      "notes": "Lane Verse by verse (2026-10-31). Linked like a commentary tab: the verse being read stays at the top. Its works are Your works of the template showing (the head's chip is named for it: a menu of his templates and Templates…, the sheet Every source on this verse uses); while he has none his recent commentaries stand in, and it never opens the sheet by itself. Not Every source on this verse (one verse, cards) and not Box per verse (decision 140, the drawing box). One Work turns it back into the last commentary. Lane printed-verse: a work's reprinted verse is folded behind As printed on its entry, as in a commentary tab. Lane Everything beside: its head's Everything chip opens Every Source on This Verse in Everything alongside, in front in the same tile, never in this tab's place."
+    },
+    {
+      "id": "commentary-templates",
+      "name": "Templates (commentary order)",
+      "area": "beside",
+      "kind": "sheet",
+      "sits": "over",
+      "inside": [
+        "every-work",
+        "verse-by-verse"
+      ],
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ],
+      "purpose": "His commentary templates: every commentary in one list he drags, Your works above the divider and the other works below it; a menu to pick, make, rename, remove and restore templates.",
+      "words": [
+        "Templates",
+        "Commentary template",
+        "Your order",
+        "Your works",
+        "Other works",
+        "Reset Other Works to the Library's Order"
+      ],
+      "shows": [
+        "Your works",
+        "Commentary"
+      ],
+      "files": [
+        "Views/CommentaryOrderSheet.swift",
+        "Model/CommentaryOrder.swift"
+      ],
+      "noteEntries": 0,
+      "notes": "Lane Commentary templates (2026-12-07), from Templates… in Every source's order menu and Verse by verse's template chip. Its title is the template's name. A drag across the divider ticks or unticks a work; Your order can be renamed but never removed; a removed template stays in the study and comes back from Removed › Restore. Each template is its own CommentaryOrder record, synced; which one shows is each device's choice."
     }
   ],
   "code": {
@@ -7435,6 +7541,7 @@
       "lessons": "lessons",
       "lesson": "lesson",
       "journal": "journal",
+      "fasterStats": "faster-stats",
       "leaf": "leaf-tab"
     }
   },
@@ -8263,7 +8370,7 @@
     {
       "from": "reader",
       "to": "word-card",
-      "how": "a tap on a NASB95 word",
+      "how": "click or tap a word in the Bible on the page",
       "platforms": [
         "mac",
         "ipad",
@@ -13100,6 +13207,15 @@
       ]
     },
     {
+      "from": "selection-more",
+      "to": "study-board",
+      "how": "Pin to <board>, then Open Board on the line it leaves (the bar’s Pin while a board of the book shows)",
+      "platforms": [
+        "mac",
+        "ipad"
+      ]
+    },
+    {
       "from": "today",
       "to": "memory-reading-correction",
       "how": "Memory card › Fix what I read (beside an Unclear word, while practising)",
@@ -13546,6 +13662,136 @@
       "platforms": [
         "iphone"
       ]
+    },
+    {
+      "from": "journal",
+      "to": "faster-stats",
+      "how": "FASTER Scale Statistics › (a plain row: under today's card where the page is wide, under Write today’s page where it is narrow; his build, with the behaviours file there)",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "faster-stats",
+      "to": "journal-day",
+      "how": "a day under Recent check-ins",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "beside-commentary",
+      "to": "every-work",
+      "how": "the Every source chip, or the Everything chip (Every Source in Everything, in this tab's place); Show › in a narrow head",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "verse-by-verse",
+      "to": "every-work",
+      "how": "the Everything chip (Every Source in Everything, alongside in the same tile)",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "at-a-glance",
+      "to": "tab-context",
+      "how": "All N under a card, in the study column: Notes › Context's Everything",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "every-work",
+      "to": "book-reader",
+      "how": "Everything › a book's place",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "every-work",
+      "to": "lib-sermon",
+      "how": "Everything › a sermon",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "every-work",
+      "to": "vault-document",
+      "how": "Everything › one of his own documents",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "every-work",
+      "to": "library",
+      "how": "Everything › a confession's item",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "every-work",
+      "to": "lib-article",
+      "how": "Everything › a dictionary article",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "every-work",
+      "to": "lib-topic",
+      "how": "Everything › a topic",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "every-work",
+      "to": "commentary-templates",
+      "how": "⇅ › Templates…",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
+    },
+    {
+      "from": "verse-by-verse",
+      "to": "commentary-templates",
+      "how": "the template chip › Templates…",
+      "platforms": [
+        "mac",
+        "ipad",
+        "iphone"
+      ]
     }
   ],
   "modes": [
@@ -13732,7 +13978,7 @@
       "name": "Another Bible on the page",
       "in": "bible-menu",
       "enter": "The Bible's chip at the page's head (Bible on the page, or Open in New Tab ▸), a Bible picked in the Library or with ⌘K (its own tab), or Previous/Next Bible ⌥⌘← ⌥⌘→.",
-      "tell": "The chip's short name and the tab's title (\"NIV · John 3\"), and a line under the head: \"NIV · highlights and notes go on NASB95's verses\". The bracket, margin, room, Space to write and the word card are off there. A Bible without the chapter shows NASB95, and its tab says so: \"NASB95 · Romans 8 (JPS has no Romans)\" (lane Data honest).",
+      "tell": "The chip's short name and the tab's title (\"NIV · John 3\"), and a line under the head: \"NIV · highlights and notes go on NASB95's verses\". The word card works there. The bracket, margin, room and Space to write are off. A Bible without the chapter shows NASB95, and its tab says so: \"NASB95 · Romans 8 (JPS has no Romans)\" (lane Data honest).",
       "leave": "Choose NASB95, the NASB95 tab, close the Bible's tab, or the Pen (which brings NASB95's tab to the front before it writes).",
       "platforms": [
         "mac",

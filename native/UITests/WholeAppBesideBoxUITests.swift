@@ -45,7 +45,7 @@ final class WholeAppBesideBoxUITests: XCTestCase {
         app.launchEnvironment["WOL_READER_WORDS"] = "1:condemnation,26:weakness,28:purpose,29:foreknew,37:conquer"
         app.launchArguments += ["-unsavedNote:" + store, "", "-besideOpen", "NO", "-drawingTypedWordsOpen", "NO",
                                 "-drawingBesideShare", "0.5", "-drawingSermonTools", "simple", "-fontSize", "20"]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
     }
 
     override func tearDown() {

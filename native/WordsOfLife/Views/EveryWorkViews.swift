@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Every work on the verse, one card each (Model/EveryWork.swift, decision 90): in the Commentary
 /// tab ("Every work" beside "One work") and in the column beside the text, where it follows the
@@ -35,6 +36,12 @@ struct EveryWorkStack: View {
     /// every work (each place keeps its own choice on this device).
     @AppStorage("verseColumnModeBeside") private var modeBeside = "glance"
     @AppStorage("verseColumnModeTab") private var modeTab = "every"
+    /// Everything's Verses, Chapter or Book (EverythingTab's own choice, kept on this device).
+    @AppStorage("everythingScope") private var everythingScope = CitationSpread.Scope.verses.rawValue
+    /// The writer the fathers' sheet opens at, for these verses (GlanceFathersSheet).
+    @AppStorage("nativeFather") private var father = ""
+    /// Notes › Context's open groups, so the study column's All N lands on Everything open.
+    @AppStorage(ContextGroups.openKey) private var contextOpen = ContextGroups.openAtFirst
 
     @State private var memo = EveryWorkMemo()
     /// Every work on the verses, as its worker read them (nil until it has).
@@ -47,8 +54,18 @@ struct EveryWorkStack: View {
     /// A card to scroll to once Every work shows (from At a glance).
     @State private var pending: String?
 
-    private var glance: Bool { (beside ? modeBeside : modeTab) == "glance" }
-    private func setMode(_ mode: String) { if beside { modeBeside = mode } else { modeTab = mode } }
+    /// Kinds Everything shows whole (an At a glance card's All N), and the one to scroll to.
+    @State private var everythingOpen: [String] = []
+    @State private var everythingTarget: String?
+    @State private var fathersOpen = false
+
+    /// At a glance, Every source or, beside the text, Everything (lane Everything beside).
+    private var mode: EveryWork.Mode { EveryWork.Mode.read(beside ? modeBeside : modeTab, beside: beside) }
+    private var glance: Bool { mode == .glance }
+    private func setMode(_ mode: EveryWork.Mode) {
+        if beside { modeBeside = mode.rawValue } else { modeTab = mode.rawValue }
+        if mode == .everything { FeatureUse.count(.everyWorkEverything) }
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -74,29 +91,31 @@ struct EveryWorkStack: View {
                                           template: template, onlyChosen: onlyChosen)
         let lines = narrow ? linesNarrow : linesWide
         let differences = ready?.differences
+        // What At a glance and Everything share: gathered once for the verses (the task below).
+        let groups = gathered?.place == place ? gathered?.groups : nil
         return VStack(spacing: 0) {
-            EveryWorkHeader(place: place, items: items, reads: reads, narrow: narrow, beside: beside, glance: glance,
+            EveryWorkHeader(place: place, items: items, reads: reads, narrow: narrow, beside: beside, mode: mode,
+                            modes: EveryWork.Mode.offered(beside: beside),
+                            // The verses' count: on Chapter or Book the list is another, and the line names none.
+                            libraryWorks: everythingScope == CitationSpread.Scope.verses.rawValue ? groups.map(EveryWork.libraryWorks) : nil,
                             orderName: $orderName, showVerse: $showVerse, showPassage: $showPassage, showChapter: $showChapter,
                             lines: Binding(get: { lines }, set: { if narrow { linesNarrow = $0 } else { linesWide = $0 } }),
-                            setMode: setMode, oneWork: oneWork, chosen: Set(template.works), onlyChosen: $onlyChosen,
+                            setMode: { everythingOpen = []; setMode($0) }, oneWork: oneWork, chosen: Set(template.works), onlyChosen: $onlyChosen,
                             chooseWorks: { choosingWorks = true }, compact: accessory != nil || tileSlim, accessory: accessory)
             Rectangle().fill(Theme.rule).frame(height: 0.5)
-            if ready == nil {
+            if mode == .everything {
+                // The whole library on the verses (the gathering needs none of the cards' reading).
+                AnyView(everything(groups: groups, narrow: narrow) { showCard($0, mark: nil, items: items, lines: lines, narrow: narrow) })
+            } else if ready == nil {
                 // The works' place while a worker reads them (lane speed-audit, fix 2).
                 AnyView(ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity))
             } else if glance {
-                AnyView(VerseGlanceView(place: place, items: items, groups: gathered?.place == place ? gathered?.groups : nil,
+                AnyView(VerseGlanceView(place: place, items: items, groups: groups,
                                         differences: differences, narrow: narrow, recent: template.leading(recent.split(separator: ",").map(String.init)),
                                         differOpen: $differOpenNarrow,
-                                        showWork: { id, mark in
-                                            reveal(id, items: items)
-                                            open.insert(id)
-                                            marked[id] = mark
-                                            if lines { if narrow { linesNarrow = false } else { linesWide = false } }
-                                            pending = id
-                                            setMode("every")
-                                        },
-                                        everyWork: { setMode("every") }))
+                                        showWork: { id, mark in showCard(id, mark: mark, items: items, lines: lines, narrow: narrow) },
+                                        everyWork: { setMode(.every) },
+                                        showAll: showAll))
             } else {
                 AnyView(cards(items: items, reads: reads, sections: sections, template: template, lines: lines, differences: differences, narrow: narrow, rail: rail))
             }
@@ -105,6 +124,9 @@ struct EveryWorkStack: View {
         .sheet(isPresented: $choosingWorks) {
             CommentaryOrderSheet { orderName = EveryWork.Order.mine.rawValue }
         }
+        .sheet(isPresented: $fathersOpen) { GlanceFathersSheet(place: place) }
+        // A kind opened whole is for the verses it was opened on.
+        .onChange(of: place) { everythingOpen = []; everythingTarget = nil }
         // Every work's cards (the library read for some fifty works, and Where they differ) on a
         // worker, once per verses (lane speed-audit, fix 2); a verse read before shows at once.
         .task(id: place) {
@@ -115,16 +137,19 @@ struct EveryWorkStack: View {
             memo.store(built)
             self.ready = built
         }
-        // At a glance gathers the rest a moment after the verse settles (following the reading,
-        // the verse changes as he scrolls), on a worker, and keeps what it gathered for each verse.
-        .task(id: "\(place.label)|\(glance)") {
-            guard glance, gathered?.place != place else { return }
+        // At a glance and Everything gather the rest a moment after the verse settles (following the
+        // reading, the verse changes as he scrolls), on a worker, once for both, and keep what they
+        // gathered for each verse.
+        .task(id: "\(place.label)|\(mode.gathers)") {
+            guard mode.gathers, gathered?.place != place else { return }
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
             if let known = memo.knownCitations(place) { gathered = (place, known); return }
             let groups = await Citations.gatherLater(book: place.book, chapter: place.chapter, start: place.start, end: place.end,
                                                      library: model.openLibrary, commentaries: memo.known(place)?.all,
-                                                     words: model.selectionWords(place.book, place.chapter, place.start, place.end))
+                                                     words: model.selectionWords(place.book, place.chapter, place.start, place.end),
+                                                     around: model.aroundWords(place.book, place.chapter, place.start, place.end),
+                                                     leading: model.commentaryOrder.leading(recent.split(separator: ",").map(String.init)))
             guard !Task.isCancelled else { return }
             memo.storeCitations(place, groups)
             gathered = (place, groups)
@@ -132,6 +157,65 @@ struct EveryWorkStack: View {
         // Its own name without taking its cards' and buttons' (an identifier on a container replaces them).
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("every-work")
+    }
+
+    /// Every Source's card for a work, open and scrolled to, from At a glance or Everything.
+    private func showCard(_ id: String, mark: EveryWorkMark?, items: [EveryWork.Item], lines: Bool, narrow: Bool) {
+        reveal(id, items: items)
+        open.insert(id)
+        marked[id] = mark
+        if lines { if narrow { linesNarrow = false } else { linesWide = false } }
+        pending = id
+        setMode(.every)
+    }
+
+    /// An At a glance card's All N: beside the text, Everything on these verses with that kind
+    /// whole and scrolled to; in the study column, Notes › Context's Everything, which is beside it.
+    private func showAll(_ section: VerseGlance.Section) {
+        guard beside else {
+            // Context's Everything starts folded: open it before the jump, or All N lands on a
+            // closed heading (ux-integrator, branch review).
+            contextOpen = ContextGroups.opening("library-everything", in: contextOpen)
+            model.openContextGroup("everything")
+            return
+        }
+        everythingScope = CitationSpread.Scope.verses.rawValue
+        everythingOpen = VerseGlance.everythingGroups(section)
+        everythingTarget = everythingOpen.first
+        setMode(.everything)
+    }
+
+    /// Everything on the verses: the whole library, kind by kind, with Verses, Chapter and Book at
+    /// its top (EverythingTab, hosted: the groups are the ones gathered here).
+    private func everything(groups: [Citations.Group]?, narrow: Bool, showWork: @escaping (String) -> Void) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                EverythingTab(place: place, hosted: true, hostGroups: groups, opened: everythingOpen, hostGo: { target in
+                    switch target {
+                    case .page(let page): model.libraryOpening = page
+                    case .vault(let opening): model.vaultOpening = opening
+                    case .commentary(let id): showWork(id)
+                    case .fathers(let name):
+                        father = "\(place.label)|\(name)"
+                        fathersOpen = true
+                    }
+                })
+                .padding(.horizontal, narrow ? 10 : 18).padding(.vertical, narrow ? 10 : 14)
+                .frame(maxWidth: 760, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // The kind an All N asked for, once its list is laid out.
+            .task(id: everythingTarget) {
+                guard let group = everythingTarget else { return }
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(EverythingTab.groupID(group), anchor: .top) }
+                everythingTarget = nil
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("every-work-everything-list")
     }
 
     /// Every work's cards, under the rail when the column is wide.
@@ -177,6 +261,8 @@ struct EveryWorkStack: View {
                                 }
                                 ForEach(section.items) { item in
                                     row(item, lines: lines, narrow: narrow, read: reads.contains(item.id), template: template, proxy: proxy)
+                                        // A work dragged onto this one takes its place (lane Commentary templates).
+                                        .modifier(EveryWorkDropTarget(id: item.id) { dragged in drop(dragged, onto: item.id, sections: sections) })
                                         .id("work-\(item.id)")
                                 }
                             }
@@ -223,10 +309,24 @@ struct EveryWorkStack: View {
             AnyView(EveryWorkCard(item: item, place: place, memo: memo, narrow: narrow, read: read,
                                   isOpen: open.contains(item.id), marked: marked[item.id],
                                   chosen: template.works.contains(item.id),
+                                  templateName: model.commentaryTemplateName,
                                   reordered: { orderName = EveryWork.Order.mine.rawValue },
                                   toggle: {
                                       if open.contains(item.id) { open.remove(item.id); marked[item.id] = nil } else { open.insert(item.id) }
                                   }))
+        }
+    }
+
+    /// A work dragged onto another's place (lane Commentary templates): kept in the template showing,
+    /// read fresh as it lands, the works showing in the order he sees; the Order becomes the template's.
+    /// Across the Your works heading (Your order or By group, with works ticked) it joins the target's list.
+    private func drop(_ dragged: String, onto target: String, sections: [EveryWork.Section]) {
+        let shown = sections.flatMap { $0.items.map(\.id) }
+        guard dragged != target, shown.contains(dragged), shown.contains(target) else { return }
+        let crossing = EveryWork.dropCrosses(sections)
+        withAnimation(.easeOut(duration: 0.2)) {
+            model.dropCommentary(dragged, onto: target, shown: shown, crossing: crossing)
+            if order != .mine { orderName = EveryWork.Order.mine.rawValue }
         }
     }
 
@@ -259,13 +359,17 @@ private struct EveryWorkHeader: View {
     let reads: Set<String>
     let narrow: Bool
     let beside: Bool
-    let glance: Bool
+    /// The mode showing, the modes this place offers, and how many works Everything holds (nil
+    /// while it gathers).
+    let mode: EveryWork.Mode
+    let modes: [EveryWork.Mode]
+    let libraryWorks: Int?
     @Binding var orderName: String
     @Binding var showVerse: Bool
     @Binding var showPassage: Bool
     @Binding var showChapter: Bool
     @Binding var lines: Bool
-    let setMode: (String) -> Void
+    let setMode: (EveryWork.Mode) -> Void
     let oneWork: (() -> Void)?
     /// The works he picked, whether only they show, and his order's sheet (CommentaryOrder).
     let chosen: Set<String>
@@ -275,6 +379,10 @@ private struct EveryWorkHeader: View {
     /// line under it that scrolls, below the text (decision 93).
     var compact = false
     var accessory: AnyView? = nil
+
+    private var glance: Bool { mode == .glance }
+    /// The cards' own controls (one line each, the order, the kinds of note): Every source only.
+    private var cardControls: Bool { mode.showsCardControls }
 
     var body: some View {
         Group { if compact { AnyView(compactBody) } else { AnyView(fullBody) } }
@@ -286,7 +394,8 @@ private struct EveryWorkHeader: View {
         let counts = EveryWork.counts(items)
         let shownCount = items.filter { shows($0) }.count
         let readCount = items.filter { reads.contains($0.id) }.count
-        let count = glance ? "everything on it" : "\(shownCount) works · \(readCount) read"
+        // What the mode showing lists, so the three read apart (lane Everything beside).
+        let count = mode.countLine(shown: shownCount, read: readCount, library: libraryWorks)
         // With words selected the bar just above names the verse; following the reading, it's here.
         // In a slim tile the selection's bar is in another tile: the verse is named here.
         let named = model.selection == nil || tileSlim
@@ -298,27 +407,43 @@ private struct EveryWorkHeader: View {
                         compactModes(short: false)
                         Spacer(minLength: 4)
                         Text(count).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
-                        if !glance { controls }
+                        if cardControls { controls }
                     })
+                    // Narrower, short names ("Glance · Every · Everything · One"), as the head had them
+                    // before lane Everything beside: each mode one tap wherever they fit (the screen walk).
                     AnyView(HStack(spacing: 4) {
                         placeSteps(named: named)
                         compactModes(short: true)
                         Spacer(minLength: 2)
                         Text(count).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
-                        if !glance { controls }
+                        if cardControls { controls }
                     })
                     AnyView(HStack(spacing: 2) {
                         placeSteps(named: false)
                         compactModes(short: true)
                         Spacer(minLength: 0)
-                        if !glance { controls }
+                        if cardControls { controls(named: false) }
+                    })
+                    // Narrower still (beside the text Everything makes four), one menu named for the
+                    // mode showing, with One work in it.
+                    AnyView(HStack(spacing: 2) {
+                        placeSteps(named: named)
+                        modeMenu(compact: true)
+                        Spacer(minLength: 0)
+                        if cardControls { controls(named: false) }
+                    })
+                    AnyView(HStack(spacing: 2) {
+                        placeSteps(named: false)
+                        modeMenu(compact: true)
+                        Spacer(minLength: 0)
+                        if cardControls { controls(named: false) }
                     })
                 }
                 .frame(minWidth: 0, maxWidth: .infinity)
                 if let accessory { accessory }
             }
             .frame(height: tileSlim ? 40 : nil)
-            if !glance && !narrow {
+            if cardControls && !narrow {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         worksChoice
@@ -354,16 +479,54 @@ private struct EveryWorkHeader: View {
         }
     }
 
-    /// The three modes as a small segmented control, named in full or in a word.
+    /// The modes as a small segmented control, each named in full, or short where room is tight.
     private func compactModes(short: Bool) -> some View {
         HStack(spacing: 0) {
-            modeButton(short ? "Glance" : "At a glance", on: glance, id: "every-work-glance", compact: true) { setMode("glance") }
-            modeButton(short ? "Every" : "Every source", on: !glance, id: "every-work-every", compact: true) { setMode("every") }
-            if let oneWork { modeButton(short ? "One" : "One work", on: false, id: "every-work-one", compact: true, action: oneWork) }
+            ForEach(modes) { each in
+                modeButton(short ? each.shortTitle : each.title, on: each == mode, id: "every-work-\(each.rawValue)", compact: true) { setMode(each) }
+                    .help(each.help)
+                    .accessibilityLabel(each.title)
+            }
+            if let oneWork {
+                modeButton(short ? "One" : "One work", on: false, id: "every-work-one", compact: true, action: oneWork)
+                    .accessibilityLabel("One work")
+            }
         }
         .padding(2)
         .background(Theme.rule.opacity(0.55), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .fixedSize()
+    }
+
+    /// The modes as one menu named for the one showing, where their row doesn't fit.
+    private func modeMenu(compact: Bool) -> some View {
+        Menu {
+            ForEach(modes) { each in
+                Button { setMode(each) } label: {
+                    if each == mode { Label(each.title, systemImage: "checkmark") } else { Text(each.title) }
+                }
+                .accessibilityIdentifier("every-work-menu-\(each.rawValue)")
+            }
+            if let oneWork {
+                Divider()
+                Button("One work", action: oneWork).accessibilityIdentifier("every-work-menu-one")
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(mode.title).font((compact ? Font.subheadline : .callout).weight(.semibold)).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 10)
+            .frame(minHeight: compact ? 34 : 38)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Theme.rule, lineWidth: 0.5))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .fixedSize()
+        .help("What this tab shows: \(mode.help)")
+        .accessibilityLabel("Showing \(mode.title)")
+        .accessibilityIdentifier("every-work-mode")
     }
 
     @ViewBuilder private var fullBody: some View {
@@ -378,19 +541,22 @@ private struct EveryWorkHeader: View {
                         Text("◆").font(.system(size: narrow ? 11 : 13)).foregroundStyle(ContentKind.commentary.color).accessibilityHidden(true)
                         Text(place.name).font(Theme.display(narrow ? 19 : 25)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    Text(glance ? "everything on it" : "\(shownCount) works · \(readCount) read").font(Theme.small).foregroundStyle(Theme.muted)
+                    Text(mode.countLine(shown: shownCount, read: readCount, library: libraryWorks)).font(Theme.small).foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("every-work-count")
                 }
                 .frame(maxWidth: narrow ? .infinity : nil)
                 stepButton(1)
                 if !narrow { Spacer(minLength: 8) }
-                if !narrow && !glance { controls }
+                if !narrow && cardControls { controls }
             }
-            modes
-            if !glance {
+            modesRow
+            if cardControls {
                 if narrow {
+                    // On a row of its own there's room to name the template ordering the works (the
+                    // branch review); only the condensed heads above show the icon alone.
                     HStack(spacing: 6) {
                         Spacer(minLength: 4)
-                        controls
+                        controls(named: true)
                     }
                 } else {
                     FlowLayout(spacing: 6) {
@@ -436,23 +602,29 @@ private struct EveryWorkHeader: View {
         }
     }
 
-    /// At a glance · Every work · One work (back to one commentary at a time).
-    private var modes: some View {
-        HStack(spacing: 0) {
-            modeButton("At a glance", on: glance, id: "every-work-glance") { setMode("glance") }
-            modeButton("Every source", on: !glance, id: "every-work-every") { setMode("every") }
-            if let oneWork { modeButton("One work", on: false, id: "every-work-one", action: oneWork) }
+    /// At a glance · Every source · Everything (beside the text) · One work (back to one commentary
+    /// at a time): a row where it fits what it's offered, else one menu named for the mode showing.
+    private var modesRow: some View {
+        ViewThatFits(in: .horizontal) {
+            AnyView(HStack(spacing: 0) {
+                ForEach(modes) { each in
+                    modeButton(each.title, on: each == mode, id: "every-work-\(each.rawValue)") { setMode(each) }
+                        .help(each.help)
+                }
+                if let oneWork { modeButton("One work", on: false, id: "every-work-one", action: oneWork) }
+            }
+            .padding(3)
+            .background(Theme.rule.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .frame(maxWidth: narrow ? .infinity : modes.count > 2 ? 520 : 420))
+            AnyView(modeMenu(compact: false))
         }
-        .padding(3)
-        .background(Theme.rule.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .frame(maxWidth: narrow ? .infinity : 420)
     }
 
     private func modeButton(_ title: String, on: Bool, id: String, compact: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font((compact ? Font.subheadline : .callout).weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.85)
                 .foregroundStyle(on ? Theme.ink : Theme.muted)
-                .padding(.horizontal, compact ? 10 : 0)
+                .padding(.horizontal, compact ? 10 : 8)
                 .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 30 : 34)
                 .background(on ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .contentShape(Rectangle())
@@ -462,8 +634,38 @@ private struct EveryWorkHeader: View {
         .accessibilityIdentifier(id)
     }
 
-    /// One line each or cards, and the order (narrow: and what shows).
-    private var controls: some View {
+    static let templateTag = "template:"
+
+    /// The menu's choice: a template (the Order is Your order, showing that template) or an order
+    /// worked out from the works.
+    private var orderChoice: Binding<String> {
+        Binding(get: {
+            EveryWork.Order(rawValue: orderName) == .mine ? Self.templateTag + model.commentaryTemplateShowing : orderName
+        }, set: { value in
+            if value.hasPrefix(Self.templateTag) {
+                model.showCommentaryTemplate(String(value.dropFirst(Self.templateTag.count)))
+                orderName = EveryWork.Order.mine.rawValue
+            } else {
+                orderName = value
+            }
+        })
+    }
+
+    /// The template showing, named on the menu's button while he has more than one and it's the order.
+    private var templateNamed: String? {
+        guard EveryWork.Order(rawValue: orderName) == .mine, model.commentaryTemplates.count > 1 else { return nil }
+        return model.commentaryTemplateName
+    }
+
+    private var orderTitle: String {
+        EveryWork.Order(rawValue: orderName) == .mine ? model.commentaryTemplateName : EveryWork.Order(rawValue: orderName)?.title ?? "Order"
+    }
+
+    private var controls: some View { controls(named: true) }
+
+    /// One line each or cards, and the order (narrow: and what shows); `named`: the template's name
+    /// on the order's button where there's room.
+    private func controls(named: Bool) -> some View {
         let counts = EveryWork.counts(items)
         return HStack(spacing: 2) {
                 Button { lines.toggle() } label: {
@@ -477,10 +679,13 @@ private struct EveryWorkHeader: View {
                 .accessibilityLabel(lines ? "Show each work's opening words" : "One line for each work")
                 .accessibilityIdentifier("every-work-lines")
                 Menu {
-                    Picker("Order", selection: $orderName) {
-                        ForEach(EveryWork.Order.allCases) { Text($0.title).tag($0.rawValue) }
+                    // His templates by name (lane Commentary templates), then the orders worked out.
+                    Picker("Order", selection: orderChoice) {
+                        ForEach(model.commentaryTemplates, id: \.uid) { t in Text(t.name).tag(EveryWorkHeader.templateTag + t.uid) }
+                        Divider()
+                        ForEach(EveryWork.Order.allCases.filter { $0 != .mine }) { Text($0.title).tag($0.rawValue) }
                     }
-                    Button("Choose Your Works…", systemImage: "star", action: chooseWorks)
+                    Button("Templates…", systemImage: "list.number", action: chooseWorks)
                         .accessibilityIdentifier("every-work-choose")
                     Divider()
                     if narrow {
@@ -494,13 +699,18 @@ private struct EveryWorkHeader: View {
                         Toggle("Chapter introductions (\(counts.chapter))", isOn: $showChapter)
                     }
                 } label: {
-                    Label(EveryWork.Order(rawValue: orderName)?.title ?? "Order", systemImage: "arrow.up.arrow.down")
-                        .labelStyle(.iconOnly)
+                    // With more than one template, the template showing is named ("⇅ Gospels").
+                    if let name = templateNamed, named {
+                        Label(name, systemImage: "arrow.up.arrow.down").labelStyle(.titleAndIcon)
+                            .font(Theme.small.weight(.semibold)).lineLimit(1)
+                    } else {
+                        Label(orderTitle, systemImage: "arrow.up.arrow.down").labelStyle(.iconOnly)
+                    }
                 }
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .frame(minWidth: 32, minHeight: 32)
-                .help("Order, and what shows")
+                .help(templateNamed.map { "Order: \($0), and what shows" } ?? "Order, and what shows")
                 .accessibilityLabel("Order, and what shows")
                 .accessibilityIdentifier("every-work-order")
         }
@@ -557,6 +767,8 @@ private struct EveryWorkCard: View {
     let marked: EveryWorkMark?
     /// In his works (CommentaryOrder).
     let chosen: Bool
+    /// The template showing, for the name's menu ("Your order" for the first).
+    let templateName: String
     /// His order changed from the card's menu: the stack shows Your order.
     let reordered: () -> Void
     let toggle: () -> Void
@@ -629,6 +841,9 @@ private struct EveryWorkCard: View {
                     .foregroundStyle(narrow ? ContentKind.commentary.color : Theme.muted)
                     .lineLimit(1)
             }
+            .contentShape(Rectangle())
+            // The name drags onto another work's place (lane Commentary templates).
+            .draggable(EveryWorkDragItem(id: item.id)) { EveryWorkDrag.preview(item.source.short) }
             Spacer(minLength: 4)
             if !narrow {
                 Text(span).font(Theme.small.weight(.semibold)).foregroundStyle(ContentKind.commentary.color)
@@ -652,7 +867,7 @@ private struct EveryWorkCard: View {
         .help(item.source.name)
         // His order and his works, from the card's name (right-click, or a long press on the iPad).
         .contextMenu {
-            Button("Move to the Top of Your Order", systemImage: "arrow.up.to.line") {
+            Button("Move to the Top of \(EveryWorkDrag.menuName(templateName))", systemImage: "arrow.up.to.line") {
                 model.moveCommentaryToTop(item.id)
                 reordered()
             }
@@ -760,6 +975,58 @@ private struct EveryWorkCard: View {
     }
 }
 
+/// A work dragged in Every source (lane Commentary templates), as its own type rather than text
+/// (the branch review): a note's text view never takes it, and the rows take only works, so a tab
+/// dropped on the pane still reaches the pane's own drop (BesideViews). The type is declared in each
+/// app's Info.plist as `<bundle id>.every-work-item` (project.yml).
+struct EveryWorkDragItem: Codable, Transferable {
+    let id: String
+
+    static let type = UTType(exportedAs: (Bundle.main.bundleIdentifier ?? AppIdentity.bundleID) + ".every-work-item")
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: EveryWorkDragItem.type)
+    }
+}
+
+enum EveryWorkDrag {
+
+    static func preview(_ name: String) -> some View {
+        Label(name, systemImage: "line.3.horizontal")
+            .font(Theme.label)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(.regularMaterial, in: Capsule())
+    }
+
+    /// "Your Order" for the first template (as the menu had it), else the template's name.
+    static func menuName(_ template: String) -> String {
+        template == CommentaryOrder.firstName ? "Your Order" : template
+    }
+}
+
+/// Where a work dragged onto this one goes: a bar at its top while one is over it.
+private struct EveryWorkDropTarget: ViewModifier {
+    let id: String
+    let drop: (String) -> Void
+    @State private var targeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if targeted {
+                    Capsule().fill(ContentKind.commentary.color).frame(height: 3).offset(y: -3)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .dropDestination(for: EveryWorkDragItem.self) { items, _ in
+                guard let dragged = items.first?.id, dragged != id else { return false }
+                drop(dragged)
+                return true
+            } isTargeted: { targeted = $0 }
+    }
+}
+
 /// A work in one line: its name, its first words, read or not. A tap opens its card.
 private struct EveryWorkLine: View {
     let item: EveryWork.Item
@@ -783,6 +1050,8 @@ private struct EveryWorkLine: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 0.5) }
+        // Onto another work's place (lane Commentary templates).
+        .draggable(EveryWorkDragItem(id: item.id)) { EveryWorkDrag.preview(item.source.short) }
         .accessibilityIdentifier("every-work-line-\(item.id)")
     }
 }

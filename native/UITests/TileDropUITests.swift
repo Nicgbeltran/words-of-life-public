@@ -28,7 +28,7 @@ final class TileDropUITests: XCTestCase {
         app.launchArguments = ["-drawingTypedWordsOpen", "NO", "-readingTabs", "()", "-readingTabs.library", "-1",
                                "-readingTabs.showing", "", "-readingTabs.tiles", "", "-readingTabs.unlinked", "()",
                                "-besideOpen", "NO"]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
         #endif
     }

@@ -412,8 +412,8 @@ extension AppModel {
         // On the Mac the search-by-meaning model is Ollama's own file, sent from there, not one in
         // the reference folder.
         var names = isMac ? ReferenceSync.files.filter { $0 != EmbeddingModel.fileName } : ReferenceSync.files
-        // The public edition carries its own library inside the app.
-        if StudyBible.isPublicEdition { names = PublicEdition.bundledLibraryNames }
+        // The public edition reads its own library: the one inside the app, or a newer download.
+        if StudyBible.isPublicEdition { names = PublicEdition.libraryNames }
         return Readiness.Facts(device: Device.kind, isMac: isMac, books: books.count, chapters: books.reduce(0) { $0 + $1.chapters },
                                records: scriptureRecords, syncEnabled: Store.syncShown, syncProblem: syncProblem, ledger: pulse.ledger,
                                files: LibraryFiles.scan(ReferenceData.folder, names: names), libraryStatus: status.state, libraryTrouble: status.trouble,

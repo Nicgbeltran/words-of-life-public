@@ -130,29 +130,44 @@ struct MarkWordsDraft {
 
 extension StudyActions {
     func markLease(_ flag: QuestionFlag) -> MarkLabel.Lease {
+        guard let uid = flag.leafUID, let page = flag.pageUID, let leaf = leaf(uid) else { return MarkLabel.Lease(flag) }
+        return markLease(flag, LeafPageReads(self, leaf: leaf, page: page))
+    }
+    /// With the leaf, its note, its pieces and the page's elements read once for every mark on the page
+    /// (lane leases-speed). `reads` must be the flag's own leaf, resolved, and its own page.
+    func markLease(_ flag: QuestionFlag, _ reads: LeafPageReads) -> MarkLabel.Lease {
         var lease = MarkLabel.Lease(flag)
-        if let uid = flag.leafUID, let page = flag.pageUID, let leaf = leaf(uid),
-           leaf.noteUID.flatMap(note).map({ noteHandwritingMoved($0) }) ?? true {
-            lease.mark = resolvedMark(flag)
+        if let uid = flag.leafUID, let page = flag.pageUID, reads.moved {
+            let leaf = reads.leaf
+            lease.mark = resolvedMark(flag, reads)
             lease.leafUID = uid; lease.pageUID = page
-            lease.removedAt = flag.removedAt ?? leaf.removedAt ?? leaf.noteUID.flatMap(note)?.deletedAt
+            lease.removedAt = flag.removedAt ?? leaf.removedAt ?? reads.note?.deletedAt
             lease.drawingUID = "leaf-page/" + uid + "/" + page
-            lease.elements = leafElements(leaf, page: page)
+            lease.elements = reads.elements
         }
         return lease
     }
     func questionLeases(onLeaf leaf: WritingLeaf, page: String) -> [String: MarkLabel.Lease] {
         ReaderWork.count("leafLeaseReads")  // w1-ink: counted, so a test can say a page with no marks asks for none
-        return Dictionary(Questions.resolvedFlags(fetch(QuestionFlag.self)).filter {
-            $0.kind == "ink" && $0.removedAt == nil && $0.leafUID == leaf.uid && $0.pageUID == page && leafFlagRegion($0) != nil
-        }.map { ($0.uid, markLease($0)) }, uniquingKeysWith: { a, _ in a })
+        let flags = Questions.resolvedFlags(fetch(QuestionFlag.self, #Predicate { $0.kind == "ink" })).filter {
+            $0.removedAt == nil && $0.leafUID == leaf.uid && $0.pageUID == page
+        }
+        guard !flags.isEmpty else { return [:] }  // a page with no marks reads none of the writing
+        // The copy that wins (CloudKit can keep two), as each mark's own lease resolves it; when none resolves,
+        // each mark's own lease and region (the flag's stored one) as before.
+        guard let resolved = self.leaf(leaf.uid), resolved.uid == leaf.uid else {
+            return Dictionary(flags.filter { leafFlagRegion($0) != nil }.map { ($0.uid, markLease($0)) }, uniquingKeysWith: { a, _ in a })
+        }
+        let reads = LeafPageReads(self, leaf: resolved, page: page)
+        return Dictionary(flags.filter { leafFlagRegion($0, reads) != nil }.map { ($0.uid, markLease($0, reads)) },
+                          uniquingKeysWith: { a, _ in a })
     }
     func markReadingSnapshot(_ flag: QuestionFlag) -> (mark: QuestionMark, drawing: DrawingData, lease: MarkLabel.Lease)? {
         if let uid = flag.leafUID, let page = flag.pageUID {
             guard let leaf = leaf(uid), leaf.removedAt == nil, leaf.noteUID.flatMap(note)?.deletedAt == nil,
                   leaf.noteUID == nil || leaf.noteUID.flatMap(note) != nil else { return nil }
             if leaf.noteUID.flatMap(note).map({ noteHandwritingMoved($0) }) ?? true {
-                guard let data = leafPages(leaf).first(where: { $0.0 == page })?.1, leafFlagRegion(flag) != nil else { return nil }
+                guard let data = leafPage(leaf, page: page), leafFlagRegion(flag) != nil else { return nil }
                 return (resolvedMark(flag), data, markLease(flag))
             }
         }
@@ -160,7 +175,7 @@ extension StudyActions {
         return (MarkLabel.mark(flag), drawing, markLease(flag))
     }
     func questionLeases(onDrawing uid: String) -> [String: MarkLabel.Lease] {
-        let flags = Questions.resolvedFlags(fetch(QuestionFlag.self)).filter { $0.kind == "ink" && $0.removedAt == nil && $0.drawingUID == uid }
+        let flags = Questions.resolvedFlags(fetch(QuestionFlag.self, #Predicate { $0.kind == "ink" })).filter { $0.drawingUID == uid && $0.removedAt == nil }
         return Dictionary(flags.map { ($0.uid, markLease($0)) }, uniquingKeysWith: { a, _ in a })
     }
     /// Single mutation path for recognition. A blank result never erases a useful previous read.
@@ -189,7 +204,8 @@ extension StudyActions {
     /// Snapshot bounded strings on the context's actor, not Note/Notebook models on the worker.
     func markVocabulary() -> [String] {
         let notes = fetch(Note.self, #Predicate { $0.deletedAt == nil }).sorted { $0.createdAt > $1.createdAt }.prefix(100)
-        let texts = notes.map { String(body($0).prefix(4000)) }
+        let words = currentWords()
+        let texts = notes.map { String((words[$0.uid]?.body ?? "").prefix(4000)) }
         let notebooks = fetch(Notebook.self).prefix(100).map(\.name)
         return MarkReading.vocabulary(texts + notebooks)
     }

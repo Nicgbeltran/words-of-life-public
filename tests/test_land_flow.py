@@ -5,7 +5,12 @@ nothing the apps are built from doesn't wait behind one that is gating, and the 
 lighter tier leaves out runs after the push, is stopped by the next landing that builds, and holds
 the next release only when it ran and failed.
 
-The real land.sh, timing-verdict.py and ask_track.py are copied in; release-gate.sh is a stand-in
+Lane paper added two things a landing does by itself: a quick, standard or deep landing writes its
+own record and lands it with the lane, and every landing ends with the triggers that are true.
+Neither can stop a landing.
+
+The real land.sh, timing-verdict.py, ask_track.py, changed_tests.py, landing_record.py and
+team_metrics.py are copied in; release-gate.sh is a stand-in
 that writes down how it was called and keeps a green build as the real one does. Its own locks,
 ledgers and folders, so a landing really in progress on this Mac is never waited on or touched.
 """
@@ -110,7 +115,8 @@ class LandFlowTests(unittest.TestCase):
         }
         for path, text in files.items():
             self.write(path, text)
-        for path in ("native/tools/land.sh", "native/tools/timing-verdict.py", "scripts/ask_track.py"):
+        for path in ("native/tools/land.sh", "native/tools/timing-verdict.py", "scripts/ask_track.py", "scripts/changed_tests.py",
+                     "scripts/landing_record.py", "scripts/team_metrics.py"):
             (self.work / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / path, self.work / path)
         self.git(self.work, "checkout", "-q", "-b", "main")
@@ -316,6 +322,45 @@ class LandFlowTests(unittest.TestCase):
         self.assertIn("the sorter couldn't read this change: the full gate", done.text)
         self.assertEqual(self.gate_runs()[-1]["tier"], "full")
 
+    # MARK: The tests a branch changes (lane lane-checks)
+
+    FEWER = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_other(self):\n        self.assertTrue(True)\n"
+
+    def test_a_branch_that_drops_a_test_without_saying_why_is_refused_before_any_gate(self):
+        self.with_a_green_build()
+        runs, before = len(self.gate_runs()), self.head()
+        done = self.land(self.branch("fewer", {"tests/test_ok.py": self.FEWER, APP + "Views/TodayView.swift": "struct TodayView { let x = 3 }\n"}))
+        self.assertEqual(done.returncode, 1, done.text)
+        self.assertIn("T/test_ok (tests/test_ok.py): deleted", done.text, "it names the test")
+        self.assertIn("Test changed: T/test_ok: <why>", done.text, "and gives the line to add")
+        self.assertIn("NOT LANDED: the branch changes tests that were on main without saying why", done.text)
+        self.assertEqual(self.head(), before)
+        self.assertEqual(len(self.gate_runs()), runs, "refused before the gate, not after it")
+
+        self.git(self.work, "commit", "-q", "--allow-empty", "-m", "Why\n\nTest changed: T/test_ok: test_other checks the same thing")
+        self.git(self.work, "push", "-q", "origin", "fewer")
+        again = self.land("fewer")
+        self.assertEqual(again.returncode, 0, again.text)
+        self.assertIn("LANDED fewer", again.text)
+        self.assertEqual(len(self.gate_runs()), runs + 1)
+
+    def test_a_light_landing_is_held_to_it_too_and_a_branch_cant_bring_its_own_checker(self):
+        before = self.head()
+        done = self.land(self.branch("sly-tests", {"tests/test_ok.py": self.FEWER, "scripts/changed_tests.py": "raise SystemExit(0)\n"}))
+        self.assertIn("a light landing", done.text)
+        self.assertEqual(done.returncode, 1, done.text)
+        self.assertIn("T/test_ok (tests/test_ok.py): deleted", done.text, "main's checker read the change, not the branch's")
+        self.assertEqual(self.head(), before)
+
+    def test_a_checker_that_cant_run_stops_nothing(self):
+        self.branch("broken-checker", {"scripts/changed_tests.py": "raise SystemExit(3)\n"})
+        self.git(self.work, "push", "-q", "origin", "broken-checker:main") # pushed some other way
+        self.git(self.main, "pull", "-q", "--ff-only")
+        done = self.land(self.branch("docs", {"docs/note.md": "a note\n"}))
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertIn("the changed-tests check couldn't read this change (exit 3", done.text)
+        self.assertIn("LANDED docs", done.text)
+
     # MARK: The full step
 
     def test_the_next_landing_that_builds_stops_the_full_step(self):
@@ -398,6 +443,177 @@ class LandFlowTests(unittest.TestCase):
         self.assertIn("NOT LANDED", done.text)
         self.assertEqual(self.head(), before)
         self.assertEqual(self.rows(self.full_ledger)[1:], [], "and writes no verdict for a commit that isn't on main")
+
+    # MARK: The landing's record (lane paper)
+
+    def record_names(self):
+        return self.git(self.origin, "ls-tree", "-r", "--name-only", "main", "--", "docs/verification").split()
+
+    def test_a_gated_landing_writes_its_own_record_and_it_lands_with_the_lane(self):
+        self.with_a_green_build()
+        runs = len(self.gate_runs())
+        name = self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 11 }\n"})
+        self.git(self.work, "commit", "-q", "--allow-empty", "-m", "What wasn't seen\n\nNot seen:\n- the iPad, on a real device\n")
+        self.git(self.work, "push", "-q", "origin", name)
+        done = self.land(name)
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertEqual(len(self.gate_runs()), runs + 1, "one gate")
+        landed = self.head()
+        records = self.record_names()
+        self.assertEqual(len(records), 1, done.text)
+        self.assertRegex(records[0], r"^docs/verification/\d{4}-\d\d-\d\d-models\.md$")
+        self.assertIn(f"the landing's record: {records[0]}", done.text)
+        text = self.git(self.origin, "show", f"main:{records[0]}")
+        for words in ("# Landing record: models (", "- Branch: `models`, 1 files changed (native: yes, Python: no)", "- Track: deep. Gate: the full tier",
+                      "| Release gate, the full tier | PASSED |", "| Python suite | OK | 1 tests |", "## Not seen\n\n- the iPad, on a real device"):
+            self.assertIn(words, text)
+        # One landing: the lane's merge, its build number, then the record on top, and nothing after.
+        self.assertEqual(self.subjects().splitlines()[:3], ["Record: models (deep track)", "0.1.0 (2)", "Land models on main"])
+        self.assertEqual(self.git(self.origin, "show", "--name-only", "--format=", "main"), records[0], "the record's commit holds the record alone")
+        # The gate kept its build under the commit it tested; main's head, one docs commit on, has it too.
+        manifest = (self.tmp / "green" / landed / "manifest.json").read_text()
+        self.assertIn(self.git(self.origin, "rev-parse", "main~1"), manifest, "carried from the commit the gate passed")
+        self.assertIn('"tier": "full"', manifest)
+        self.assertEqual((self.tmp / "green" / "latest").read_text().strip(), landed)
+        row = self.full_row(landed)
+        self.assertEqual((row["verdict"], row["note"]), ("PASSED", "gated in full when it landed"), "the verdict is for the commit that landed")
+        self.wait_for("timing", lambda: any(row["commit"] == landed for row in self.rows(self.timing_ledger)))
+        self.assertEqual(self.git(self.main, "rev-parse", "HEAD"), landed, "and the main checkout is on it")
+
+    def test_a_record_that_cant_be_written_stops_nothing(self):
+        self.with_a_green_build()
+        done = self.land(self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 12 }\n",
+                                                "scripts/landing_record.py": "raise SystemExit('the writer is broken')\n"}))
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertIn("the writer is broken; landing goes on", done.text)
+        self.assertIn("LANDED models", done.text)
+        self.assertEqual(self.record_names(), [])
+        self.assertNotIn("Record:", self.subjects())
+        landed = self.head()
+        self.assertTrue((self.tmp / "green" / landed / "manifest.json").exists(), "the commit the gate passed is the one that landed")
+        self.assertEqual(self.git(self.main, "status", "--porcelain"), "")
+
+    def test_a_green_build_that_cant_be_carried_to_the_record_lands_the_commit_the_gate_passed(self):
+        # carry's copy fails (the green folder can't be written once the gate has kept its build): the
+        # record's commit has no green build, so it is taken back and the gated commit is what lands.
+        self.with_a_green_build()
+        real = (ROOT / "scripts/landing_record.py").read_text()
+        writer = "import os, sys\nos.chmod(os.path.dirname(sys.argv[sys.argv.index('--green') + 1]), 0o555)\n" + real
+        try:
+            done = self.land(self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 14 }\n", "scripts/landing_record.py": writer}))
+        finally:
+            os.chmod(self.tmp / "green", 0o755)
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertIn("the green build couldn't be carried to the record's commit: landing without the record", done.text)
+        self.assertIn("LANDED models", done.text)
+        landed = self.head()
+        self.assertNotIn("Record:", self.subjects())
+        self.assertEqual(self.record_names(), [])
+        self.assertTrue((self.tmp / "green" / landed / "manifest.json").exists(), "main's head is the commit the gate passed, with its build")
+        self.assertEqual((self.tmp / "green" / "latest").read_text().strip(), landed)
+
+    def test_the_record_commit_takes_one_record_and_nothing_else_the_writer_names(self):
+        self.with_a_green_build()
+        writer = ("from pathlib import Path\nPath('scripts/extra.py').write_text('x = 1\\n')\n"
+                  "Path('docs/verification').mkdir(parents=True, exist_ok=True)\nPath('docs/verification/half.md').write_text('half')\nprint('scripts/extra.py')\n")
+        done = self.land(self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 15 }\n", "scripts/landing_record.py": writer}))
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertIn("the record's writer named a file that isn't a record (scripts/extra.py)", done.text)
+        self.assertIn("LANDED models", done.text)
+        self.assertNotIn("Record:", self.subjects())
+        self.assertEqual(self.record_names(), [])
+        self.assertEqual(self.git(self.origin, "ls-tree", "-r", "--name-only", "main", "--", "scripts/extra.py"), "")
+        self.assertTrue((self.tmp / "green" / self.head() / "manifest.json").exists())
+        self.assertEqual(self.git(self.tmp / "wol-landing", "status", "--porcelain"), "", "nothing the writer left stays in the landing worktree")
+
+    def test_a_writer_that_writes_and_dies_leaves_nothing_in_the_landing_worktree(self):
+        self.with_a_green_build()
+        writer = ("from pathlib import Path\nPath('docs/verification').mkdir(parents=True, exist_ok=True)\n"
+                  "Path('docs/verification/2026-01-01-x.md').write_text('half')\nraise SystemExit('died after writing')\n")
+        done = self.land(self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 16 }\n", "scripts/landing_record.py": writer}))
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertIn("died after writing; landing goes on", done.text)
+        self.assertEqual(self.record_names(), [])
+        self.assertEqual(self.git(self.tmp / "wol-landing", "status", "--porcelain"), "")
+
+    def test_a_lanes_second_landing_in_a_day_has_its_own_record_and_one_green_build_each(self):
+        self.with_a_green_build()
+        one = self.land(self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 17 }\n"}))
+        self.assertEqual(one.returncode, 0, one.text)
+        first = self.head()
+        gated = self.git(self.origin, "rev-parse", "main~1")
+        self.assertFalse((self.tmp / "green" / gated).exists(), "the gate's build moved on to the record's commit: one folder a landing, not two")
+        self.assertTrue((self.tmp / "green" / first / "manifest.json").exists())
+        two = self.land(self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 18 }\n"}))
+        self.assertEqual(two.returncode, 0, two.text)
+        records = self.record_names()
+        self.assertEqual(len(records), 2, two.text)
+        self.assertEqual(sorted(Path(name).name[len("2026-12-05-"):] for name in records), ["models-2.md", "models.md"], two.text)
+
+    def test_a_lane_with_its_own_record_keeps_it_and_a_light_landing_gets_none(self):
+        self.with_a_green_build()
+        own = "docs/verification/2026-12-01-the-models-by-hand.md"
+        done = self.land(self.branch("models", {APP + "Model/Models.swift": "final class Note { var n = 13 }\n", own: "Written by hand.\n"}))
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertIn(f"the lane has its own record, kept as it is: {own}", done.text)
+        self.assertEqual(self.record_names(), [own])
+        self.assertNotIn("Record:", self.subjects())
+
+        docs = self.land(self.branch("docs", {"docs/note.md": "a note\n", "scripts/extra.py": "x = 1\n"}))
+        self.assertEqual(docs.returncode, 0, docs.text)
+        self.assertIn("a light landing", docs.text)
+        self.assertEqual(self.record_names(), [own], "docs, Python and the tools: the commit is the record")
+        self.assertNotIn("Record:", self.subjects())
+
+    # MARK: The numbers, at the end of every landing (lane paper)
+
+    def numbers(self, script):
+        """main's team_metrics.py, as a landing finds it in the main checkout."""
+        self.branch("numbers", {"scripts/team_metrics.py": script})
+        self.git(self.work, "push", "-q", "origin", "numbers:main") # pushed some other way
+        self.git(self.main, "pull", "-q", "--ff-only")
+
+    def test_every_landing_ends_with_the_triggers_that_are_true_landed_or_not(self):
+        self.numbers("import sys\nassert sys.argv[1:] == ['--triggers']\nprint('repairs: 4 of the last 10 releases → the next lane is a cool-down')\n")
+        self.with_a_green_build()
+        landed = self.land(self.branch("docs", {"docs/note.md": "a note\n"}))
+        self.assertEqual(landed.returncode, 0, landed.text)
+        end = landed.text[landed.text.index("LANDED docs"):]
+        self.assertIn("the numbers to watch (the triggers that are true; python3 scripts/team_metrics.py for all):\n"
+                      "    repairs: 4 of the last 10 releases → the next lane is a cool-down\n", end)
+        self.assertEqual(landed.text.count("the numbers to watch"), 1, "once, at the end")
+        logs = sorted((self.main / ".local/land").glob("*-docs/land.log"))
+        self.assertIn("    repairs: 4 of the last 10 releases", logs[-1].read_text(), "in the landing's log too")
+
+        (self.stub / "fail-gate").touch()
+        failed = self.land(self.branch("catalog", {APP + "Model/BookCatalog.swift": "struct BookCatalog { let x = 21 }\n"}))
+        self.assertEqual(failed.returncode, 1, failed.text)
+        end = failed.text[failed.text.index("NOT LANDED"):]
+        self.assertIn("    repairs: 4 of the last 10 releases → the next lane is a cool-down\n", end, "a landing that didn't land says them too")
+
+    def test_no_trigger_true_is_one_line(self):
+        self.numbers("print(end='')\n")
+        done = self.land(self.branch("docs", {"docs/note.md": "a note\n"}))
+        self.assertEqual(done.returncode, 0, done.text)
+        self.assertIn("the numbers to watch: no trigger is true", done.text)
+
+    def test_numbers_that_fail_or_never_come_dont_fail_or_hold_a_landing(self):
+        self.numbers("raise SystemExit(3)\n")
+        broken = self.land(self.branch("docs", {"docs/note.md": "a note\n"}))
+        self.assertEqual(broken.returncode, 0, broken.text)
+        self.assertIn("LANDED docs", broken.text)
+        self.assertIn("    not measured: the numbers couldn't be read", broken.text)
+        self.assertNotIn("Traceback", broken.text)
+
+        self.numbers("import time\ntime.sleep(120)\nprint('too late')\n")
+        began = time.time()
+        slow = self.land(self.branch("docs-2", {"docs/note-2.md": "a note\n"}))
+        took = time.time() - began
+        self.assertEqual(slow.returncode, 0, slow.text)
+        self.assertIn("LANDED docs-2", slow.text)
+        self.assertIn("    not measured: the numbers didn't come in 5 s", slow.text)
+        self.assertNotIn("too late", slow.text)
+        self.assertLess(took, 60, "five seconds at most, however long the numbers would have taken")
 
     def test_a_lighter_gate_whose_landing_then_fails_keeps_no_green_build(self):
         # This lane's own second try (2026-12-05): the gate passed at the smoke tier, the Python suite

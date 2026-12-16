@@ -4,6 +4,11 @@ import XCTest
 /// skips today (Not a reading day, Skipped days with Undo), and Reading days… shows how each way of
 /// fitting the weekdays comes out before saving. A fresh copy of the QA store, never a real study.
 final class PlanReadingDaysUITests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        letKeyboardPromptPass()
+    }
+
     override func tearDown() {
         XCUIDevice.shared.orientation = .portrait
         super.tearDown()

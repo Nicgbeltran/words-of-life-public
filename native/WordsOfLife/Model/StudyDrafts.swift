@@ -53,6 +53,18 @@ enum StudyDrafts {
         folder(store).appending(path: "window-\(slot)-\(safe(host))-ask.json")
     }
 
+    /// A Study Board card being typed in, in this window's tab `host` (lane board-text-boxes).
+    static func boardCard(_ store: URL, slot: Int, host: String = "", board: String) -> URL {
+        folder(store).appending(path: "window-\(slot)-\(safe(host))-boardcard-\(safe(board)).json")
+    }
+
+    /// Every window's and tab's card left unsaved on a board, so one typed in a tab that's gone comes back too.
+    static func boardCards(_ store: URL, board: String) -> [URL] {
+        let end = "-boardcard-\(safe(board)).json"
+        return ((try? FileManager.default.contentsOfDirectory(at: folder(store), includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.lastPathComponent.hasSuffix(end) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
     /// The question as typed, kept; an emptied field keeps no file. False when it couldn't be kept.
     @discardableResult
     static func keepAsk(_ text: String, _ url: URL) -> Bool {

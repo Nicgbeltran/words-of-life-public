@@ -26,6 +26,9 @@
 # the builds, its verdict goes in .local/gate/full.tsv, release.sh won't install past a failure,
 # and once WOL_FULL_EVERY landings (default 6) have gone by without it running to the end, the
 # next landing is gated in full itself.
+# A branch that deletes, turns off or weakens a test that was on main is refused before any gate
+# until each has its reason (scripts/changed_tests.py, lane lane-checks): a line
+# "Test changed: <test>: <why>" in the lane's pitch or in a commit message on the branch.
 # Timing is measured after the push and never holds a landing back (lane gate-repair,
 # docs/verification.md › "Timing, after the push"): once main has the work this script ends, and
 # the gate's timing step runs on by itself when the Mac has settled, from its own worktree
@@ -33,6 +36,12 @@
 # (/tmp/wol-timing.lock; a landing that builds waits for it, one that changes only docs or Python
 # doesn't). Its verdict goes in .local/timing/verdicts.tsv and the green build's folder, and
 # release.sh won't install past a measured miss.
+# A quick, standard or deep landing's record is written here, from this log, and lands with it
+# (scripts/landing_record.py, lane paper; docs/verification.md › "The landing's record"): one docs
+# commit on the merged tree once every check has passed. A lane with its own record keeps it, a
+# light landing has none, and a record that can't be written stops nothing.
+# Every landing ends, landed or not, with the triggers that are true (scripts/team_metrics.py
+# --triggers; docs/team.md › "Triggers"): five seconds at most, and never the landing's problem.
 # The apps' inputs are native/, shared/ and the files outside native/ its project names. When they
 # match a green build's (main gained only docs while this landed), that build's apps carry over.
 # A landing that changes native/ also gives the build a new number (one more than main's, or the
@@ -76,7 +85,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-[ $MAINONLY = 1 ] || [ $TIMINGONLY = 1 ] || [ $FULLONLY = 1 ] || [ -n "$TIMING_OF" ] || [ -n "$FULL_OF" ] || [ -n "$REF" ] || { sed -n 2,42p "$SELF"; exit 2; }
+[ $MAINONLY = 1 ] || [ $TIMINGONLY = 1 ] || [ $FULLONLY = 1 ] || [ -n "$TIMING_OF" ] || [ -n "$FULL_OF" ] || [ -n "$REF" ] || { sed -n 2,48p "$SELF"; exit 2; }
 case "$TRACK_ASKED" in ""|quick|standard|deep) ;; *) echo "--track is quick, standard or deep (it raises the track the files give)"; exit 2 ;; esac
 
 # A light landing (nothing the apps are built from) doesn't queue behind a gate: its own lock and
@@ -111,6 +120,33 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 LOGS="${WOL_LAND_LOGS:-$MAIN/.local/land/$STAMP-$(printf '%s' "${REF:-main}" | tr -c 'A-Za-z0-9._-' '-')}"
 mkdir -p "$LOGS"
 log() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$LOGS/land.log"; }
+# The numbers to watch, at the end of every landing: the triggers that are true, as
+# scripts/team_metrics.py --triggers prints them (the main checkout's copy, which reads main).
+# Never the landing's problem: NUMBERS_LIMIT seconds at most, and anything that goes wrong is one
+# "not measured" line.
+NUMBERS_LIMIT=5
+numbers() {
+    local script="$MAIN/scripts/team_metrics.py" out="$LOGS/numbers.txt" pid waited=0
+    [ -n "$REF" ] || [ $MAINONLY = 1 ] || return 0 # a landing, not a step one left running
+    [ -f "$script" ] || script="$NATIVE/../scripts/team_metrics.py"
+    [ -f "$script" ] || return 0
+    (exec python3 "$script" --triggers > "$out" 2> /dev/null) &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null && [ $waited -lt $((NUMBERS_LIMIT * 10)) ]; do sleep 0.1; waited=$((waited + 1)); done
+    if kill -0 "$pid" 2>/dev/null; then
+        kill "$pid" 2>/dev/null
+        echo "not measured: the numbers didn't come in $NUMBERS_LIMIT s (python3 scripts/team_metrics.py --triggers)" > "$out"
+    elif ! wait "$pid" 2>/dev/null; then
+        echo "not measured: the numbers couldn't be read (python3 scripts/team_metrics.py --triggers)" > "$out"
+    fi
+    if [ -s "$out" ]; then
+        log "the numbers to watch (the triggers that are true; python3 scripts/team_metrics.py for all):"
+        sed 's/^/    /' "$out" | tee -a "$LOGS/land.log"
+    else
+        log "the numbers to watch: no trigger is true (python3 scripts/team_metrics.py for all)"
+    fi
+    return 0
+}
 # A build this landing's gate kept below the full tier, for a commit that then didn't reach main,
 # would be carried over as main's own at the next docs landing, with the rest of its gate never
 # run and no timing verdict (found 2026-12-05, this lane's own second try). It is set aside with
@@ -127,7 +163,7 @@ set_aside_partial_green() {
     fi
     log "the $GATED-tier build this gate kept is set aside ($LOGS/green-not-landed): its commit didn't reach main"
 }
-die() { set_aside_partial_green; log "NOT LANDED: $*"; exit 1; }
+die() { set_aside_partial_green; log "NOT LANDED: $*"; numbers; exit 1; }
 began=$SECONDS
 
 # Every gate leaves 3-5 GB of result bundles and store copies, and 190 of them had filled the disk
@@ -441,6 +477,24 @@ if [ $LIGHT = 1 ] && [ "$TRACK" != light ]; then
     exit $NOT_LIGHT
 fi
 
+# MARK: The tests it changed
+
+# Each test the branch deleted, turned off or weakened needs its reason (scripts/changed_tests.py).
+# Refused here, before any gate. Main's checker, not the branch's, as with the sorter; and because
+# it is main's, a checker that can't run stops nothing, or its own fix could never land.
+checker="$LOGS/changed_tests.py"
+git show "$BASE:scripts/changed_tests.py" > "$checker" 2>/dev/null && [ -s "$checker" ] || checker=scripts/changed_tests.py
+if [ $MAINONLY = 0 ] && [ -f "$checker" ]; then
+    code=0
+    python3 "$checker" "$BASE" HEAD --repo . > "$LOGS/changed-tests.log" 2>&1 || code=$?
+    if [ $code = 1 ]; then
+        sed 's/^/    /' "$LOGS/changed-tests.log" | tee -a "$LOGS/land.log"
+        die "the branch changes tests that were on main without saying why (above); main is unchanged"
+    elif [ $code != 0 ]; then
+        log "the changed-tests check couldn't read this change (exit $code, $LOGS/changed-tests.log): not checked"
+    fi
+fi
+
 # MARK: The build number
 
 # The number goes up only when what's built into the apps changed (not native/tools or notes):
@@ -533,6 +587,47 @@ if [ -n "$NATIVE_CHANGED" ] && [ -z "$REUSE" ] && [ -f scripts/screen_inventory.
     python3 scripts/screen_inventory.py "$LOGS/gate" >> "$LOGS/land.log" 2>&1 || log "no screen inventory this time (see above)"
 fi
 
+# MARK: The record
+
+# The landing's record, written from this log and committed on the merged tree, so it lands with
+# the lane and nobody lands it by hand afterwards (scripts/landing_record.py). It comes after every
+# check has passed and adds one file under docs/verification/: nothing that was gated changes, and
+# the gate's green build is carried to the new commit below, as it is when main gains docs under a
+# landing. The merged tree's own writer runs (the suite above has just tested it); it gates
+# nothing, so it needn't be main's. Whatever goes wrong here, the landing goes on as it was gated.
+GATED_SHA="$HEAD_SHA"
+write_record() {
+    local gate="$LOGS/gate" file="" code=0
+    [ -f scripts/landing_record.py ] || return 0
+    [ -f "$gate/report.tsv" ] || gate="$(same_inputs_gate)"
+    file="$(python3 scripts/landing_record.py write --repo . --base "$BASE" --head "$HEAD_SHA" --logs "$LOGS" \
+        --branch "${REF#origin/}" --track "$TRACK" --tier "$TIER" ${gate:+--gate "$gate"} --green "$GREEN/${REUSE:-$HEAD_SHA}" 2> "$LOGS/record.log")" || code=$?
+    if [ $code != 0 ] || [ -z "$file" ] || [ ! -f "$file" ]; then
+        # No record to write (the lane brought its own), or it couldn't be written: its last line says which.
+        log "$(tail -1 "$LOGS/record.log" 2>/dev/null | cut -c1-200 | grep . || echo "no record written (exit $code)"); landing goes on"
+    elif ! [[ "$file" =~ ^docs/verification/[A-Za-z0-9._-]+\.md$ ]]; then
+        # The writer is the branch's own, and what it prints is committed after every check has
+        # passed: one record under docs/verification/ and nothing else, whatever it names.
+        log "the record's writer named a file that isn't a record (${file:0:80}): landing goes on without one"
+        git reset -q --hard HEAD 2>/dev/null
+        git clean -fdq 2>/dev/null
+        return 0
+    elif git add -- "$file" 2>> "$LOGS/record.log" && git commit -q -m "Record: ${REF#origin/} ($TRACK track)" -- "$file" >> "$LOGS/record.log" 2>&1; then
+        HEAD_SHA="$(git rev-parse HEAD)"
+        log "the landing's record: $file (written from this log; it lands with the lane)"
+        return 0
+    else
+        log "the landing's record couldn't be committed (see $LOGS/record.log); landing goes on without one"
+    fi
+    # Nothing of a record that didn't make it stays in the tree that is pushed.
+    git reset -q -- docs/verification 2>/dev/null
+    git clean -fdq -- docs/verification 2>/dev/null
+    return 0
+}
+if [ $MAINONLY = 0 ] && [ $PUSH = 1 ] && [ "$TRACK" != light ]; then
+    write_record
+fi
+
 # A landing that left native/ as it was keeps the last green build's apps, which were built from
 # the same native/ tree.
 carry() { # [green commit]: the latest by default
@@ -553,6 +648,21 @@ if [ -n "$REUSE" ]; then
 elif [ -z "$NATIVE_CHANGED" ]; then
     # Not always the latest: a landing still in its gate may have kept a newer one that isn't on main yet.
     carry "$(same_inputs_green)" || log "no green build to carry over: run land.sh --main to gate main's head"
+elif [ "$HEAD_SHA" != "$GATED_SHA" ]; then
+    # The gate kept its build under the commit it tested; the record is one docs commit on top.
+    # carry says no only when it can't start; a copy that failed halfway leaves no manifest, and a
+    # head with no green build must never be what lands.
+    if ! carry "$GATED_SHA" || [ ! -f "$GREEN/$HEAD_SHA/manifest.json" ]; then
+        log "the green build couldn't be carried to the record's commit: landing without the record"
+        rm -rf "$GREEN/$HEAD_SHA.part"
+        git reset -q --hard "$GATED_SHA" || die "couldn't go back to the commit the gate passed (${GATED_SHA:0:7})"
+        HEAD_SHA="$GATED_SHA"
+        [ -f "$GREEN/$HEAD_SHA/manifest.json" ] || die "the gate passed but kept no green build (see $LOGS/gate/gate.log)"
+        printf '%s\n' "$HEAD_SHA" > "$GREEN/latest.part" 2>/dev/null && mv "$GREEN/latest.part" "$GREEN/latest" 2>/dev/null
+    else
+        # One green build a landing, not two: the gate keeps the eight newest folders.
+        rm -rf "$GREEN/$GATED_SHA"
+    fi
 elif [ ! -d "$GREEN/$HEAD_SHA" ]; then
     die "the gate passed but kept no green build (see $LOGS/gate/gate.log)"
 fi
@@ -562,6 +672,7 @@ fi
 if [ $MAINONLY = 1 ] || [ $PUSH = 0 ]; then
     [ $MAINONLY = 0 ] || [ "$GATED" != full ] || record_full "$HEAD_SHA" PASSED "gated in full (land.sh --main)"
     log "done in $(( (SECONDS - began) / 60 )) min, nothing pushed (${HEAD_SHA:0:7})"
+    numbers
     exit 0
 fi
 if ! git push -q origin HEAD:main 2> "$LOGS/push.log"; then
@@ -631,3 +742,4 @@ if [ $LIGHT = 0 ] && [ -n "$NATIVE_CHANGED" ] && { [ ! -s "$GREEN/$HEAD_SHA/timi
         [ ${#then_full[@]} = 0 ] || record_full "$HEAD_SHA" "NOT MEASURED" "its builds aren't in the landing worktree: bash native/tools/land.sh --full"
     fi
 fi
+numbers

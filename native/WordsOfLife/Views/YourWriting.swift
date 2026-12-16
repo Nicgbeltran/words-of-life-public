@@ -144,9 +144,10 @@ struct YourWriting: View {
     @ViewBuilder private var filing: some View {
         let notebooks = model.actions.fetch(Notebook.self).filter { $0.deletedAt == nil }.sorted { $0.name < $1.name }
         if !notebooks.isEmpty {
-            let current = notebooks.first { $0.uid == model.filingNotebookUID }
+            let targetUID = model.filingNotebookUID
+            let current = targetUID.flatMap { uid in notebooks.first { $0.uid == uid } }
             Menu {
-                Picker("File new notes & highlights in", selection: Binding(get: { model.filingNotebookUID ?? "" }, set: { model.fileNewIn = $0 })) {
+                Picker("File new notes & highlights in", selection: Binding(get: { targetUID ?? "" }, set: { model.fileNewIn = $0 })) {
                     Text("Unfiled").tag("")
                     ForEach(notebooks, id: \.uid) { Text($0.name).tag($0.uid) }
                 }

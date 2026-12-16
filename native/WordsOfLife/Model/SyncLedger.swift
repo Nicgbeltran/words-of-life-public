@@ -54,6 +54,8 @@ struct SyncLedger: Codable, Equatable {
     /// Lane N2: older writing isn't moved yet, because the copy of the study before it couldn't be
     /// made (Store.n2Backup). A quiet line in the details; not kept between launches.
     var olderWritingWaits = false
+    /// This launch's update had no copy of the study made before it (`Store.schemaCopyFailed`). Said for that launch.
+    var updateCopyFailed = false
     var leavesWait = false
     var sermonLeavesWait = false
     var heldLeaves = 0
@@ -127,6 +129,7 @@ struct SyncLedger: Codable, Equatable {
         var local = (localSaveFailure.map { ["The last local save failed: \($0). Keep your writing open and retry."] }
             ?? lastChange.map { ["Last saved on this \(device): \(Self.time($0, now: now))."] } ?? [])
 
+        local += updateCopyFailed ? ["The study couldn’t be copied before this update (is this \(device) nearly full?). The older copies and the daily backups are kept."] : []
         local += sermonLeavesWait ? ["Sermon handwriting not moved yet: no checked backup."] : []
         local += (leavesWait ? ["Handwriting not moved yet: no checked backup."] : [])
             + (heldLeaves > 0 ? ["\(heldLeaves) notes kept in the drawing box: their old page history could not yet be moved."] : [])
@@ -181,8 +184,24 @@ struct SyncLedger: Codable, Equatable {
         (try? Data(contentsOf: file(in: folder))).flatMap { try? JSONDecoder().decode(SyncLedger.self, from: $0) } ?? SyncLedger()
     }
 
-    func write(in folder: URL) {
+    private static let writeQueue = DispatchQueue(label: "wordsoflife.sync-ledger-write", qos: .utility)
+
+    private func writeLocked(in folder: URL) {
         try? JSONEncoder().encode(self).write(to: Self.file(in: folder), options: .atomic)
+    }
+
+    func write(in folder: URL) {
+        let copy = self
+        Self.writeQueue.sync { copy.writeLocked(in: folder) }
+    }
+
+    /// Writes the ledger off the main thread on the same serial queue as `write(in:)` so local saves
+    /// never block clicks and an earlier async snapshot can never overwrite a later sync write.
+    func writeAsync(in folder: URL) {
+        let copy = self
+        Self.writeQueue.async {
+            copy.writeLocked(in: folder)
+        }
     }
 }
 

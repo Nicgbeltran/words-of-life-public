@@ -156,25 +156,47 @@ final class TodaySummaryCache {
     }
     private(set) var snapshot = Snapshot()
     private var revision: Int?
+    private var reviewStamp: String?
+    private var cachedReviewItems: [StudyActions.ReviewCard] = []
+    private var cachedBaseQueue: (cards: [StudyActions.ReviewCard], waiting: Int, reviewedToday: Int)?
+    private var cachedAnniversaries: [(card: StudyActions.ReviewCard, yearsAgo: Int)] = []
+
     func needsLoad(revision: Int, day: String, more: Int) -> Bool {
         self.revision != revision || snapshot.day != day || snapshot.queues[more] == nil
     }
-    func load(_ actions: StudyActions, revision: Int, day: String, memoryDue: Int, more: Int = 0) {
+    func load(_ actions: StudyActions, revision: Int, day: String, memoryDue: Int, more: Int = 0, reviewKey: String? = nil) {
         if self.revision == revision, snapshot.day == day, snapshot.queues[more] != nil { return }
         if self.revision != revision || snapshot.day != day {
             let reads = actions.readDays()
             let plans = actions.fetch(ReadingPlan.self).sorted { $0.createdAt > $1.createdAt }
-            // The review cards once, for the queue and the anniversaries (lane speed-audit).
-            let items = actions.reviewItems()
-            let queue = actions.reviewQueue(today: day, items: items)
+            let rKey = reviewKey.map { "\($0)|\(day)" }
+            let queue: (cards: [StudyActions.ReviewCard], waiting: Int, reviewedToday: Int)
+            let anniversaries: [(card: StudyActions.ReviewCard, yearsAgo: Int)]
+            if let rKey, reviewStamp == rKey, let keptQueue = cachedBaseQueue {
+                queue = keptQueue
+                anniversaries = cachedAnniversaries
+            } else {
+                // The review cards once, for the queue and the anniversaries (lane speed-audit).
+                let items = actions.reviewItems()
+                queue = actions.reviewQueue(today: day, items: items)
+                anniversaries = actions.onThisDay(today: day, items: items)
+                cachedReviewItems = items
+                cachedBaseQueue = queue
+                cachedAnniversaries = anniversaries
+                reviewStamp = rKey
+            }
             let first = plans.first { $0.removedAt == nil && $0.finishedAt == nil }
             snapshot = Snapshot(day: day, reads: reads, plans: plans, skips: PlanSkips.skipped(actions.fetch(ReadingPlanSkip.self)),
                                 waiting: queue.cards.count + memoryDue, heading: TodayHeading.make(today: day, daysRead: Daily.daysRead(Set(reads.values.flatMap { $0 }), month: String(day.prefix(7))) /* lane w1-frontdoor */,
                                                            plan: first.map { (name: $0.name, startOn: $0.startOn) }, waiting: queue.cards.count + memoryDue),
-                                queues: [0: queue], anniversaries: actions.onThisDay(today: day, items: items))
+                                queues: [0: queue], anniversaries: anniversaries)
             self.revision = revision
         }
-        if snapshot.queues[more] == nil { snapshot.queues[more] = actions.reviewQueue(today: day, more: more) }
+        if snapshot.queues[more] == nil {
+            snapshot.queues[more] = cachedReviewItems.isEmpty
+                ? actions.reviewQueue(today: day, more: more)
+                : actions.reviewQueue(today: day, more: more, items: cachedReviewItems)
+        }
     }
 }
 
@@ -204,8 +226,8 @@ extension AppModel {
                 self.localPendingNotes = nil
                 self.localPendingAvailabilityChange = nil
                 self.pulse.ledger.localSaveFailure = nil
-                self.pulse.ledger.changed(at: .now)
-                if self.keepsArchive { self.pulse.ledger.write(in: Store.folder) }
+                self.changedForSync()
+                if self.keepsArchive { self.pulse.ledger.writeAsync(in: Store.folder) }
                 // Defer until after the save notification, outside any rendering or in-progress
                 // StudyActions transaction, and only for a save prayer reads: these read every prayer
                 // and question on the main actor, which every save on the iPad waited for. A burst
@@ -244,10 +266,13 @@ extension AppModel {
         if showingPrayer || showingToday { loadPrayerPresentation(at: prayerClockDate(date)) }
     }
 
+    private static let todayReviewEntities = ["Note", "NoteRevision", "Mark", "ReviewState"]
+
     func loadTodaySummary(more: Int = 0) {
         guard !launchHeld else { return }
         guard pulse.todaySummary.needsLoad(revision: revision, day: today, more: more) else { return }
-        pulse.todaySummary.load(actions, revision: revision, day: today, memoryDue: memoryDueCount, more: more)
+        let reviewKey = actions.context.hasChanges ? nil : stamp(of: Self.todayReviewEntities)
+        pulse.todaySummary.load(actions, revision: revision, day: today, memoryDue: memoryDueCount, more: more, reviewKey: reviewKey)
     }
 
     func scrollToday(to anchor: TodayAnchor) { todayAnchor = anchor; todayScrollRequest += 1 }

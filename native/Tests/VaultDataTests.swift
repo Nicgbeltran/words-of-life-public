@@ -56,6 +56,47 @@ final class VaultDataTests: XCTestCase {
         XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, &error), SQLITE_OK, error.map { String(cString: $0) } ?? "")
     }
 
+    /// The sidebar asks for each book he's reading several times a redraw: the vault is counted once (since 0.180.0
+    /// it was counted each time, about 45 ms on the Mac), and again when its file is written to or replaced.
+    func testAVaultBooksNameIsCountedOnceUntilTheFileChanges() throws {
+        let empty = folder.appending(path: "none")
+        let shelf = ReadingShelf(classic: Books(folder: empty), vault: vault, library: OpenLibrary(folder: empty))
+        let book = Reading.BookID(kind: .vault, id: "A Book (Nobody)"), later = Reading.BookID(kind: .vault, id: "Later (Somebody)")
+        for _ in 0..<20 {
+            let info = try XCTUnwrap(shelf.info(book))
+            XCTAssertEqual([info.title, info.author, info.group], ["A Book", "Nobody", "Your books"])
+            XCTAssertEqual([info.pages, info.words], [1, 2])
+            XCTAssertNil(shelf.info(later), "not there yet")
+        }
+        XCTAssertEqual(shelf.books(.vault).map(\.title), ["A Book", "Made-up Channel"])
+        XCTAssertEqual(vault.collectionCounts, 1, "counted once for forty-one askings")
+
+        // Written to in place: seen at the next asking.
+        try run("vault.sqlite3", "INSERT INTO documents VALUES (6,'03 Books/Later (Somebody)/01.md','book','book','Later (Somebody)','One','Somebody',NULL,NULL,NULL,'[]','x','x',1,5);")
+        XCTAssertEqual(shelf.info(later)?.title, "Later")
+        XCTAssertEqual(vault.collectionCounts, 2)
+    }
+
+    /// A rebuild replaces the file, and a reader may hold the old one for up to two seconds. Whichever file answers in
+    /// that time, its books are never kept as the other's: the new one's are there once the reader has moved to it.
+    func testARebuiltVaultsBooksComeInOnceTheReaderMovesToIt() throws {
+        let saved = SQLiteReader.recheck
+        defer { SQLiteReader.recheck = saved }
+        let empty = folder.appending(path: "none")
+        let shelf = ReadingShelf(classic: Books(folder: empty), vault: vault, library: OpenLibrary(folder: empty))
+        let book = Reading.BookID(kind: .vault, id: "A Book (Nobody)"), renamed = Reading.BookID(kind: .vault, id: "Renamed (Nobody)")
+        XCTAssertNotNil(shelf.info(book))
+        SQLiteReader.recheck = 3600
+        let path = folder.appending(path: "vault.sqlite3"), built = folder.appending(path: "built.sqlite3")
+        try FileManager.default.copyItem(at: path, to: built)
+        try run("built.sqlite3", "UPDATE documents SET collection='Renamed (Nobody)' WHERE id=5;")
+        _ = try FileManager.default.replaceItemAt(path, withItemAt: built)
+        for _ in 0..<3 { XCTAssertNotEqual(shelf.info(book) == nil, shelf.info(renamed) == nil, "one file's books or the other's") }
+        SQLiteReader.recheck = 0
+        XCTAssertEqual(shelf.info(renamed)?.title, "Renamed")
+        XCTAssertNil(shelf.info(book))
+    }
+
     func testRecordingSuggestionsOnlySameDayAndFirstSharedPassage() throws {
         try run("vault.sqlite3", """
             INSERT INTO documents VALUES (9,'06 Media/Example Bible Chapel/2020-01-02.md','sermon','sermon','Example Bible Chapel','Synthetic Example Chapel',NULL,'2020-01-02','https://example.invalid/talk.mp3',NULL,'[]','Synthetic transcript','Synthetic transcript',2,9);

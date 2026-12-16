@@ -28,6 +28,8 @@ final class LaunchBoxState {
     var waits = false
     /// Tabs (a sermon's or a leaf's, by tab id) that asked for their box while it waited, in the order they asked.
     @ObservationIgnored var asked: [String] = []
+    /// What else waits for the reading's steps, resumed once they're done (`loadPrayersWhenReady`).
+    @ObservationIgnored var loads: [CheckedContinuation<Void, Never>] = []
     /// A page recovered from a crash, decided at launch and shown at the hold's end.
     @ObservationIgnored var recovered: AppModel.DrawingRequest?
     /// The note the recovered page belongs to, as it was opened for it.
@@ -125,6 +127,9 @@ extension AppModel {
     func launchStepsDone() {
         guard launchBox.waits else { return }
         launchBox.waits = false
+        let loads = launchBox.loads
+        launchBox.loads = []
+        defer { for go in loads { go.resume() } }  // after the box, which is in front
         let asked = launchBox.asked
         launchBox.asked = []
         launchBox.opening = true

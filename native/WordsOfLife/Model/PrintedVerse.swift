@@ -85,6 +85,13 @@ enum PrintedVerse {
 
     // MARK: The rule
 
+    /// What a note says first, without the verse it prints again, for a work's one line, read on any
+    /// thread (PrintedVerseMemo keeps them on the main thread).
+    static func opening(_ c: OpenLibrary.Comment, source: String, book: String, chapter: Int, library: OpenLibrary) -> String {
+        guard works.contains(source) else { return c.text }
+        return parts(c.text, source: source, verse: c.verse, last: c.last, words: library.printedVerseWords(book: book, chapter: chapter))?.opening ?? c.text
+    }
+
     /// The note's parts, when the work is one that prints the verse and this note does; nil when it
     /// doesn't, and when taking the verse out would leave no note.
     static func parts(_ text: String, source: String, verse: Int, last: Int, words: ChapterWords) -> Parts? {

@@ -19,7 +19,7 @@ struct VoiceCapturePage: View {
         VoiceToVerse.parse(recorder.transcript, books: bookTuples)
     }
 
-    private var targetRef: PassageRef {
+    private func targetRef(from parsed: VoiceToVerse.ParsedCapture) -> PassageRef {
         if !recorder.overridePassage, let detected = parsed.reference {
             return detected
         }
@@ -32,17 +32,24 @@ struct VoiceCapturePage: View {
         )
     }
 
-    /// Exact note body that Save will write (verbatim original text when manually overriding, or
-    /// the original text with only a leading spoken reference prefix trimmed).
-    private var noteBodyToSave: String {
+    private func noteBodyToSave(from parsed: VoiceToVerse.ParsedCapture) -> String {
         if recorder.overridePassage {
             return recorder.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return parsed.body.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var targetRef: PassageRef { targetRef(from: parsed) }
+
+    /// Exact note body that Save will write (verbatim original text when manually overriding, or
+    /// the original text with only a leading spoken reference prefix trimmed).
+    private var noteBodyToSave: String { noteBodyToSave(from: parsed) }
+
     var body: some View {
         @Bindable var draft = model.voiceCapture
+        let parsedNow = parsed
+        let targetNow = targetRef(from: parsedNow)
+        let bodyNow = noteBodyToSave(from: parsedNow)
         VStack(alignment: .leading, spacing: 14) {
             PageHeader(
                 title: "Voice-to-Verse Quick Capture",
@@ -99,11 +106,11 @@ struct VoiceCapturePage: View {
             // Detected target verse card with exact Save preview and optional manual adjustment.
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Image(systemName: parsed.reference != nil && !draft.overridePassage ? "sparkles" : "book.closed")
+                    Image(systemName: parsedNow.reference != nil && !draft.overridePassage ? "sparkles" : "book.closed")
                         .foregroundStyle(Theme.accent)
-                    Text(parsed.reference != nil && !draft.overridePassage
-                         ? "Detected verse: \(targetRef.formatted)"
-                         : "Target verse: \(targetRef.formatted)")
+                    Text(parsedNow.reference != nil && !draft.overridePassage
+                         ? "Detected verse: \(targetNow.formatted)"
+                         : "Target verse: \(targetNow.formatted)")
                         .font(.callout.weight(.semibold))
                     Spacer()
                     Toggle("Adjust verse", isOn: $draft.overridePassage)
@@ -111,12 +118,12 @@ struct VoiceCapturePage: View {
                         .controlSize(.small)
                 }
 
-                if !noteBodyToSave.isEmpty, noteBodyToSave != draft.transcript.trimmingCharacters(in: .whitespacesAndNewlines) {
+                if !bodyNow.isEmpty, bodyNow != draft.transcript.trimmingCharacters(in: .whitespacesAndNewlines) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Note text that will be saved:")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.secondary)
-                        Text(noteBodyToSave)
+                        Text(bodyNow)
                             .font(.caption)
                             .foregroundStyle(Theme.ink)
                     }
@@ -144,11 +151,11 @@ struct VoiceCapturePage: View {
                 Button {
                     saveNote()
                 } label: {
-                    Label("Save Note on \(targetRef.formatted)", systemImage: "checkmark.circle.fill")
+                    Label("Save Note on \(targetNow.formatted)", systemImage: "checkmark.circle.fill")
                         .font(.callout.weight(.semibold))
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(noteBodyToSave.isEmpty)
+                .disabled(bodyNow.isEmpty)
                 .accessibilityIdentifier("voiceCapture.save")
 
                 if let savedMessage {

@@ -143,6 +143,7 @@ final class Library {
                 try query("INSERT INTO verse_search VALUES(?,?,?,?,?)", [c.resource, c.book, c.chapter, v.number, v.text]) { _ in }
             }
         }
+        invalidateBookCaches()
     }
 
     private func transaction(_ body: () throws -> Void) throws {
@@ -157,6 +158,12 @@ final class Library {
     }
 
     func books(resource: String = StudyBible.id) -> [Book] {
+        lastVersesLock.lock()
+        if let cached = booksByResource[resource] {
+            lastVersesLock.unlock()
+            return cached
+        }
+        lastVersesLock.unlock()
         var found: [Book] = []
         try? query("""
             SELECT book, MIN(book_order), MIN(testament), MAX(chapter) FROM chapters WHERE resource=?
@@ -165,10 +172,24 @@ final class Library {
             found.append(Book(name: self.text($0, 0), order: Int(sqlite3_column_int64($0, 1)),
                               testament: self.text($0, 2), chapters: Int(sqlite3_column_int64($0, 3))))
         }
+        lastVersesLock.lock()
+        booksByResource[resource] = found
+        lastVersesLock.unlock()
         return found
     }
 
     func chapter(_ book: String, _ chapter: Int, resource: String = StudyBible.id) -> Chapter? {
+        let key = "\(resource)|\(book)|\(chapter)"
+        lastVersesLock.lock()
+        if let cached = chapterCache[key] {
+            if chapterOrder.last != key, let idx = chapterOrder.firstIndex(of: key) {
+                chapterOrder.remove(at: idx)
+                chapterOrder.append(key)
+            }
+            lastVersesLock.unlock()
+            return cached
+        }
+        lastVersesLock.unlock()
         guard let sha = hash(book: book, chapter: chapter, resource: resource) else { return nil }
         var verses: [Verse] = []
         try? query("SELECT verse, text, missing FROM verses WHERE resource=? AND book=? AND chapter=? ORDER BY verse",
@@ -176,7 +197,58 @@ final class Library {
             verses.append(Verse(number: Int(sqlite3_column_int64($0, 0)), text: self.text($0, 1),
                                 missing: sqlite3_column_int64($0, 2) != 0))
         }
-        return Chapter(book: book, chapter: chapter, sha256: sha, verses: verses)
+        let built = Chapter(book: book, chapter: chapter, sha256: sha, verses: verses)
+        lastVersesLock.lock()
+        if chapterCache.count >= 32, let oldest = chapterOrder.first {
+            chapterOrder.removeFirst()
+            chapterCache.removeValue(forKey: oldest)
+        }
+        chapterCache[key] = built
+        chapterOrder.append(key)
+        lastVersesLock.unlock()
+        return built
+    }
+
+    private let lastVersesLock = NSLock()
+    private var lastVersesByResource: [String: [String: [Int: Int]]] = [:]
+    private var booksByResource: [String: [Book]] = [:]
+    private var chapterCache: [String: Chapter] = [:]
+    private var chapterOrder: [String] = []
+    private var bookOrderCache: [String: Int]?
+    private var testamentBooksCache: [String: [String]]?
+
+    private func invalidateBookCaches() {
+        lastVersesLock.lock()
+        lastVersesByResource.removeAll()
+        booksByResource.removeAll()
+        chapterCache.removeAll()
+        chapterOrder.removeAll()
+        bookOrderCache = nil
+        testamentBooksCache = nil
+        lastVersesLock.unlock()
+    }
+
+    private func bookMeta() -> (order: [String: Int], byTestament: [String: [String]]) {
+        lastVersesLock.lock()
+        if let order = bookOrderCache, let byT = testamentBooksCache {
+            lastVersesLock.unlock()
+            return (order, byT)
+        }
+        lastVersesLock.unlock()
+        var order: [String: Int] = [:]
+        var byT: [String: [String]] = [:]
+        try? query("SELECT DISTINCT book, book_order, testament FROM chapters ORDER BY book_order") {
+            let name = self.text($0, 0)
+            let ord = Int(sqlite3_column_int64($0, 1))
+            let test = self.text($0, 2)
+            order[name] = ord
+            byT[test, default: []].append(name)
+        }
+        lastVersesLock.lock()
+        bookOrderCache = order
+        testamentBooksCache = byT
+        lastVersesLock.unlock()
+        return (order, byT)
     }
 
     /// The last verse of every chapter of a Bible, `[book: [chapter: last verse]]`, in one read
@@ -186,7 +258,21 @@ final class Library {
         try? query("SELECT book, chapter, MAX(verse) FROM verses WHERE resource=? GROUP BY book, chapter", [resource]) {
             found[self.text($0, 0), default: [:]][Int(sqlite3_column_int64($0, 1))] = Int(sqlite3_column_int64($0, 2))
         }
+        lastVersesLock.lock()
+        lastVersesByResource[resource] = found
+        lastVersesLock.unlock()
         return found
+    }
+
+    /// Cached last verse number for a single chapter (avoids loading all verse text just to get the count).
+    func lastVerse(_ book: String, _ chapter: Int, resource: String = StudyBible.id) -> Int? {
+        lastVersesLock.lock()
+        if let cached = lastVersesByResource[resource] {
+            lastVersesLock.unlock()
+            return cached[book]?[chapter]
+        }
+        lastVersesLock.unlock()
+        return lastVerses(resource: resource)[book]?[chapter]
     }
 
     /// Verses first...last of a chapter that the library has (not missing), at most `limit`: the
@@ -329,12 +415,17 @@ final class Library {
             }
         }
 
-        fileprivate var sql: (clause: String, args: [Any?]) {
+        fileprivate func ftsFilter(byTestament: [String: [String]]) -> (clause: String, args: [Any?], empty: Bool) {
             switch self {
-            case .all: ("", [])
-            case .testament(let t): (" AND c.testament=?", [t])
-            case .books(let names): (" AND s.book IN (\(names.map { _ in "?" }.joined(separator: ",")))", names)
-            case .book(let b): (" AND s.book=?", [b])
+            case .all: return ("", [], false)
+            case .testament(let t):
+                let names = byTestament[t] ?? []
+                guard !names.isEmpty else { return ("", [], true) }
+                return (" AND book IN (\(names.map { _ in "?" }.joined(separator: ",")))", names, false)
+            case .books(let names):
+                guard !names.isEmpty else { return ("", [], true) }
+                return (" AND book IN (\(names.map { _ in "?" }.joined(separator: ",")))", names, false)
+            case .book(let b): return (" AND book=?", [b], false)
             }
         }
     }
@@ -342,23 +433,40 @@ final class Library {
     func search(_ text: String, scope: Scope = .all, offset: Int = 0, limit: Int = 50) -> (hits: [Hit], total: Int) {
         let expression = Self.expression(for: text)
         guard !expression.isEmpty, text.count <= 250 else { return ([], 0) }
-        let (clause, args) = scope.sql
-        var total = 0, hits: [Hit] = []
+        let meta = bookMeta()
+        let filter = scope.ftsFilter(byTestament: meta.byTestament)
+        guard !filter.empty else { return ([], 0) }
+        // Single FTS5 scan with no JOIN chapters and no highlight() over all rows:
+        // sort lightweight (rowid, order, chapter, verse) in Swift and run highlight() ONLY on the ≤limit page.
+        var matched: [(rowid: Int64, order: Int, book: String, chapter: Int, verse: Int)] = []
         try? query("""
-            SELECT COUNT(*) FROM verse_search s
-            JOIN chapters c ON c.resource=s.resource AND c.book=s.book AND c.chapter=s.chapter
-            WHERE verse_search MATCH ?\(clause)
-            """, [expression] + args) {
-            total = Int(sqlite3_column_int64($0, 0))
+            SELECT rowid, book, chapter, verse FROM verse_search
+            WHERE verse_search MATCH ?\(filter.clause)
+            """, [expression] + filter.args) {
+            let book = self.text($0, 1)
+            matched.append((sqlite3_column_int64($0, 0), meta.order[book] ?? 999, book,
+                            Int(sqlite3_column_int64($0, 2)), Int(sqlite3_column_int64($0, 3))))
         }
+        let total = matched.count
+        guard total > 0, limit > 0 else { return ([], total) }
+        let start = max(0, offset)
+        guard start < total else { return ([], total) }
+        matched.sort { ($0.order, $0.chapter, $0.verse) < ($1.order, $1.chapter, $1.verse) }
+        let page = matched[start..<min(total, start + limit)]
+        let placeholders = page.map { _ in "?" }.joined(separator: ",")
+        let rowIDs: [Any?] = page.map { Int($0.rowid) }
+        var byRowID: [Int64: (text: String, lit: [NSRange])] = [:]
+        byRowID.reserveCapacity(page.count)
         try? query("""
-            SELECT s.book, s.chapter, s.verse, s.text, highlight(verse_search, 4, char(1), char(2)) FROM verse_search s
-            JOIN chapters c ON c.resource=s.resource AND c.book=s.book AND c.chapter=s.chapter
-            WHERE verse_search MATCH ?\(clause) ORDER BY c.book_order, CAST(s.chapter AS INTEGER), CAST(s.verse AS INTEGER)
-            LIMIT ? OFFSET ?
-            """, [expression] + args + [limit, max(0, offset)]) {
-            hits.append(Hit(book: self.text($0, 0), chapter: Int(sqlite3_column_int64($0, 1)),
-                            verse: Int(sqlite3_column_int64($0, 2)), text: self.text($0, 3), lit: Self.marked(self.text($0, 4))))
+            SELECT rowid, text, highlight(verse_search, 4, char(1), char(2)) FROM verse_search
+            WHERE verse_search MATCH ? AND rowid IN (\(placeholders))
+            """, [expression] + rowIDs) {
+            let rid = sqlite3_column_int64($0, 0)
+            byRowID[rid] = (self.text($0, 1), Self.marked(self.text($0, 2)))
+        }
+        let hits = page.compactMap { row -> Hit? in
+            guard let body = byRowID[row.rowid] else { return nil }
+            return Hit(book: row.book, chapter: row.chapter, verse: row.verse, text: body.text, lit: body.lit)
         }
         return (hits, total)
     }
@@ -381,15 +489,17 @@ final class Library {
     func bookCounts(_ text: String, scope: Scope = .all) -> [(book: String, count: Int)] {
         let expression = Self.expression(for: text)
         guard !expression.isEmpty, text.count <= 250 else { return [] }
-        let (clause, args) = scope.sql
+        let meta = bookMeta()
+        let filter = scope.ftsFilter(byTestament: meta.byTestament)
+        guard !filter.empty else { return [] }
         var found: [(book: String, count: Int)] = []
         try? query("""
-            SELECT s.book, COUNT(*) FROM verse_search s
-            JOIN chapters c ON c.resource=s.resource AND c.book=s.book AND c.chapter=s.chapter
-            WHERE verse_search MATCH ?\(clause) GROUP BY s.book ORDER BY MIN(c.book_order)
-            """, [expression] + args) {
+            SELECT book, COUNT(*) FROM verse_search
+            WHERE verse_search MATCH ?\(filter.clause) GROUP BY book
+            """, [expression] + filter.args) {
             found.append((self.text($0, 0), Int(sqlite3_column_int64($0, 1))))
         }
+        found.sort { (meta.order[$0.book] ?? 999) < (meta.order[$1.book] ?? 999) }
         return found
     }
 }

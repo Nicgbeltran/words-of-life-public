@@ -58,6 +58,74 @@
       "counted": true
     },
     {
+      "id": "ownBook.add",
+      "counted": true
+    },
+    {
+      "id": "readAloud.start",
+      "counted": true
+    },
+    {
+      "id": "board.zone.add",
+      "counted": true
+    },
+    {
+      "id": "board.pin.fromBar",
+      "counted": true
+    },
+    {
+      "id": "board.zone.tap",
+      "counted": true
+    },
+    {
+      "id": "board.card.sized",
+      "counted": true
+    },
+    {
+      "id": "board.textcard.made",
+      "counted": true
+    },
+    {
+      "id": "board.pin.typed",
+      "counted": true
+    },
+    {
+      "id": "board.placed.atTap",
+      "counted": true
+    },
+    {
+      "id": "board.card.moved.pen",
+      "counted": true
+    },
+    {
+      "id": "plan.allDays",
+      "counted": true
+    },
+    {
+      "id": "bibleProject.listen",
+      "counted": true
+    },
+    {
+      "id": "margin.side.open",
+      "counted": true
+    },
+    {
+      "id": "journal.day.open",
+      "counted": true
+    },
+    {
+      "id": "photo.resize",
+      "counted": true
+    },
+    {
+      "id": "photo.cropEdge",
+      "counted": true
+    },
+    {
+      "id": "photo.rotate",
+      "counted": true
+    },
+    {
       "id": "note.way.1",
       "counted": true
     },
@@ -654,6 +722,18 @@
       "counted": true
     },
     {
+      "id": "claude.renameCommentaryTemplate",
+      "counted": true
+    },
+    {
+      "id": "claude.removeCommentaryTemplate",
+      "counted": true
+    },
+    {
+      "id": "claude.restoreCommentaryTemplate",
+      "counted": true
+    },
+    {
       "id": "claude.sharedReading",
       "counted": true
     },
@@ -755,6 +835,22 @@
     },
     {
       "id": "phone.tabs.reorder",
+      "counted": true
+    },
+    {
+      "id": "everywork.everything",
+      "counted": true
+    },
+    {
+      "id": "everywork.drag",
+      "counted": true
+    },
+    {
+      "id": "everywork.template",
+      "counted": true
+    },
+    {
+      "id": "everything.blurb.open",
       "counted": true
     },
     {

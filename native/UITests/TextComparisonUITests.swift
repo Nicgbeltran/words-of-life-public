@@ -9,6 +9,11 @@ import XCTest
 /// fixture, and TEST_RUNNER_WOL_COMPARE_NEXT the first Bible after NASB95 there ("Alpha"; BSB in the
 /// real library) (docs/lanes/bible-compare-links.md).
 final class TextComparisonUITests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        letKeyboardPromptPass()
+    }
+
     func testARedDotOpensTheBasesWordsAndTheKeysStepTheBible() throws {
         let env = ProcessInfo.processInfo.environment
         guard let store = env["WOL_QA_STORE"] else {

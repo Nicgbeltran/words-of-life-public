@@ -7,6 +7,12 @@ import Foundation
 /// the note's current words, so taking a reference out takes the link away; nothing more is
 /// stored or synced.
 enum NoteMentions {
+    private static let quoteRegexes: [NSRegularExpression] = [
+        #""[^"]*""#,
+        #"(?m)^[ \t]*>[^\n]*"#,
+        #"[”"][ \t]*\n—[^\n]*"#,
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
+
     /// Only his own prose files a note by mention. Marked quotations offer explicit Attach instead.
     static func passages(in body: String, books: [(name: String, chapters: Int)], own: Daily.Passage? = nil,
                          lastVerse: ((String, Int) -> Int?)? = nil) -> [Daily.Passage] {
@@ -48,13 +54,7 @@ enum NoteMentions {
                 if depth == 0, let start = opening { ranges.append(NSRange(location: start, length: index - start + 1)) }
             }
         }
-        for pattern in [#""[^"]*""#, #"(?m)^[ \t]*>[^\n]*"#] {
-            if let regex = try? NSRegularExpression(pattern: pattern) {
-                ranges += regex.matches(in: body, range: NSRange(location: 0, length: source.length)).map(\.range)
-            }
-        }
-        // Quotation.text's attribution belongs to the marked quotation immediately above it.
-        if let regex = try? NSRegularExpression(pattern: #"[”"][ \t]*\n—[^\n]*"#) {
+        for regex in Self.quoteRegexes {
             ranges += regex.matches(in: body, range: NSRange(location: 0, length: source.length)).map(\.range)
         }
         for range in ranges {

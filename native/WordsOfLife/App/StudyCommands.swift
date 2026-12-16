@@ -160,7 +160,7 @@ struct StudyCommands: Commands {
                 Button("Classic Books…") { model.openLibrary(kind: .books) }
                     .keyboardShortcut("b", modifiers: [.command, .shift])
             }
-            if !model.openLibrary.sources(kind: "hymns").isEmpty {
+            if model.openLibrary.hasHymnCollections {
                 Button("Hymns…") { model.openLibraryPage(.hymns) }
                     .keyboardShortcut("h", modifiers: [.command, .shift])
             }
@@ -192,7 +192,10 @@ struct StudyCommands: Commands {
             Button("Topical Reading Plans…") { model.openLibraryPage(.topicalPlans) }
             Button("66-Book Study Heatmap…") { model.openLibraryPage(.heatmap) }
                 .keyboardShortcut("h", modifiers: [.command, .option])
-            Button("Sermon Audio Replay…") { model.openLibraryPage(.sermonReplay(model.sermonToWriteIn?.uid)) }
+            let writingSermon = model.sermonToWriteIn
+            let todaySermon = model.todaysSermon
+            let hasAnchor = model.selectedAnchor() != nil
+            Button("Sermon Audio Replay…") { model.openLibraryPage(.sermonReplay(writingSermon?.uid)) }
             Button("Phrasing & Discourse Arcing…") {
                 let s = model.selection?.start ?? 1
                 let e = model.selection?.end ?? s
@@ -206,10 +209,10 @@ struct StudyCommands: Commands {
             // Sermons you heard (SermonPage.swift).
             // The reader toolbar's Sermon button (SermonCapture.swift): today's sermon's handwriting,
             // or a new sermon dated today with a page open to write on. ⇧⌘H is Hymns, ⌘S Save.
-            Button(model.todaysSermon.map { "Back to Writing in “\($0.displayTitle)”" } ?? "Sermon Notes") { model.sermonButton() }
+            Button(todaySermon.map { "Back to Writing in “\($0.displayTitle)”" } ?? "Sermon Notes") { model.sermonButton() }
                 .keyboardShortcut("s", modifiers: [.command, .option])
             // The sermon you're in, whatever its day, when ⌥⌘S would start today's instead.
-            if let back = model.sermonToWriteIn, back.uid != model.todaysSermon?.uid {
+            if let back = writingSermon, back.uid != todaySermon?.uid {
                 Button("Back to Writing in “\(back.displayTitle)”") { model.resumeSermonCapture(back) }
             }
             Button("New Sermon") { model.startNewSermon() }
@@ -226,33 +229,33 @@ struct StudyCommands: Commands {
                 .keyboardShortcut("n", modifiers: [.command, .option, .shift])
             Button("Add Note on Selection") { FeatureUse.count(.noteWay13); model.noteOnSelection() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-                .disabled(model.selectedAnchor() == nil || model.drawing != nil)
+                .disabled(!hasAnchor || model.drawing != nil)
             // Over a leaf's page live in its tab too: that page parks, saved (lane leaf-tabs).
             Button("Write by Hand") { FeatureUse.count(.noteWay14); model.handwrite() }
                 .keyboardShortcut("p", modifiers: [.command, .option])
-                .disabled(model.selectedAnchor() == nil || (model.drawing != nil && model.drawing?.leafTab == nil))
+                .disabled(!hasAnchor || (model.drawing != nil && model.drawing?.leafTab == nil))
             // The note being written's handwriting, or the open sermon's, as a PDF or picture.
             Button("Export Handwriting…") { model.exportHandwriting() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 .disabled(!model.canExportHandwriting)
             Button("Add Selection to Note") { FeatureUse.count(.noteWay15); model.addSelectionToNote() }
                 .keyboardShortcut("a", modifiers: [.command, .option])
-                .disabled(model.editing == nil || model.selectedAnchor() == nil)
+                .disabled(model.editing == nil || !hasAnchor)
             // On a handwritten page, a box for each verse rather than one for them all.
             Button("Add Selection to Note, a Box per Verse") { model.addSelectionToNote(perVerse: true) }
-                .disabled(model.editing == nil || model.selectedAnchor() == nil || !model.addsToHandwriting)
+                .disabled(model.editing == nil || !hasAnchor || !model.addsToHandwriting)
             // The reference without the words: cited in the sermon you're in, else in the open note.
             Button("Add Reference Only") { FeatureUse.count(.noteWay16); model.addSelectionReferenceOnly() }
-                .disabled(model.referenceOnlyTarget == nil || model.selectedAnchor() == nil || model.surface != nil)
+                .disabled(model.referenceOnlyTarget == nil || !hasAnchor || model.surface != nil)
             // Ruled room under the last selected verse, as much as the verses want (it grows as he
             // writes), or as many lines as he picks (PageWritingSession.swift).
             Button("Space to Write Under Selection") { FeatureUse.count(.noteWay17); model.makeRoom() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(!model.canMakeRoom)
             Button("Memorize Selection") { model.memorizeSelection() }
-                .disabled(model.selectedAnchor() == nil || model.surface != nil)
+                .disabled(!hasAnchor || model.surface != nil)
             Button("Link Selection to Another Passage…") { model.linking = true }
-                .disabled(model.selectedAnchor() == nil || model.surface != nil)
+                .disabled(!hasAnchor || model.surface != nil)
             Divider()
             Button(model.selection == nil ? "Bookmark Chapter" : "Bookmark Selection") { model.toggleBookmark() }
                 .keyboardShortcut("d", modifiers: .command)

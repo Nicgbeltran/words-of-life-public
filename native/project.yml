@@ -26,8 +26,8 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.173.1"
-    CURRENT_PROJECT_VERSION: "244"
+    MARKETING_VERSION: "0.183.1"
+    CURRENT_PROJECT_VERSION: "270"
     PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_ID)
     DEVELOPMENT_TEAM: $(WOL_TEAM_ID)
     GENERATE_INFOPLIST_FILE: YES
@@ -100,6 +100,12 @@ targets:
     info:
       path: WordsOfLife/iOS/Info.plist
       properties:
+        # A work dragged in Every source (lane Commentary templates, EveryWorkDragItem): its own type,
+        # so a note's text never takes it and a tab dropped on Every source still reaches the pane.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER).every-work-item
+            UTTypeDescription: A commentary dragged in Every source
+            UTTypeConformsTo: [public.data]
         # Finder's file sharing shows Documents, so NASB95 chapter files can be copied to
         # Documents/Import without iCloud.
         UIFileSharingEnabled: true
@@ -191,6 +197,12 @@ targets:
     info:
       path: build/WordsOfLifeMac-Info.plist
       properties:
+        # A work dragged in Every source (lane Commentary templates, EveryWorkDragItem): its own type,
+        # so a note's text never takes it and a tab dropped on Every source still reaches the pane.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER).every-work-item
+            UTTypeDescription: A commentary dragged in Every source
+            UTTypeConformsTo: [public.data]
         NSMicrophoneUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
         NSSpeechRecognitionUsageDescription: "Transcribe the recollection you explicitly dictate on this device into a draft you review."
         CFBundleURLTypes:
@@ -284,6 +296,12 @@ targets:
     info:
       path: build/WordsOfLifePublic-Info.plist
       properties:
+        # A work dragged in Every source (lane Commentary templates, EveryWorkDragItem): its own type,
+        # so a note's text never takes it and a tab dropped on Every source still reaches the pane.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER).every-work-item
+            UTTypeDescription: A commentary dragged in Every source
+            UTTypeConformsTo: [public.data]
         # No file sharing: Documents holds only the library it brings back itself (Documents/Reference).
         ITSAppUsesNonExemptEncryption: false
         # Where a newer free library is listed (lane library-packs, Model/LibraryPacks.swift). Empty: off.
@@ -332,8 +350,9 @@ targets:
   WordsOfLifePublicMac:
     type: application
     platform: macOS
-    # It doesn't link Phonon (lane read-aloud), so it keeps macOS 14 for people on older Macs.
-    deploymentTarget: "14.0"
+    # macOS 15 since train 4 (2026-12-06): SwiftData's #Index (the journal's pieces, lane journal-speed) needs it,
+    # and an #Index inside #if is not seen by @Model. It drops only the 2018-19 MacBook Air, which stops at 14.
+    deploymentTarget: "15.0"
     sources:
       - path: WordsOfLife
         excludes: ["iOS/**"]
@@ -361,6 +380,12 @@ targets:
     info:
       path: build/WordsOfLifePublicMac-Info.plist
       properties:
+        # A work dragged in Every source (lane Commentary templates, EveryWorkDragItem): its own type,
+        # so a note's text never takes it and a tab dropped on Every source still reaches the pane.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER).every-work-item
+            UTTypeDescription: A commentary dragged in Every source
+            UTTypeConformsTo: [public.data]
         ITSAppUsesNonExemptEncryption: false
         # Where a newer free library is listed (lane library-packs). Empty: off.
         WOLLibraryManifestURL: "$(LIBRARY_PACKS_MANIFEST_URL)"
@@ -580,8 +605,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WOL_BUNDLE_PREFIX).WordsOfLifeTests
         # The public edition's library packs (Model/LibraryPacks.swift) compile into the public
-        # targets and here, for LibraryPacksTests; never into the author's build.
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LIBRARY_PACKS_TESTS"
+        # targets and here, for LibraryPacksTests; never into the author's build. SYNC_NOW_TESTS: the
+        # Mac's two sync files (Model/SyncPriority.swift, SyncNudge.swift), which have no CLOUD_SYNC here.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LIBRARY_PACKS_TESTS SYNC_NOW_TESTS"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         EXCLUDED_ARCHS: x86_64

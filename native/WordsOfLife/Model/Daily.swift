@@ -11,7 +11,8 @@ import SwiftData
 /// When a note or highlight comes back in Daily Review. `uid` is "note/<id>" or "highlight/<id>".
 @Model
 final class ReviewState {
-    var uid: String = ""
+    #Index<ReviewState>([\.uid], [\.lastReviewedOn])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var itemType: String = "note"
     var itemUID: String = ""
     var dueOn: String = ""
@@ -31,7 +32,8 @@ final class ReviewState {
 /// A chapter read on a day (once a day per chapter).
 @Model
 final class ReadingEntry {
-    var uid: String = ""
+    #Index<ReadingEntry>([\.book, \.chapter, \.readOn])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var resource: String = StudyBible.id
     var book: String = ""
     var chapter: Int = 0
@@ -74,7 +76,23 @@ final class ReadingPlan {
         self.endOn = endOn
     }
 
-    var trackBooks: [[String]] { (try? JSONDecoder().decode([[String]].self, from: Data(tracks.utf8))) ?? [] }
+    private static let tracksCacheLock = NSLock()
+    nonisolated(unsafe) private static var tracksCache: [String: [[String]]] = [:]
+
+    var trackBooks: [[String]] {
+        Self.tracksCacheLock.lock()
+        if let hit = Self.tracksCache[tracks] {
+            Self.tracksCacheLock.unlock()
+            return hit
+        }
+        Self.tracksCacheLock.unlock()
+        let decoded = (try? JSONDecoder().decode([[String]].self, from: Data(tracks.utf8))) ?? []
+        Self.tracksCacheLock.lock()
+        if Self.tracksCache.count > 64 { Self.tracksCache.removeAll() }
+        Self.tracksCache[tracks] = decoded
+        Self.tracksCacheLock.unlock()
+        return decoded
+    }
 }
 
 @Model
@@ -198,9 +216,18 @@ enum Daily {
         return max(1, min(maxInterval, next))
     }
 
+    private static let hexDigits: [UInt8] = Array("0123456789abcdef".utf8)
+
     /// A stable order for one day, different the next.
     static func order(_ day: String, _ type: String, _ id: String) -> String {
-        SHA256.hash(data: Data("\(day)|\(type)|\(id)".utf8)).map { String(format: "%02x", $0) }.joined()
+        let digest = SHA256.hash(data: Data("\(day)|\(type)|\(id)".utf8))
+        var bytes = [UInt8]()
+        bytes.reserveCapacity(64)
+        for byte in digest {
+            bytes.append(hexDigits[Int(byte >> 4)])
+            bytes.append(hexDigits[Int(byte & 0x0f)])
+        }
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     // Plans
@@ -332,16 +359,24 @@ enum Daily {
                 for d in p { windows["\(key)|\(d)"] = (d == p[0] ? bounds[k] : d, bounds[k + 1]) }
             }
         }
-        let t = Day.between(plan.startOn, today)
+        var dayOffsetCache: [String: Int] = [:]
+        func offset(of dateString: String) -> Int {
+            if let hit = dayOffsetCache[dateString] { return hit }
+            let d = Day.between(plan.startOn, dateString)
+            dayOffsetCache[dateString] = d
+            return d
+        }
+        let t = offset(of: today)
         for i in readings.indices {
             let key = "\(readings[i].book)|\(readings[i].chapter)"
-            let logged = (reads[key] ?? []).map { Day.between(plan.startOn, $0) }
-            if let w = windows["\(key)|\(readings[i].day)"] { readings[i].read = logged.contains { $0 >= w.low && $0 < w.high } }
+            if let dates = reads[key], !dates.isEmpty, let w = windows["\(key)|\(readings[i].day)"] {
+                readings[i].read = dates.contains { let d = offset(of: $0); return d >= w.low && d < w.high }
+            }
         }
         let done = readings.filter(\.read).count
         // A day skipped on purpose: its readings not read leave From earlier days and aren't behind;
         // one read anyway counts read (a skip never hides reading). Calendar plans have no weekdays.
-        let skippedDays = Set(schedule.skipped.map { Day.between(plan.startOn, $0) })
+        let skippedDays = Set(schedule.skipped.map { offset(of: $0) })
         let skipped = readings.filter { !$0.read && skippedDays.contains($0.day) }.count
         let behind = readings.filter { $0.day < t && !$0.read && !skippedDays.contains($0.day) }
         let ahead = readings.filter { $0.day > t && $0.read }.count - behind.count
@@ -551,7 +586,7 @@ extension StudyActions {
         // `items`: the cards already read for this moment (Today's summary reads them once for the queue
         // and the anniversaries; each read is every note, mark and review state).
         let items = given ?? reviewItems()
-        let reviewed = fetch(ReviewState.self).filter { $0.lastReviewedOn == today }.count
+        let reviewed = (try? context.fetchCount(FetchDescriptor<ReviewState>(predicate: #Predicate { $0.lastReviewedOn == today }))) ?? 0
         // The day's order is a hash per card, worked out once each: in the comparison it was hashed
         // twice per comparison, 0.3 s of the Today summary on his study (lane speed-audit).
         let order = Dictionary(items.map { ("\($0.type)/\($0.uid)", Daily.order(today, $0.type, $0.uid)) }, uniquingKeysWith: { a, _ in a })
@@ -613,7 +648,9 @@ extension StudyActions {
     func onThisDay(today: String, items given: [ReviewCard]? = nil) -> [(card: ReviewCard, yearsAgo: Int)] {
         guard let now = Day.date(today) else { return [] }
         let calendar = Calendar.current, year = calendar.component(.year, from: now)
+        let yearStart = calendar.date(from: DateComponents(year: year, month: 1, day: 1))
         return (given ?? reviewItems()).compactMap { card -> (ReviewCard, Int, Int)? in
+            if let yearStart, card.created >= yearStart { return nil }
             let made = calendar.dateComponents([.year, .month, .day], from: card.created)
             guard let madeYear = made.year, madeYear < year,
                   let anniversary = calendar.date(from: DateComponents(year: year, month: made.month, day: made.day)) else { return nil }
@@ -645,9 +682,11 @@ extension StudyActions {
     }
 
     func readDays() -> [String: Set<String>] {
-        var found: [String: Set<String>] = [:]
-        for r in fetch(ReadingEntry.self) { found["\(r.book)|\(r.chapter)", default: []].insert(r.readOn) }
-        return found
+        LeafMigrationCache.of(context).readDays(in: context) {
+            var found: [String: Set<String>] = [:]
+            for r in fetch(ReadingEntry.self) { found["\(r.book)|\(r.chapter)", default: []].insert(r.readOn) }
+            return found
+        }
     }
 
     func markRead(book: String, chapter: Int, today: String, read: Bool = true) throws {

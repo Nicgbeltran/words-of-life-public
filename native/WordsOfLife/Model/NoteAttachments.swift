@@ -4,7 +4,8 @@ import SwiftData
 /// An extra place for the same note. Words and drawings stay in its immutable revisions.
 @Model
 final class NoteAttachment {
-    var uid: String = ""
+    #Index<NoteAttachment>([\.noteUID], [\.resource, \.book, \.chapter])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var noteUID: String = ""
     var resource: String = StudyBible.id
     var book: String = ""

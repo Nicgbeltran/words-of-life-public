@@ -31,6 +31,12 @@ thoughts as the day goes on", and "add one faster scale to journal, template is 
   button (a finger's tap opens it), so nothing is in the way of writing beside a stage. The lists are a published work's, so
   the code and Git hold none of their words; they come from `faster-scale.json` among the reference files, written
   from his own daily note template by `scripts/faster_scale.py`. No file, no dropdowns.
+- **A tap on a behaviour in the list adds it to the page** (amended 2026-12-05; the author: "build it as drawn, tap to
+  add"). It lands under its stage as a plain text box of his, in rows that keep clear of what is written there; the
+  list stays open and ticks what is under its stage. From then on it is his writing: saved, searched, moved by the
+  lasso, taken off with Undo. The list never takes anything off the page, nothing on the page moves for one, and
+  when the stage's room has no clear place left nothing is added and the list says so: it never lands on his
+  writing.
 - **A verse lands under Scripture** as a folded card while that spot is empty, then under his own latest writing. A
   page reopens at its latest writing. The journal's day turns at 3 a.m.
 - **Speed**: the journal's pieces are out of every study-wide read (the leaf index, the launch reading, the sermon

@@ -149,10 +149,21 @@ extension AppModel {
     /// behind its lock; the main thread decodes what isn't there yet, as it always has. Only bytes
     /// cross to the worker: SwiftData stays on this actor (native/AGENTS.md), and
     /// `readableWritingPieces` never touches a piece whose file is missing.
+    /// Shared among the cores (lane ipad-2x): one worker got through it in about 2.5 s, and the first layout of a
+    /// chapter with a leaf on it, which needs every piece half-way through that, decoded the rest itself.
     func warmWriting() {
         let rows = actions.readableWritingPieces().map { (uid: $0.uid, bytes: $0.elements) }
+        let workers = Self.warmers(cores: ProcessInfo.processInfo.activeProcessorCount, rows: rows.count)
         Task.detached(priority: .userInitiated) {
-            for row in rows { _ = PieceElements.read(row.uid, row.bytes) }
+            await withTaskGroup(of: Void.self) { group in
+                for first in 0..<workers {
+                    group.addTask {
+                        for row in stride(from: first, to: rows.count, by: workers) {
+                            autoreleasepool { _ = PieceElements.read(rows[row].uid, rows[row].bytes) }
+                        }
+                    }
+                }
+            }
             LaunchPhases.mark(.warmed)
             // The strokes' values after them, in the background: a page built later finds them decoded.
             await Task.detached(priority: .utility) {
@@ -160,11 +171,30 @@ extension AppModel {
             }.value
         }
     }
+    /// How many workers share the launch's decoding: half the cores, four at most, so the screen's thread keeps its own.
+    nonisolated static func warmers(cores: Int, rows: Int) -> Int { rows < 64 ? 1 : max(1, min(4, cores / 2)) }
 
     /// Waits for the hold's end; returns at once when nothing is held.
     func afterLaunchHold() async {
         guard launchHeld else { return }
         await withCheckedContinuation { launchWaiting.append($0) }
+    }
+
+    /// The prayers Today, the sidebar and the prayer pages show (`PrayerPresentationLoader`). A launch that came up on
+    /// Today asked for them before the window's first frame, and the prayers marked in his handwriting need the
+    /// study-wide reading: the whole of it was built in front of the frame, the writing decoded on the main thread
+    /// beside the worker decoding the same (2.1 s of a 3.5 s block on his iPad, lane ipad-2x). They wait until the
+    /// launch's steps have built it, as the rest of Today has waited for the frame since lane fast-launch. At any
+    /// other time they load at once, in the same turn, as they did.
+    func loadPrayersWhenReady(at date: Date) async {
+        await launchReadingBuilt()
+        guard !Task.isCancelled else { return }  // the card is gone, or asks again for another day
+        loadPrayerPresentation(at: date)
+    }
+    /// Waits, while a launch is held, for the steps that build the study-wide reading; no wait at all at any other time.
+    func launchReadingBuilt() async {
+        guard launchBox.waits else { return }
+        await withCheckedContinuation { launchBox.loads.append($0) }
     }
 
     // MARK: The daily backup

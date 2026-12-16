@@ -204,12 +204,14 @@ struct NoteFilter: Equatable {
         fold(([reference, quote, body] + extras).joined(separator: "\n"))
     }
 
+    private static let termsRegex = try! NSRegularExpression(pattern: #""[^"]+"|\S+"#)
+
     /// The query's words and "phrases", folded as `matches` looks for them.
     var terms: [String] {
-        let pattern = try! NSRegularExpression(pattern: #""[^"]+"|\S+"#)
         let q = Self.fold(wordsQuery)
-        return pattern.matches(in: q, range: NSRange(location: 0, length: (q as NSString).length))
-            .map { (q as NSString).substring(with: $0.range).trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
+        let ns = q as NSString
+        return Self.termsRegex.matches(in: q, range: NSRange(location: 0, length: ns.length))
+            .map { ns.substring(with: $0.range).trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
             .filter { !$0.isEmpty }
     }
 }

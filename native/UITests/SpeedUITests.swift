@@ -41,6 +41,9 @@ final class SpeedUITests: XCTestCase {
     static let bookMarginFreezeLimit = 0.25
     static let bibleInkFreezeLimit = 0.4
     static let bibleRoomOpenFreezeLimit = 1.5
+    /// The massive board (107,068 strokes), from the open asked for to the board first drawn. The landing's own limit
+    /// until 2026-12-13, unchanged.
+    static let massiveBoardOpenLimit = 1.5
 
     /// Three cold runs, judged on the median. `WOL_SPEED_RUNS` asks for more on a bench (lane page-move); the gate never sets it.
     private static let runs = ProcessInfo.processInfo.environment["WOL_SPEED_RUNS"].flatMap(Int.init).map { max(1, $0) } ?? 3
@@ -66,7 +69,10 @@ final class SpeedUITests: XCTestCase {
     private func study() throws -> String {
         guard let store = ProcessInfo.processInfo.environment["WOL_QA_STORE"] else { throw ReleaseGate.skip("A copy of a study in WOL_QA_STORE is required") }
         // This test writes. Run by hand with the real folder, nothing else would stop it.
-        guard !store.contains("/Library/Application Support/Words of Life") else { throw ReleaseGate.skip("WOL_QA_STORE is the real study, not a copy") }
+        // By its own path or through a link to it.
+        guard ![store, URL(fileURLWithPath: store).resolvingSymlinksInPath().path].contains(where: { $0.contains("/Library/Application Support/Words of Life") }) else {
+            throw ReleaseGate.skip("WOL_QA_STORE is the real study, not a copy")
+        }
         return store
     }
 
@@ -397,7 +403,7 @@ final class SpeedUITests: XCTestCase {
             let before = changes(dump)
             FileManager.default.createFile(atPath: store + "/phase-end", contents: nil)
             Thread.sleep(forTimeInterval: 6) // the profiler, when one's watching for that file, attaches
-            let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+            let screen = quietScreen().coordinate(withNormalizedOffset: .zero)
             let from = ProcessInfo.processInfo.systemUptime
             // Lane w1-ink: each stroke's window (down to a quarter second past its lift) and each pause's.
             var strokeWindows: [(TimeInterval, TimeInterval)] = [], pauseWindows: [(TimeInterval, TimeInterval)] = []
@@ -619,7 +625,7 @@ final class SpeedUITests: XCTestCase {
             }
             return nil
         }
-        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+        let screen = quietScreen().coordinate(withNormalizedOffset: .zero)
         func stroke(_ x: Double, _ y: Double) {
             screen.withOffset(CGVector(dx: x, dy: y)).press(forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: x + 26, dy: y + 5)))
         }
@@ -714,6 +720,7 @@ final class SpeedUITests: XCTestCase {
     // window (testWritingOnAFullPage says why): touches go through SpringBoard and the numbers come from SpeedMeter.
 
     static let journalSeedDays = 1_825, journalSeedPieces = 150
+    static let journalSeedToday = 2_000, journalSeedFull = 5_000
     /// Today's page (2,000 strokes) from Today's line until the box has settled: the limits a sermon's box is held to.
     static let journalOpenLimit = sermonOpenLimit
     static let journalOpenFreezeLimit = sermonOpenFreezeLimit
@@ -768,6 +775,7 @@ final class SpeedUITests: XCTestCase {
         func ready(_ row: [String: Any]) -> Bool {
             row["done"] as? Bool == true && row["today"] as? String == today && row["pieces"] as? Int == Self.journalSeedPieces
                 && (row["days"] as? Int ?? 0) >= Self.journalSeedDays && row["full"] is String
+                && row["todayStrokes"] is Int && row["fullStrokes"] is Int
         }
         var row = kept()
         if !ready(row) {
@@ -819,6 +827,10 @@ final class SpeedUITests: XCTestCase {
                                                      : "it stopped at \(row["days"] as? Int ?? 0) days")))
             }
         }
+        // The pages that are about to be timed, as the store holds them. From 2026-12-12's journal page on, the "full"
+        // day was one he had written himself: the seed left it alone, and his ordinary page passed for 5,000 strokes.
+        XCTAssertEqual(row["todayStrokes"] as? Int, Self.journalSeedToday, "today's page isn't the seed's: its times would say nothing")
+        XCTAssertEqual(row["fullStrokes"] as? Int, Self.journalSeedFull, "the full day's page isn't the seed's: its times would say nothing")
         return (store, today, row["full"] as? String ?? "")
     }
 
@@ -836,20 +848,37 @@ final class SpeedUITests: XCTestCase {
         if let felt = ProcessInfo.processInfo.environment["WOL_SPEED_FELT"] { app.launchEnvironment["WOL_SPEED_FELT"] = felt }
         for (key, value) in extra { app.launchEnvironment[key] = value }
         func hex(_ json: String) -> String { "<" + Data(json.utf8).map { String(format: "%02x", $0) }.joined() + ">" }
-        let tiles = #"{"active":"tile-a","lastReading":"tile-a","root":{"axis":"columns","shares":[0.36,0.32,0.32],"children":["#
-            + #"{"tile":{"id":"tile-a","front":"bible","tabs":["bible"],"recent":["bible"]}},"#
-            + #"{"tile":{"id":"tile-b","front":"today","tabs":["today"],"recent":["today"]}},"#
-            + #"{"tile":{"id":"tile-c","front":"study","tabs":["study","page:journal"],"recent":["study","page:journal"]}}]}}"#
+        // The tiles come from the app's own step, not a `-readingTabs.tiles` argument: an app on a scratch study
+        // restores no tabs (`keepsViewSettings`), so the argument did nothing and both tests failed on "the
+        // Journal page's tab isn't in the tiles" the first time their seed ran on the iPad (2026-12-05).
+        app.launchEnvironment["WOL_DEMO"] = "journal-tiles"
+        app.launchEnvironment["WOL_DEMO_PLACE"] = "Romans 8"
         app.launchArguments = ["-unsavedNote:" + store, "", "-besideOpen", "NO", "-columnBroughtIntoTiles", "YES",
                                "-drawingTypedWordsOpen", "NO", "-drawingSermonTools", "simple",
-                               "-location", hex(#"{"book":"Romans","chapter":8}"#), "-readingTabs.tiles", hex(tiles)]
+                               "-location", hex(#"{"book":"Romans","chapter":8}"#)]
         app.launch()
         return app
     }
 
+    /// SpringBoard, to touch the screen through with the app asked nothing. Going through it isn't enough: before each
+    /// touch XCUITest looks for an alert in the way in every app in front whose alerts it has no settled count of, ours
+    /// included, and that look reads every stroke on the canvas. On the journal's full day it was 3.7-4.0 s before each
+    /// of the fifteen strokes, written down as a 4 s writing freeze (2026-12-10 to 12-13, the same on 0.180.0 and
+    /// 0.181.0; the runs without it had a page of his own in front, see `journalStudy`). Told SpringBoard's alerts aren't handled, XCUITest doesn't look. The
+    /// setting isn't public: if an Xcode drops it, this fails by name rather than timing XCUITest again.
+    private func quietScreen(file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if screen.responds(to: NSSelectorFromString("setDoesNotHandleUIInterruptions:")) {
+            screen.setValue(true, forKey: "doesNotHandleUIInterruptions")
+        } else {
+            XCTFail("this Xcode can't leave out XCUITest's look for alerts, so a freeze here could be XCUITest's own", file: file, line: line)
+        }
+        return screen
+    }
+
     /// A touch at a place on the screen, through SpringBoard: the app is asked nothing for it.
     private func touch(_ place: CGRect) {
-        XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+        quietScreen().coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: place.midX, dy: place.midY)).tap()
     }
 
@@ -958,6 +987,8 @@ final class SpeedUITests: XCTestCase {
             let opened = try XCTUnwrap(boxSettled(read(dump), from: from, quiet: Self.journalQuiet), "Today's line didn't open the day's page")
             samples["journal open", default: []].append(opened)
             samples["journal open freeze", default: []].append(freeze(dump, from: from, to: from + Self.journalQuiet))
+            // Today's line opens the day it is now: past 3 a.m. that is a new, empty page, not the seed's 2,000 strokes.
+            XCTAssertEqual(journalToday(), seeded.today, "the journal's day turned during the run: today's page isn't the seed's")
             XCTAssertTrue(app.descendants(matching: .any)["journalWritingContext"].firstMatch.waitForExistence(timeout: 60), "the box isn't a journal day's")
             let done = app.buttons["saveAndClose"]
             XCTAssertTrue(done.waitForExistence(timeout: 60), "the page answers")
@@ -1024,7 +1055,7 @@ final class SpeedUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 6)
                 let before = changes(dump)
                 phase(store, "journal-writing")
-                let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+                let screen = quietScreen().coordinate(withNormalizedOffset: .zero)
                 let began = ProcessInfo.processInfo.systemUptime
                 for round in 0..<5 {
                     for row in 0..<3 {
@@ -1062,6 +1093,26 @@ final class SpeedUITests: XCTestCase {
         if ProcessInfo.processInfo.environment["WOL_SPEED_RECORD"] != "1" {
             XCTAssertEqual(mainReads, 0, "the page's strokes were read on the main thread \(mainReads) times while writing on the full day")
         }
+    }
+
+    /// The massive board opened as it stands, three times over, in a scratch study of its own beside the private copy:
+    /// nothing of his is in it.
+    func testOpeningTheMassiveBoard() throws {
+        let store = try study() + "-massive-board"
+        try? FileManager.default.removeItem(atPath: store)
+        defer { try? FileManager.default.removeItem(atPath: store) }
+        try MassiveBoard.build(XCUIApplication(), store: store)
+        var samples: [String: [Double]] = [:]
+        for _ in 0..<Self.runs {
+            let app = XCUIApplication()
+            let run = try MassiveBoard.reopen(app, store: store)
+            samples["massive board open", default: []].append(run.opened)
+            samples["massive board open stall", default: []].append(run.stall)
+            app.terminate()
+        }
+        let stalls = samples["massive board open stall", default: []].map { String(format: "%.3f", $0) }.joined(separator: ", ")
+        print("SPEED massive board open stall: samples \(stalls); no limit of its own")
+        judge("massive board open", samples, limit: Self.massiveBoardOpenLimit)
     }
 
     private func judge(_ name: String, _ all: [String: [Double]], limit: Double, file: StaticString = #filePath, line: UInt = #line) {

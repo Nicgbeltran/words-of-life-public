@@ -10,6 +10,7 @@ final class ReaderTypeUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        letKeyboardPromptPass()
         guard let store = ProcessInfo.processInfo.environment["WOL_QA_STORE"] else {
             throw XCTSkip("Set TEST_RUNNER_WOL_QA_STORE to a scratch store folder (with Scripture imported)")
         }
@@ -56,7 +57,7 @@ final class ReaderTypeUITests: XCTestCase {
         app.launch()
         app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
         guard app.buttons.matching(NSPredicate(format: "label == 'Book options'")).firstMatch.waitForExistence(timeout: 30) else {
-            throw XCTSkip("The Institutes isn't on this simulator (books.sqlite3 in Documents/Reference)")
+            throw ReleaseGate.bookPageMissing(after: 30)
         }
         // Down a point at a time past 13 (the old floor) to 8; each step closes the menu.
         var steps = 0

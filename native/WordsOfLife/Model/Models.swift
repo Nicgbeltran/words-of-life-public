@@ -171,7 +171,8 @@ final class SourceChapter {
 
 @Model
 final class Note {
-    var uid: String = ""
+    #Index<Note>([\.uid], [\.deletedAt], [\.resource, \.book, \.chapter], [\.book, \.deletedAt], [\.highlightUID])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var resource: String = StudyBible.id
     var book: String = ""
     var chapter: Int = 0
@@ -243,7 +244,8 @@ final class Note {
 /// other heads it replaces, when the note was edited on two devices (decision 6).
 @Model
 final class NoteRevision {
-    var uid: String = ""
+    #Index<NoteRevision>([\.uid], [\.noteUID])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var noteUID: String = ""
     var parentUID: String?
     @Attribute(.allowsCloudEncryption) var body: String = ""
@@ -272,7 +274,8 @@ final class NoteRevision {
 /// A highlight on exact words. Removing one deletes it (as on the web; notes keep their anchor).
 @Model
 final class Mark {
-    var uid: String = ""
+    #Index<Mark>([\.uid], [\.removedAt], [\.resource, \.book, \.chapter])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var resource: String = StudyBible.id
     var book: String = ""
     var chapter: Int = 0
@@ -366,7 +369,8 @@ final class Tag {
 /// A tag on a note or highlight. Untagging tombstones the link, so a sync can't bring it back.
 @Model
 final class Filing {
-    var uid: String = ""
+    #Index<Filing>([\.itemUID], [\.tagUID])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var itemType: String = "note"
     var itemUID: String = ""
     var tagUID: String = ""
@@ -408,7 +412,8 @@ final class Bookmark {
 /// saves a new one and the note's next revision refers to it.
 @Model
 final class Drawing {
-    var uid: String = ""
+    #Index<Drawing>([\.uid])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     @Attribute(.externalStorage) var data: Data = Data()
     var createdAt: Date = Date.now
 
@@ -545,7 +550,8 @@ final class StylePreset {
 /// highlight_actions): the marks before and after, and which notes pointed at them.
 @Model
 final class HighlightAction {
-    var uid: String = UUID().uuidString.lowercased()
+    #Index<HighlightAction>([\.undoneAt, \.createdAt])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = UUID().uuidString.lowercased()
     @Attribute(.allowsCloudEncryption) var beforeJSON: String = "[]"
     @Attribute(.allowsCloudEncryption) var afterJSON: String = "[]"
     var linksJSON: String = "[]"
@@ -583,7 +589,8 @@ final class SavedFilter {
 /// Append-only history of changes (as the task tracker's ActivityEvent), with the device that made them.
 @Model
 final class HistoryEvent {
-    var uid: String = UUID().uuidString.lowercased()
+    #Index<HistoryEvent>([\.kind], [\.itemUID])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = UUID().uuidString.lowercased()
     var kind: String = ""
     var itemUID: String = ""
     @Attribute(.allowsCloudEncryption) var detail: String = ""
@@ -603,7 +610,8 @@ final class HistoryEvent {
 /// on two devices before they synced are one again at the next read (the newest kept).
 @Model
 final class ReadingPlace {
-    var uid: String = ""
+    #Index<ReadingPlace>([\.uid])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     /// The page (Reading.PageID's key and number) and the paragraph at the top.
     var key: String = ""
     var number: Int = 0

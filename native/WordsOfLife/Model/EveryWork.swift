@@ -14,8 +14,8 @@ import SwiftData
 //   is earlier are only named at the foot.
 // - **The part on the verse.** A passage's note often has the verse's own head inside it ("28.",
 //   "Verse 28", "Romans 8:28"); the take starts there.
-// - **Order.** Your order (his works top first, then the rest in the library's order:
-//   CommentaryOrder.swift, synced), by the library's groups with his works first (his recent picks
+// - **Order.** Your order (his works top first, then the rest in his order, then the library's:
+//   CommentaryOrder.swift, synced; several templates since lane Commentary templates), by the library's groups with his works first (his recent picks
 //   while he has none), oldest first (each work's own date where the licence gives one, else the
 //   date it was written, from `written`), or shortest first.
 // - **Your works.** The stack shows all works or only his.
@@ -62,6 +62,15 @@ enum EveryWork {
         var overview: String?
         var id: String { source.id }
         var comment: OpenLibrary.Comment? { comments.first }
+
+        /// The work's one line on the verses, At a glance's card and Everything's Commentaries alike
+        /// (lane Everything commentary card): what its closest note says first (`opening` passes over
+        /// the verse it reprints), from the verse's own head inside a passage's note; else the
+        /// chapter's overview.
+        func line(place: VersePlace, opening: (OpenLibrary.Comment) -> String) -> String {
+            EveryWork.take(comment.map(opening) ?? overview ?? "", verse: place.start, chapter: place.chapter,
+                           from: comment?.verse ?? 1, about: 90)
+        }
 
         static func == (a: Item, b: Item) -> Bool {
             a.source.id == b.source.id && a.comments == b.comments && a.tier == b.tier && a.words == b.words
@@ -188,25 +197,41 @@ enum EveryWork {
         return letters.count >= 4 && letters.allSatisfy { $0.isUppercase || !$0.isCased }
     }
 
+    private static let partRegexLock = NSLock()
+    nonisolated(unsafe) private static var partRegexCache: [String: [NSRegularExpression]] = [:]
+    private static let diedRegex = try! NSRegularExpression(pattern: "died in (\\d{4})")
+    private static let yearRegex = try! NSRegularExpression(pattern: "\\b(1[0-9]{3}|20[0-9]{2})(s|–[0-9]{2,4})?\\b")
+
+    private static func partRegexes(chapter: Int, verse: Int) -> [NSRegularExpression] {
+        let key = "\(chapter):\(verse)"
+        partRegexLock.lock()
+        if let hit = partRegexCache[key] {
+            partRegexLock.unlock()
+            return hit
+        }
+        partRegexLock.unlock()
+        let v = String(verse)
+        let compiled = [
+            "(?<![\\d:.])\(v)\\. (?=[A-Z“\"‘'])",
+            "\\b(?:Verses?|Ver\\.|Vv?\\.) ?\(v)\\b",
+            "(?:\\b(?:[1-3] )?[A-Z][a-z]+\\.? |(?<![\\w:]))\(chapter):\(v)\\b(?![\\d–-])",
+            "(?<=[,;:] )v\\. ?\(v)\\b(?![\\d–-])",
+        ].compactMap { try? NSRegularExpression(pattern: $0) }
+        partRegexLock.lock()
+        if partRegexCache.count > 512 { partRegexCache.removeAll() }
+        partRegexCache[key] = compiled
+        partRegexLock.unlock()
+        return compiled
+    }
+
     /// The note from the verse's head on ("28.", "Verse 28", "Ver. 28", "V.28", "Romans 8:28"), when
     /// it has one after its start.
     static func partOn(_ verse: Int, chapter: Int, in text: String) -> String? {
-        let v = String(verse)
-        let patterns = [
-            // "28. And we know" (Calvin, Cambridge, Alford).
-            "(?<![\\d:.])\(v)\\. (?=[A-Z“\"‘'])",
-            // "Verse 28", "Ver. 28", "Vv. 28", "V.28" (Kretzmann).
-            "\\b(?:Verses?|Ver\\.|Vv?\\.) ?\(v)\\b",
-            // "Romans 8:28", "Rom. 8:28", or "8:28" on its own (Utley).
-            "(?:\\b(?:[1-3] )?[A-Z][a-z]+\\.? |(?<![\\w:]))\(chapter):\(v)\\b(?![\\d–-])",
-            // "…of those that are Christ's, v. 28." (Matthew Henry's sections).
-            "(?<=[,;:] )v\\. ?\(v)\\b(?![\\d–-])",
-        ]
         let ns = text as NSString
+        let full = NSRange(location: 0, length: ns.length)
         var earliest: String.Index?
-        for p in patterns {
-            guard let regex = try? NSRegularExpression(pattern: p),
-                  let found = regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)),
+        for regex in partRegexes(chapter: chapter, verse: verse) {
+            guard let found = regex.firstMatch(in: text, range: full),
                   let range = Range(found.range, in: text) else { continue }
             if earliest == nil || range.lowerBound < earliest! { earliest = range.lowerBound }
         }
@@ -260,20 +285,19 @@ enum EveryWork {
 
     static func date(licence: String) -> (label: String, year: Int)? {
         let ns = licence as NSString
-        if let died = try? NSRegularExpression(pattern: "died in (\\d{4})"),
-           let m = died.firstMatch(in: licence, range: NSRange(location: 0, length: ns.length)),
+        let full = NSRange(location: 0, length: ns.length)
+        if let m = diedRegex.firstMatch(in: licence, range: full),
            let year = Int(ns.substring(with: m.range(at: 1))) {
             return ("d. \(year)", year)
         }
-        guard let regex = try? NSRegularExpression(pattern: "\\b(1[0-9]{3}|20[0-9]{2})(s|–[0-9]{2,4})?\\b"),
-              let m = regex.firstMatch(in: licence, range: NSRange(location: 0, length: ns.length)),
+        guard let m = yearRegex.firstMatch(in: licence, range: full),
               let year = Int(ns.substring(with: m.range(at: 1))) else { return nil }
         return (ns.substring(with: m.range), year)
     }
 
     // MARK: Sections
 
-    /// The cards in order: in his order (his works, then the others in the library's order), under
+    /// The cards in order: in his order (his works, then the others in his order), under
     /// headings by group (his works first, or his recent picks while he has none), oldest or
     /// shortest first; only his works when `onlyChosen` (and he has picked some).
     static func sections(_ items: [Item], order: Order, showing: Showing, recent: [String],
@@ -284,7 +308,9 @@ enum EveryWork {
         switch order {
         case .mine:
             let yours = template.works.compactMap { id in shown.first { $0.id == id } }
-            let others = shown.filter { !chosen.contains($0.id) }.sorted { $0.order < $1.order }
+            // The works not his in his order (lane Commentary templates), then the library's.
+            let others = shown.filter { !chosen.contains($0.id) }
+                .sorted { template.otherRank($0.id, library: $0.order) < template.otherRank($1.id, library: $1.order) }
             if chosen.isEmpty || only { return shown.isEmpty ? [] : [Section(title: "", items: yours + others)] }
             return (yours.isEmpty ? [] : [Section(title: "Your works", items: yours)])
                 + (others.isEmpty ? [] : [Section(title: "Others", items: others)])
@@ -302,6 +328,12 @@ enum EveryWork {
         case .shortest:
             return shown.isEmpty ? [] : [Section(title: "", items: shown.sorted { ($0.words, $0.order) < ($1.words, $1.order) })]
         }
+    }
+
+    /// Whether a drop in Every source moves a work between Your works and the rest (lane Commentary
+    /// templates): when the sections show the Your works heading, under Your order or By group.
+    static func dropCrosses(_ sections: [Section]) -> Bool {
+        sections.contains { $0.title == "Your works" }
     }
 
     /// How many in each tier: (verse, passage, chapter).

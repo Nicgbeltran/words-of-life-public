@@ -284,6 +284,9 @@ extension AppModel {
             closeDrawingBox()
             return true
         }
+        // Its leaf was removed while the page was open, and nothing on it needed saving: the box and its tab go,
+        // so no tab is left on a leaf that is gone (2026-12-07).
+        if leaf.removedAt != nil { closeDrawingBox(); return true }
         let inStudy = actions.leafHasPage(leaf, page: page)
         let context = now.leafEditingContext
         closeLeafBoxKeepingTab()

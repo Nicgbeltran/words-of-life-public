@@ -205,6 +205,36 @@ import XCTest
                                                    among: [WritingElement(id: "s", kind: "stroke", body: a)]).map(\.id), ["n"])
     }
 
+    /// A whole page back from PencilKit with its conversion noise, so no stroke matches exactly and all of them are
+    /// matched by their canvas forms, worked out side by side (lane ipad-2x): the same piece for each as the old match
+    /// found, twins and two that round alike among them.
+    func testAWholeNoisyPageKeepsThePiecesTheOldMatchFound() {
+        func noisy(_ s: DrawingData.Stroke, _ by: Double) -> DrawingData.Stroke {
+            var s = s
+            s.points = s.points.map { [$0[0] + by, $0[1] + by, $0[2]] }
+            return s
+        }
+        var page = fullPage(300, seed: 29)
+        page.strokes.append(page.strokes[7])
+        page.strokes.append(noisy(page.strokes[12], 0.02))
+        let saved = WritingLeaves.elements(page)
+        var canvas = page
+        canvas.strokes = canvas.strokes.map { noisy($0, 0.01) }
+        canvas.strokes.remove(at: 40)
+        canvas.strokes.append(fullPage(1, seed: 31).strokes[0])
+        let wanted = WritingLeaves.elements(canvas)
+        WritingBodies.forget()
+        let batches = ReaderWork.counts["bodiesSideBySide", default: 0]
+        let now = WritingLeaves.matchingCanvas(wanted, among: saved)
+        XCTAssertEqual(ReaderWork.counts["bodiesSideBySide", default: 0], batches + 2, "the saved page's forms, then the canvas's")
+        WritingBodies.forget()  // or the old match would read the batch's own
+        let before = referenceMatch(wanted, among: saved)
+        XCTAssertEqual(now.map(\.id), before.map(\.id))
+        XCTAssertEqual(now.map(\.body), before.map(\.body))
+        XCTAssertEqual(Set(now.map(\.id)).intersection(saved.map(\.id)).count, 301, "every saved stroke still on the page keeps its piece")
+        XCTAssertEqual(now.last?.id, wanted.last?.id, "a new stroke stays new")
+    }
+
     /// A save matches the page's pieces three times; on a page of 450 strokes the old match hashed every body
     /// whole each time (about 19 ms of a 35 ms save on the iPad simulator). The match now takes well under half
     /// the old one's time on the same page (it fails on the old code, where they are the same).

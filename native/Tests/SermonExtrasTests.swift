@@ -421,6 +421,30 @@ final class SermonExtrasTests: XCTestCase {
         XCTAssertNil(m.sermonResumeOffer())
     }
 
+    /// The other way round: once this device has read on, or opened a sermon, after the other one wrote, its card goes.
+    /// The resume card's screen scene (h-resume) stamps its visits ahead, so this rule is checked only here.
+    func testAnOfferGoesAwayOnceThisDeviceHasANewerPlaceOfItsOwn() throws {
+        let ipad = try store(), mac = try store()
+        let ipadActions = StudyActions(context: ipad.mainContext, device: "iPad")
+        let sermon = try ipadActions.startSermon(title: "Held by God", heldOn: "2026-09-27")
+        try ipadActions.sermonVisit(sermon.uid, deviceID: "ipad", at: Date().addingTimeInterval(-60))
+        try sync(ipad, mac)
+        let m = opened(mac)
+        XCTAssertNotNil(m.sermonResumeOffer(), "written in on the iPad a minute ago, nothing here since")
+        // An older place of this device's own leaves the offer; a newer one takes it away.
+        try m.actions.visit(book: "Other", chapter: 1, verse: 0, deviceID: Device.id, at: Date().addingTimeInterval(-120))
+        XCTAssertNotNil(m.sermonResumeOffer(), "read here before the iPad wrote")
+        try m.actions.visit(book: "Example", chapter: 1, verse: 0, deviceID: Device.id, at: Date().addingTimeInterval(-30))
+        XCTAssertNil(m.sermonResumeOffer(), "read here since: he has gone on")
+        XCTAssertNil(m.sermonResumeOffer(ignoringWindow: true), "and a card already showing goes")
+        // The iPad again, then a sermon's page opened here.
+        try ipadActions.sermonVisit(sermon.uid, deviceID: "ipad", at: Date().addingTimeInterval(-20))
+        try sync(ipad, mac)
+        XCTAssertNotNil(m.sermonResumeOffer(), "written in on the iPad after that")
+        try m.actions.sermonVisit(sermon.uid, deviceID: Device.id, at: Date().addingTimeInterval(-10))
+        XCTAssertNil(m.sermonResumeOffer(), "a sermon opened here since")
+    }
+
     func testThisDeviceKeepsItsOwnSermonVisits() async throws {
         let container = try store()
         let m = opened(container)

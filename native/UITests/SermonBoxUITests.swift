@@ -383,7 +383,15 @@ enum SermonBoxJourney {
             app.coordinate(withNormalizedOffset: spot).tap()
             if popover.waitForNonExistence(timeout: 3) { return }
         }
-        XCTFail("the popover stayed over the page")
+        // Whether it covered all three spots or the app ignored the taps (2026-12-02, unknown): what stood where.
+        let window = app.windows.firstMatch.frame, over = popover.exists ? popover.frame : .null
+        XCTContext.runActivity(named: "the popover that stayed") { activity in
+            let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            screen.name = "the popover that stayed"
+            screen.lifetime = .keepAlways
+            activity.add(screen)
+        }
+        XCTFail("the popover stayed over the page: the popover \(over), the window \(window)")
     }
 
     /// Types in a field, once it has the keyboard: the first tap after a window changes size can be dropped.

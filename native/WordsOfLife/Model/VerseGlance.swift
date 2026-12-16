@@ -103,6 +103,23 @@ enum VerseGlance {
         return out.mapValues { ($0.count, Array($0.lines.prefix(most))) }
     }
 
+    /// All N at a card's foot (lane Everything beside): the section's count when it has more than
+    /// the lines shown, else nil. The card was a dead end ("Books · 23", four lines).
+    static func allCount(count: Int, shown: Int) -> Int? { count > shown ? count : nil }
+
+    /// The Everything groups a section's All N opens whole, the first the one scrolled to; none for
+    /// the sections that aren't the gathering's (words, commentaries, his notes).
+    static func everythingGroups(_ section: Section) -> [String] {
+        switch section {
+        case .sermons: ["sermons"]
+        case .books: ["books"]
+        case .confessions: ["confessions"]
+        case .fathers: ["fathers"]
+        case .dictionaries: ["dictionary", "topics"]
+        case .words, .works, .notes: []
+        }
+    }
+
     /// His own writing in the vault (Everything's Mine), which joins his notes in the app.
     static func vaultNotes(_ groups: [Citations.Group], most: Int = 3) -> [Line] {
         guard let mine = groups.first(where: { $0.id == "mine" }) else { return [] }

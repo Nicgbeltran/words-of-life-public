@@ -33,6 +33,7 @@ final class PerformanceBaselineUITests: XCTestCase {
         }
         try ReleaseGate.requireIPadStack()
         continueAfterFailure = false
+        letKeyboardPromptPass()
         XCUIDevice.shared.turnToPortrait()
         #endif
     }

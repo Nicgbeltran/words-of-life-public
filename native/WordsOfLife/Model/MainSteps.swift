@@ -6,7 +6,7 @@ import Foundation
 /// Each step waits until `gap` after the last one ended; waiters that wake together find the time moved and wait on.
 @MainActor enum MainSteps {
     private static var free = ContinuousClock.now
-    static let gap: Duration = .milliseconds(16)
+    static let gap: Duration = .milliseconds(5)
 
     /// For a page's task whose work is async (`frontTask`): waits for its turn, and `ended()` after the work moves the
     /// next turn on. A task with no suspension in it is one step; one that suspends lets the next begin meanwhile.

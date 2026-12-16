@@ -50,6 +50,13 @@ final class SermonIndex {
         return found
     }
 
+    /// A sermon's paragraphs from one on, as Sermons.paragraphs reads Spurgeon's (lane Everything blurbs).
+    func paragraphs(sermon id: Int, from para: Int?, most: Int = 3) -> [String] {
+        var body = Data()
+        db?.query("SELECT body FROM sermons WHERE id=?", [id]) { body = $0.blob(0) }
+        return body.isEmpty ? [] : Sermons.paragraphs(Sermons.blocks(body), from: para ?? 0, most: most)
+    }
+
     /// "1 John 1" (its title, for a tab and a page head).
     func heading(_ id: Int) -> String? {
         var found: String?

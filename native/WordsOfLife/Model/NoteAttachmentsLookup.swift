@@ -77,13 +77,26 @@ extension AppModel {
             }
         }
         guard let lookup = attachmentLookup() else { return [] }
+        let pageKey = NoteAttachmentLookup.key(resource, book, chapter)
         let named = resource == StudyBible.id && mentions ? noteMentions() : [:]
-        let attached = Set(attachedNotes(resource: resource, book: book, chapter: chapter, start: start, end: end).map { $0.note.uid })
-        return lookup.notes.values.filter { note in
-            note.anchor.overlaps(resource: resource, book: book, chapter: chapter, start: start, end: end)
-                || attached.contains(note.uid)
-                || (named[note.uid] ?? []).contains { $0.book == book && $0.chapter == chapter && $0.start <= end && $0.end >= start }
-        }.map { note -> (note: Note, start: Int, offset: Int) in
+        var candidates: [String: Note] = [:]
+        for note in lookup.originalByPage[pageKey] ?? [] {
+            if note.anchor.overlaps(resource: resource, book: book, chapter: chapter, start: start, end: end) {
+                candidates[note.uid] = note
+            }
+        }
+        for pair in attachedNotes(resource: resource, book: book, chapter: chapter, start: start, end: end) {
+            candidates[pair.note.uid] = pair.note
+        }
+        if !named.isEmpty {
+            for (uid, passages) in named where candidates[uid] == nil {
+                if passages.contains(where: { $0.book == book && $0.chapter == chapter && $0.start <= end && $0.end >= start }),
+                   let note = lookup.notes[uid] {
+                    candidates[uid] = note
+                }
+            }
+        }
+        return candidates.values.map { note -> (note: Note, start: Int, offset: Int) in
             var positions: [(Int, Int)] = []
             if note.anchor.overlaps(resource: resource, book: book, chapter: chapter, start: start, end: end) {
                 positions.append((note.chapter == chapter ? note.start : 1, note.chapter == chapter ? note.startOffset : 0))

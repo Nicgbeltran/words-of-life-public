@@ -131,6 +131,11 @@ struct CommentaryBeside: View {
             // Your works through the chapter, verse by verse (lane Verse by verse).
             content = AnyView(VerseByVerseColumn(focus: linked ? model.readingVerse : model.selection?.start, oneWork: {
                 model.besideTabs.replace(id, with: AppModel.usualCommentary)
+            }, everything: {
+                // Everything alongside (opened, or brought forward), never in this tab's place.
+                FeatureUse.count(.everyWorkEverything)
+                AppModel.viewDefaults.set(EveryWork.Mode.everything.rawValue, forKey: "verseColumnModeBeside")
+                model.openBesideTab(EveryWork.columnID)
             }))
         } else {
             content = AnyView(BesideColumn(source: id, focus: linked ? model.readingVerse : model.selection?.start, choose: { chosen in
@@ -142,6 +147,10 @@ struct CommentaryBeside: View {
                 if model.besideTabs.contains(EveryWork.columnID) { model.openBesideTab(EveryWork.columnID) } else { model.besideTabs.replace(id, with: EveryWork.columnID) }
             }, verseByVerse: {
                 if model.besideTabs.contains(VerseByVerse.columnID) { model.openBesideTab(VerseByVerse.columnID) } else { model.besideTabs.replace(id, with: VerseByVerse.columnID) }
+            }, everything: {
+                FeatureUse.count(.everyWorkEverything)
+                AppModel.viewDefaults.set(EveryWork.Mode.everything.rawValue, forKey: "verseColumnModeBeside")
+                if model.besideTabs.contains(EveryWork.columnID) { model.openBesideTab(EveryWork.columnID) } else { model.besideTabs.replace(id, with: EveryWork.columnID) }
             }))
         }
         // w1-inductive: Observe first: other writers' commentary waits while a study observes (beside
@@ -372,6 +381,9 @@ struct BesideColumn: View {
     var everyWork: (() -> Void)? = nil
     /// This tab turned into Your works, verse by verse, through the chapter (lane Verse by verse).
     var verseByVerse: (() -> Void)? = nil
+    /// This tab turned into Everything on the same verses: the whole library, then the chapter or
+    /// the book (Every Source's third mode, lane Everything beside).
+    var everything: (() -> Void)? = nil
     @State private var choosing = false
 
     var body: some View {
@@ -380,40 +392,118 @@ struct BesideColumn: View {
         let commentaries = model.openLibrary.columnSources(book: book, chapter: chapter)
         let commentary = model.columnCommentary(source, book: book, chapter: chapter)
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                // The column's source, chosen with what each has here (newcomer walkthrough, idea 37).
-                let verses = model.selection.map { ($0.start, $0.end) } ?? focus.map { ($0, $0) }
-                let chapterLabel = book == "Psalms" ? "Psalm \(chapter)" : "\(book) \(chapter)"
-                let versesLabel = verses.map { "\(chapter):\($0.0)" + ($0.1 != $0.0 ? "–\($0.1)" : "") }
+            // The column's source, chosen with what each has here (newcomer walkthrough, idea 37).
+            let verses = model.selection.map { ($0.start, $0.end) } ?? focus.map { ($0, $0) }
+            let chapterLabel = book == "Psalms" ? "Psalm \(chapter)" : "\(book) \(chapter)"
+            let versesLabel = verses.map { "\(chapter):\($0.0)" + ($0.1 != $0.0 ? "–\($0.1)" : "") }
+            // Its ideal width is a short name's, so the head's choice below (ViewThatFits) asks whether
+            // the chips fit beside a name cut short, not beside the longest name; it takes what's left.
+            // `ideal`: how short the name may be cut before the chips give way (120, then 56: the
+            // head before lane Everything beside cut it as short as the chips needed).
+            let chooser = { (ideal: CGFloat) in AnyView(
                 SourceChooserButton(current: commentary.map { c in
                                         SourceChoice.column(.init(source: c.source, count: c.entries.count, overview: c.overview != nil),
                                                             entries: c.entries, group: "", order: 0, start: verses?.0, end: verses?.1)
                                     },
                                     fallback: source, chapterLabel: chapterLabel, versesLabel: versesLabel, open: $choosing)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .popover(isPresented: $choosing) {
-                        SourceChooser(title: AppModel.columnsAreTabs ? "Commentary" : "Commentary beside the text", chapterLabel: chapterLabel, versesLabel: versesLabel,
-                                      choices: model.columnChoices(book: book, chapter: chapter, start: verses?.0, end: verses?.1),
-                                      current: [source], scope: .chapter, choose: choose)
-                    }
-                if let everyWork {
-                    // All the works on the verses selected, in his order (lane Commentary order): the
-                    // study column's own chip (CommentaryInFull's "Every work · N").
-                    Button(action: everyWork) { Chip(text: "Every source", icon: "square.stack") }
-                        .buttonStyle(.plain)
-                        .fixedSize()
-                        .help("Every commentary's words on these verses, one after another, your works first")
-                        .accessibilityIdentifier("column-every-work")
+                    .frame(minWidth: 0, idealWidth: ideal, maxWidth: .infinity, alignment: .leading)) }
+            let tail = AnyView(headTail(book: book, chapter: chapter, asBook: commentaries.contains(where: { $0.id == source })))
+            Group {
+                if everyWork == nil && verseByVerse == nil && everything == nil {
+                    AnyView(HStack(spacing: 6) { chooser(120); tail })
+                } else {
+                    // Chosen from the width offered, so none is ever cut off the head's end (lane
+                    // Everything beside): the chips by name, the name cut shorter first; then Every
+                    // source and Verse by verse still one tap each, Everything in Show; only where
+                    // neither fits, one Show menu holding all three (the screen walk: the two
+                    // chips he had were never to cost a second tap where they used to fit).
+                    AnyView(ViewThatFits(in: .horizontal) {
+                        AnyView(HStack(spacing: 6) { chooser(120); showChips(everything: true); tail })
+                        AnyView(HStack(spacing: 6) { chooser(56); showChips(everything: true); tail })
+                        if everything != nil {
+                            AnyView(HStack(spacing: 6) { chooser(56); showChips(everything: false); showMenu(all: false); tail })
+                        }
+                        AnyView(HStack(spacing: 6) { chooser(56); showMenu(all: true); tail })
+                    })
                 }
-                if let verseByVerse {
-                    // Your works through the chapter, each verse's comments together (lane Verse by verse).
-                    Button(action: verseByVerse) { Chip(text: "Verse by verse", icon: "list.bullet.indent") }
-                        .buttonStyle(.plain)
-                        .fixedSize()
-                        .help("Your works mixed through the chapter, verse by verse, in your order")
-                        .accessibilityIdentifier("column-verse-by-verse")
-                }
-                if commentaries.contains(where: { $0.id == source }) {
+            }
+            // On the head, not the chooser: the chooser is in both of the head's layouts, and one
+            // popover must open whichever shows (ux-integrator, branch review).
+            .popover(isPresented: $choosing, arrowEdge: .bottom) {
+                SourceChooser(title: AppModel.columnsAreTabs ? "Commentary" : "Commentary beside the text", chapterLabel: chapterLabel, versesLabel: versesLabel,
+                              choices: model.columnChoices(book: book, chapter: chapter, start: verses?.0, end: verses?.1),
+                              current: [source], scope: .chapter, choose: choose)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            // The verse being read picks the entry at the top, in a view of its own (lane speed-audit).
+            BesideScroll(commentary: commentary, others: commentaries, focus: focus, book: book, chapter: chapter,
+                         lastVerse: model.chapter?.verses.last?.number ?? 999, choose: choose)
+        }
+        .frame(maxWidth: .infinity)
+        // The lexicon a note's Greek links through, built on a worker before the first note needs it.
+        .task { model.reference.warmLexicons() }
+    }
+
+    /// What else this tab can show on these verses, each by name (Everything left to Show's menu
+    /// when `everything` is false).
+    @ViewBuilder private func showChips(everything showsEverything: Bool) -> some View {
+        if let everyWork {
+            // All the works on the verses selected, in his order (lane Commentary order): the
+            // study column's own chip (CommentaryInFull's "Every work · N").
+            Button(action: everyWork) { Chip(text: "Every source", icon: "square.stack") }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .help("Every commentary's words on these verses, one after another, your works first")
+                .accessibilityIdentifier("column-every-work")
+        }
+        if let verseByVerse {
+            // Your works through the chapter, each verse's comments together (lane Verse by verse).
+            Button(action: verseByVerse) { Chip(text: "Verse by verse", icon: "list.bullet.indent") }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .help("Your works mixed through the chapter, verse by verse, in your order")
+                .accessibilityIdentifier("column-verse-by-verse")
+        }
+        if showsEverything, let everything {
+            // The whole library on the verses, not the commentaries alone (lane Everything beside).
+            Button(action: everything) { Chip(text: "Everything", icon: "square.stack.3d.up") }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .help("Every book, sermon, father, confession and note of yours that cites these verses; then the chapter or the book")
+                .accessibilityIdentifier("column-everything")
+        }
+    }
+
+    /// The same three in one menu, where the head is too narrow for their names; Everything alone
+    /// (`all` false) where Every source and Verse by verse still show as chips.
+    private func showMenu(all: Bool) -> some View {
+        Menu {
+            if all, let everyWork {
+                Button("Every source", systemImage: "square.stack", action: everyWork).accessibilityIdentifier("column-show-every-work")
+            }
+            if all, let verseByVerse {
+                Button("Verse by verse", systemImage: "list.bullet.indent", action: verseByVerse).accessibilityIdentifier("column-show-verse-by-verse")
+            }
+            if let everything {
+                Button("Everything", systemImage: "square.stack.3d.up", action: everything).accessibilityIdentifier("column-show-everything")
+            }
+        } label: {
+            // The chip's look, a finger's target: in a slim tile this is the only way to the three.
+            Chip(text: "Show", icon: "chevron.up.chevron.down")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .fixedSize()
+        .help(all ? "Every source, Verse by verse or Everything on these verses" : "Everything on these verses: the whole library")
+        .accessibilityLabel("Show")
+        .accessibilityIdentifier("column-show")
+    }
+
+    /// The head's end: the commentary read as a book, and the column's own buttons.
+    private func headTail(book: String, chapter: Int, asBook: Bool) -> some View {
+        HStack(spacing: 6) {
+                if asBook {
                     // The commentary read through as a book, a chapter a page, notes and all.
                     Button {
                         // In a commentary's tab, the work opens in that tab's own tile, in front (on the
@@ -431,15 +521,7 @@ struct BesideColumn: View {
                     .accessibilityLabel("Read this commentary as a book")
                 }
                 if let accessory { accessory }
-            }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            // The verse being read picks the entry at the top, in a view of its own (lane speed-audit).
-            BesideScroll(commentary: commentary, others: commentaries, focus: focus, book: book, chapter: chapter,
-                         lastVerse: model.chapter?.verses.last?.number ?? 999, choose: choose)
         }
-        .frame(maxWidth: .infinity)
-        // The lexicon a note's Greek links through, built on a worker before the first note needs it.
-        .task { model.reference.warmLexicons() }
     }
 }
 
@@ -592,7 +674,7 @@ struct BesideEntry: View {
                                                  + (entry.sermon.map { ", with the sermon “\($0.title)”" } ?? "")),
                         passage: Daily.Passage(book: model.location.book, chapter: model.location.chapter,
                                                start: max(1, entry.verse), end: max(max(1, entry.verse), last)),
-                        clippingSource: clippingSource)
+                        resolveClippingSource: { clippingSource })
             if let sermon = entry.sermon { SermonLinkButton(link: sermon) }
             if let doc = entry.doc {
                 Button(doc.title) { model.vaultOpening = .init(id: doc.id, at: doc.at) }

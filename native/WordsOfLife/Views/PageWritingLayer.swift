@@ -618,7 +618,8 @@ final class PageWritingLayer: InkBaseView {
     /// Places every part again from where its verses are now.
     func relayout() {
         let began = CFAbsoluteTimeGetCurrent()
-        defer { ReaderWork.add("writingPlacements", since: began) }
+        let named = TimingWork.started()
+        defer { ReaderWork.add("writingPlacements", since: began); TimingWork.add(.pagePlaced, since: named) }
         keepWaitingIfTheLaneMoves()
         guard let spec, let g = geometry(), bounds.width > 0 else {
             for view in views.values { view.removeFromSuperview() }

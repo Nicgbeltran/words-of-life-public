@@ -4,7 +4,7 @@ import SwiftUI
 /// that reads the works he picked down the chapter, each verse's comments together in his order,
 /// each drawn as a commentary tab's entry is (BesideEntry, named with its work). Linked, the verse
 /// being read stays at the top, as in a commentary tab. The works are Your works, ticked and ordered
-/// in the sheet Every work uses (Choose Your Works…, CommentaryOrderSheet), kept on all his devices;
+/// in the sheet Every work uses (Templates…, CommentaryOrderSheet), in the template showing on this device;
 /// while he has none, his recent commentaries stand in (as in Every work, decision 137), so the tab
 /// never opens a sheet by itself (the iPad mid-sermon).
 struct VerseByVerseColumn: View {
@@ -13,6 +13,9 @@ struct VerseByVerseColumn: View {
     let focus: Int?
     /// Back to one work at a time (the last commentary chosen).
     let oneWork: () -> Void
+    /// Everything on the verse being read, in a tab alongside (Every Source's third mode, lane
+    /// Everything beside); nil where there's no such tab to open.
+    var everything: (() -> Void)? = nil
     /// At the head's end: a column tab's + (lane Every tab, E3).
     var accessory: AnyView? = nil
     @AppStorage("studyColumnRecentCommentaries") private var recent = ""
@@ -57,7 +60,7 @@ struct VerseByVerseColumn: View {
         return Array(out.prefix(3))
     }
 
-    /// "Verse by verse", Choose Your Works…, One work; the works as one row of chips that scrolls
+    /// "Verse by verse", the template, One work; the works as one row of chips that scrolls
     /// (greyed with nothing on this chapter), so the head stays two lines beside the drawing box.
     private func head(ids: [String], works: [OpenLibrary.ChapterCommentary], standIn: Bool) -> some View {
         let found = Dictionary(works.map { ($0.source.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -105,17 +108,37 @@ struct VerseByVerseColumn: View {
         .padding(.horizontal, 10).padding(.vertical, 6)
     }
 
-    /// Choose Your Works… and One work, named or as icons.
+    /// The template (its name: a menu of the templates and Templates…), One work and Everything,
+    /// named or as icons (lane Commentary templates: Verse by verse mixes the template's works).
     private func headButtons(named: Bool) -> some View {
         HStack(spacing: 6) {
-            Button { choosing = true } label: {
-                if named { Chip(text: "Choose Your Works…", icon: "checklist") } else { Chip(text: "", icon: "checklist") }
+            Menu {
+                Picker("Template", selection: Binding(get: { model.commentaryTemplateShowing }, set: { model.showCommentaryTemplate($0) })) {
+                    ForEach(model.commentaryTemplates, id: \.uid) { Text($0.name).tag($0.uid) }
+                }
+                .pickerStyle(.inline)
+                Divider()
+                Button("Templates…", systemImage: "list.number") { choosing = true }
+                    .accessibilityIdentifier("verse-by-verse-templates")
+            } label: {
+                if named { Chip(text: model.commentaryTemplateName, icon: "list.number") } else { Chip(text: "", icon: "list.number") }
             }
+            .menuIndicator(.hidden)
             .buttonStyle(.plain)
             .fixedSize()
-            .help("Choose Your Works…: tick the commentaries to mix, and drag them into your order (on all your devices)")
-            .accessibilityLabel("Choose Your Works…")
+            .help("\(model.commentaryTemplateName): the template whose ticked works mix here (tick them and drag them into order in Templates…; which template shows is this device's choice)")
+            .accessibilityLabel("Template: \(model.commentaryTemplateName)")
             .accessibilityIdentifier("verse-by-verse-works")
+            if let everything {
+                Button(action: everything) {
+                    if named { Chip(text: "Everything", icon: "square.stack.3d.up") } else { Chip(text: "", icon: "square.stack.3d.up") }
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .help("Everything: every book, sermon, father, confession and note of yours that cites the verse, in a tab beside this one")
+                .accessibilityLabel("Everything")
+                .accessibilityIdentifier("verse-by-verse-everything")
+            }
             Button(action: oneWork) {
                 if named { Chip(text: "One work", icon: "text.book.closed") } else { Chip(text: "", icon: "text.book.closed") }
             }
@@ -132,17 +155,17 @@ struct VerseByVerseColumn: View {
                          book: String, chapter: Int) -> some View {
         let place = book == "Psalms" ? "Psalm \(chapter)" : "\(book) \(chapter)"
         let lastVerse = model.chapter?.verses.last?.number ?? 999
-        VStack(alignment: .leading, spacing: 10) {
+        LazyVStack(alignment: .leading, spacing: 10) {
             Color.clear.frame(height: 1).id("top")
             if !model.openLibrary.isAvailable {
                 Text("The commentaries aren’t on this device yet (README › Open library).").font(.caption).foregroundStyle(.secondary)
             } else if ids.isEmpty {
                 Text("Tick the commentaries to read together, verse by verse.").font(.callout).foregroundStyle(Theme.muted)
-                Button("Choose Your Works…") { choosing = true }
+                Button("Templates…") { choosing = true }
                     .accessibilityIdentifier("verse-by-verse-choose")
             } else if groups.isEmpty {
                 Text("None of these works has anything on \(place).").font(.callout).foregroundStyle(Theme.muted)
-                Button("Choose Your Works…") { choosing = true }
+                Button("Templates…") { choosing = true }
             } else {
                 // A comment's Greek links to the word study when its verses have the word.
                 let greek = works.contains { $0.source.kind != "vault" && $0.entries.contains { CommentGreek.hasGreek($0.text) } }

@@ -13,50 +13,142 @@ struct EverythingTab: View {
     let place: VersePlace
     /// Given, for an off-screen render (DebugScene), instead of gathered when shown.
     var given: [Citations.Group]?
+    /// Beside the text (Every Source on This Verse's Everything, lane Everything beside): its host
+    /// gathers once per verse for At a glance and for this, and hands the groups on (nil while it
+    /// gathers), so this never gathers again.
+    var hosted = false
+    var hostGroups: [Citations.Group]? = nil
+    /// Groups shown whole, every work and every place (an At a glance card's All N), beside the
+    /// ones he opened here.
+    var opened: [String] = []
+    /// Where a line opens when the host has its own places for a commentary and a father; nil
+    /// (Notes › Context): the study column's Commentary and Fathers tabs.
+    var hostGo: ((Citations.Open) -> Void)? = nil
     @State private var gathered: (place: VersePlace, groups: [Citations.Group])?
     /// Entries showing all their places, and groups showing all their entries.
     @State private var open: Set<String> = []
     /// Verses, Chapter or Book (CitationSpread.Scope), kept on this device.
     @AppStorage("everythingScope") private var scope = CitationSpread.Scope.verses.rawValue
+    /// Under 430 points wide, as Every source counts a column narrow: each work's few lines are two lines, not three.
+    @State private var narrow = false
+    /// Few lines read since, by a work's first place, for the works of a group shown whole (the
+    /// gathering reads only those shown first).
+    @State private var later: [String: String] = [:]
+    /// His recent commentary picks, which lead after his works (Every source's and At a glance's).
+    @AppStorage("studyColumnRecentCommentaries") private var recent = ""
+    /// Commentaries' lines read since, by entry id ("" when a work has none), for those shown that
+    /// the gathering didn't read (All N, or his order changed).
+    @State private var laterCommentaries: [String: String] = [:]
+
+    /// His works, then his recent picks: the commentaries that lead.
+    private var leading: [String] { model.commentaryOrder.leading(recent.split(separator: ",").map(String.init)) }
 
     /// Everything on these verses, from the readers the app holds.
-    static func gather(_ model: AppModel, _ place: VersePlace) -> [Citations.Group] {
+    static func gather(_ model: AppModel, _ place: VersePlace, leading: [String] = []) -> [Citations.Group] {
         let sources = Citations.Sources(library: model.openLibrary, sermons: model.sermons, vault: model.vault, books: model.classicBooks,
                                         commentaries: model.commentaries(place.book, place.chapter, place.start, place.end),
-                                        words: model.selectionWords(place.book, place.chapter, place.start, place.end))
+                                        words: model.selectionWords(place.book, place.chapter, place.start, place.end),
+                                        around: model.aroundWords(place.book, place.chapter, place.start, place.end),
+                                        leading: leading)
         return Citations.gather(book: place.book, chapter: place.chapter, start: place.start, end: place.end, from: sources)
     }
 
     var body: some View {
-        let groups = given ?? (gathered?.place == place ? gathered?.groups ?? [] : [])
+        let waiting = hosted ? hostGroups == nil : gathered?.place != place
+        let gatheredGroups = given ?? (hosted ? hostGroups ?? [] : gathered?.place == place ? gathered?.groups ?? [] : [])
+        let whole = Set(opened)
+        let showing = gatheredGroups.filter { whole.contains($0.id) || open.contains($0.id) }
+        let groups = Citations.with(commentaries: laterCommentaries, Self.with(later, gatheredGroups))
+        let leading = self.leading
+        let commentaryLines = Citations.linesToRead(groups, whole: whole, open: open, leading: leading, read: laterCommentaries)
         VStack(alignment: .leading, spacing: 12) {
             if given == nil { EverythingScopePicker(scope: $scope) }
             if given == nil && scope != CitationSpread.Scope.verses.rawValue {
                 CitationSpreadView(book: place.book, chapter: scope == CitationSpread.Scope.book.rawValue ? nil : place.chapter, scope: $scope)
-            } else if given == nil && gathered?.place != place {
+            } else if given == nil && waiting {
                 ProgressView().controlSize(.small)
             } else if groups.isEmpty {
                 Text("Nothing in the library cites these verses.").font(.caption).foregroundStyle(.secondary)
             } else {
                 Text(summary(groups)).font(.caption).foregroundStyle(.secondary)
                 ForEach(groups) { group in
-                    CitationGroupView(group: group, open: $open, go: go)
+                    CitationGroupView(group: group, open: $open, whole: whole.contains(group.id), blurbLines: narrow ? 2 : 3,
+                                      leading: group.id == "commentaries" ? leading : [],
+                                      go: hostGo ?? go)
+                        .id(Self.groupID(group.id))
                 }
                 Attribution("Gathered from the other tabs’ sources; each names its own licence there.")
             }
         }
+        // The width it is given (a flexible frame first, so the lines never change what it measures).
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: Bool.self) { $0.size.width < 430 } action: { narrow = $0 }
+        .task(id: LaterLines(place: place, groups: showing.map(\.id), ready: !waiting)) {
+            // A group shown whole: its other works' few lines, read on a worker.
+            guard given == nil, !waiting, !showing.isEmpty else { return }
+            let entries = showing.flatMap(\.entries).filter { e in e.items.first.map { later[$0.id] == nil } ?? false }
+            let found = await Citations.linesLater(entries, library: model.openLibrary,
+                                                   words: model.selectionWords(place.book, place.chapter, place.start, place.end),
+                                                   around: model.aroundWords(place.book, place.chapter, place.start, place.end))
+            guard !Task.isCancelled, !found.isEmpty else { return }
+            later.merge(found) { old, _ in old }
+        }
+        .task(id: CommentaryLines(place: place, ids: commentaryLines, ready: !waiting)) {
+            // The commentaries shown that have no line yet, read on a worker.
+            guard given == nil, !waiting, !commentaryLines.isEmpty else { return }
+            var found = await Citations.commentaryLinesLater(Set(commentaryLines), place: place, library: model.openLibrary)
+            guard !Task.isCancelled else { return }
+            for id in commentaryLines where found["commentary-\(id)"] == nil { found["commentary-\(id)"] = "" }
+            laterCommentaries.merge(found) { old, _ in old }
+        }
         .task(id: place) {
+            later = [:]
+            laterCommentaries = [:]
             guard given == nil else { return }
+            // Hosted, the host gathered: only what he opened here starts again with the verses.
+            guard !hosted else { open = []; return }
             // A moment after the verses settle (they change as he scrolls), then on a worker
             // (lane speed-audit, fix 3; this gathered on the main actor at once, every reader read).
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
             let groups = await Citations.gatherLater(book: place.book, chapter: place.chapter, start: place.start, end: place.end,
                                                      library: model.openLibrary,
-                                                     words: model.selectionWords(place.book, place.chapter, place.start, place.end))
+                                                     words: model.selectionWords(place.book, place.chapter, place.start, place.end),
+                                                     around: model.aroundWords(place.book, place.chapter, place.start, place.end),
+                                                     leading: leading)
             guard !Task.isCancelled else { return }
             gathered = (place, groups)
             open = []
+        }
+    }
+
+    /// A group's place in the list, for a host's scroll to it (All N).
+    static func groupID(_ group: String) -> String { "everything-group-\(group)" }
+
+    /// What the later read waits on: the verses, the groups shown whole, and the gathering done.
+    private struct LaterLines: Hashable {
+        var place: VersePlace
+        var groups: [String]
+        var ready: Bool
+    }
+
+    /// What the commentaries' later read waits on: the verses, the works still to read, the gathering done.
+    private struct CommentaryLines: Hashable {
+        var place: VersePlace
+        var ids: [String]
+        var ready: Bool
+    }
+
+    /// The groups with the few lines read since put in their places (`Citations.linesAt`).
+    static func with(_ later: [String: String], _ groups: [Citations.Group]) -> [Citations.Group] {
+        guard !later.isEmpty else { return groups }
+        return groups.map { g in
+            var g = g
+            for i in g.entries.indices {
+                guard let at = Citations.linesAt(g.entries[i]), let lines = later[g.entries[i].items[at].id] else { continue }
+                g.entries[i].items[at].blurb = lines
+            }
+            return g
         }
     }
 
@@ -92,11 +184,24 @@ struct EverythingTab: View {
     }
 }
 
-/// One kind of work: its works (or writers) in turn, the commentaries as chips.
+/// One kind of work: its works (or writers) in turn; the commentaries a line each, as At a glance's card.
 struct CitationGroupView: View {
     let group: Citations.Group
     @Binding var open: Set<String>
+    /// Shown whole from outside: every work, and every place of each (All N from At a glance).
+    var whole = false
+    /// How many lines each work's few lines take (lane Everything blurbs).
+    var blurbLines = 3
+    /// The commentaries that lead: his works, then his recent picks (`CommentaryOrder.Template.leading`).
+    var leading: [String] = []
     let go: (Citations.Open) -> Void
+
+    /// A commentary's row: a finger's on the iPad and the iPhone, the pointer's on the Mac.
+    #if os(macOS)
+    static let lineHeight: CGFloat = 28
+    #else
+    static let lineHeight: CGFloat = 44
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -106,19 +211,29 @@ struct CitationGroupView: View {
                 Text("\(group.entries.count)").font(.caption).foregroundStyle(.secondary)
             }
             if group.id == "commentaries" {
-                // Many commentaries on most verses: each a chip opening the Commentary tab at it.
-                FlowLayout {
-                    ForEach(group.entries) { e in
-                        Button { e.open.map(go) } label: { Chip(text: e.short ?? e.name, count: e.count > 1 ? e.count : nil) }
-                            .buttonStyle(.plain)
-                            .help(e.name)
+                // At a glance's card (lane Everything commentary card): a line each, his works first,
+                // the first five, then All N; each opens the work (its card, or the Commentary tab).
+                let all = whole || open.contains(group.id)
+                let shown = all ? Citations.inHisOrder(group.entries, leading: leading) : Citations.firstCommentaries(group.entries, leading: leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(shown) { e in
+                        CommentaryLineRow(name: e.name, short: e.short ?? e.name, line: e.blurb, count: e.count,
+                                          size: CitationEntryView.blurbSize, height: Self.lineHeight,
+                                          identifier: "everything-commentary-\(Citations.commentaryID(e) ?? e.id)") {
+                            if !e.blurb.isEmpty { FeatureUse.count(.everythingBlurbOpen) }
+                            e.open.map(go)
+                        }
                     }
                 }
+                if group.entries.count > shown.count && !all {
+                    Button("All \(group.entries.count)") { open.insert(group.id) }.font(.caption).buttonStyle(.borderless)
+                        .accessibilityIdentifier("everything-commentaries-all")
+                }
             } else {
-                let all = open.contains(group.id)
-                let limit = group.id == "fathers" ? 8 : 5
-                ForEach(all ? group.entries : Self.first(group, limit)) { e in
-                    CitationEntryView(entry: e, expanded: open.contains(e.id), expand: { open.insert(e.id) }, go: go)
+                let all = whole || open.contains(group.id)
+                let limit = Citations.shownFirst(group.id)
+                ForEach(all ? group.entries : Citations.firstShown(group)) { e in
+                    CitationEntryView(entry: e, expanded: whole || open.contains(e.id), expand: { open.insert(e.id) }, blurbLines: blurbLines, go: go)
                 }
                 if group.entries.count > limit && !all {
                     Button("All \(group.entries.count)") { open.insert(group.id) }.font(.caption).buttonStyle(.borderless)
@@ -127,15 +242,6 @@ struct CitationGroupView: View {
         }
         .padding(.top, 2)
     }
-
-    /// The first works to show: in order, except the fathers, where it's those citing the verses
-    /// most (Augustine, say), still oldest first.
-    static func first(_ group: Citations.Group, _ limit: Int) -> [Citations.Entry] {
-        guard group.id == "fathers", group.entries.count > limit else { return Array(group.entries.prefix(limit)) }
-        let most = Set(group.entries.enumerated().sorted { ($0.element.count, -$0.offset) > ($1.element.count, -$1.offset) }
-            .prefix(limit).map(\.offset))
-        return group.entries.enumerated().filter { most.contains($0.offset) }.map(\.element)
-    }
 }
 
 /// A work or a writer: its name, what it has here, and its first places, each opening there.
@@ -143,6 +249,7 @@ struct CitationEntryView: View {
     let entry: Citations.Entry
     let expanded: Bool
     let expand: () -> Void
+    var blurbLines = 3
     let go: (Citations.Open) -> Void
 
     var body: some View {
@@ -159,12 +266,21 @@ struct CitationEntryView: View {
                 Text("\(entry.count)").font(.caption2).foregroundStyle(.secondary)
             }
             if !entry.byline.isEmpty { Text(entry.byline).font(.caption2).foregroundStyle(.secondary) }
+            // A writer's first comment on the verses stands for him (the church fathers').
+            if !entry.blurb.isEmpty, let open = entry.open {
+                Button { opened(open) } label: {
+                    blurb(entry.blurb).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("everything.blurb")
+            }
             ForEach(shown) { item in
-                Button { go(item.open) } label: {
+                Button { item.blurb.isEmpty ? go(item.open) : opened(item.open) } label: {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.title).font(.callout).multilineTextAlignment(.leading).lineLimit(2)
                         let detail = item.detail + (item.inNote ? (item.detail.isEmpty ? "" : " · ") + "in a footnote" : "")
                         if !detail.isEmpty { Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                        if !item.blurb.isEmpty { blurb(item.blurb).padding(.top, 1).accessibilityIdentifier("everything.blurb") }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -179,6 +295,24 @@ struct CitationEntryView: View {
                     .padding(.leading, entry.items.isEmpty ? 0 : 10)
             }
         }
+    }
+
+    /// A work's few lines, in the take's look (Every source on this verse): on the Mac a size under
+    /// the place's title, as the iPad's is.
+    private func blurb(_ text: String) -> some View {
+        Text(text).font(.study(Self.blurbSize)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading).lineLimit(blurbLines)
+    }
+
+    #if os(macOS)
+    static let blurbSize: CGFloat = 11.5
+    #else
+    static let blurbSize: CGFloat = 13.5
+    #endif
+
+    /// Opened from its few lines: counted for the trial (docs/trials.md).
+    private func opened(_ target: Citations.Open) {
+        FeatureUse.count(.everythingBlurbOpen)
+        go(target)
     }
 }
 

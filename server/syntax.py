@@ -108,6 +108,7 @@ CREATE INDEX units_at ON units(book, chapter, verse, position);
 CREATE INDEX frames_unit ON frames(unit);
 CREATE INDEX speeches_start ON speeches(start, end);
 CREATE INDEX units_clause ON units(clause);
+CREATE INDEX units_phrase ON units(phrase);
 CREATE INDEX bhsa_words_at ON bhsa_words(book, chapter, verse, position);
 '''
 

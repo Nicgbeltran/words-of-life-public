@@ -44,6 +44,8 @@ file (and a line below) when a repair lands.
 - [Ink at a tenth of a second: each stroke worked out the whole drawing box, and the timing log couldn't say what work ran (lane w1-ink, 2026-11-27)](reliability/ink-at-a-tenth-of-a-second-2026-11-27.md)
 - [The iPad's 3 s and 8 s stalls while he wrote: every note's handwriting read again inside the chapter's layout, one fetch of every writing piece per handwritten note (lane ipad-freezes, 2026-12-05)](reliability/the-ipads-3-s-and-8-s-stalls-2026-12-05.md)
 - [The page froze for half a second before it would move: a sermon's first save built the writing index three times, to be told yes (lane page-move-freeze, 2026-12-05)](reliability/a-sermons-first-save-built-the-writing-index-three-times-2026-12-05.md)
+- [The "fixed" 6-second freeze was the menu on selected words, and 0.180.0 made each Pencil pause slower (lane ipad-2x, 2026-12-12)](reliability/the-six-second-freeze-was-the-selection-menu-2026-12-12.md)
+- [A change on the Mac waited 50 minutes to go to iCloud: macOS counted a cancelled send job as running, and refused every one after it (lane sync-now, 2026-12-13)](reliability/a-change-waited-behind-a-send-job-that-never-ended-2026-12-13.md)
 - The box at launch held the first frame (0.160.0–0.161.0, box 1.0–5.5 s; one launch ended at 13.9 s with no frame): no drawing box before the first frame (lane w1-launch-sermon, `M/LaunchBox.swift`; decision 221)
 
 ## Diagnose what actually happened

@@ -186,9 +186,14 @@ final class WordStudyMemo {
     }
 
     /// The Bibles that render the word, in the menu's order (NASB95, the ESV, the NIV, the BSB).
+    /// Probes existence via `LIMIT 1` instead of decoding all four full breakdowns on open.
     @MainActor func bibles(_ strong: String, model: AppModel) -> [Renderings.Bible] {
         if let found = counted[strong] { return found }
-        let found = Renderings.Bible.allCases.filter { breakdown(strong, bible: $0, model: model) != nil }
+        let found = Renderings.Bible.allCases.filter { bible in
+            if breakdowns["\(strong)|\(bible.rawValue)"] != nil { return true }
+            return bible == .bsb ? model.openLibrary.hasBSBRenderings(strong)
+                : model.reference.hasRenderings(strong, bible: bible)
+        }
         counted[strong] = found
         return found
     }
@@ -211,10 +216,12 @@ final class WordStudyMemo {
         if let data = cache[key] { return data }
         let uses = model.reference.uses(strong)
         let renderings = bible.flatMap { breakdown(strong, bible: $0, model: model) }
-        let data = Data(usage: model.reference.usage(strong),
+        let meaningsCount = senseCache["\(strong)|"]?.map(\.senses.count)
+            ?? senses(strong, at: nil, model: model)?.senses.count ?? 0
+        let data = Data(usage: ReferenceData.usage(from: uses),
                         bible: bible,
                         renderings: renderings,
-                        meanings: model.openLibrary.senses(strong)?.senses.count ?? 0,
+                        meanings: meaningsCount,
                         forms: WordConcordance.formsByPlace(uses),
                         rendered: WordConcordance.renderedByPlace(renderings),
                         formRows: WordConcordance.forms(uses),
@@ -1050,7 +1057,7 @@ struct WordSourcesSection: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
                                     Text(a.title).font(Theme.cardTitle).foregroundStyle(Theme.ink)
-                                    Text(OpenLibrary.dictionaryName(a.source)).font(Theme.small).foregroundStyle(Theme.muted)
+                                    Text(model.openLibrary.dictionaryName(a.source)).font(Theme.small).foregroundStyle(Theme.muted)
                                 }
                                 Text(a.snippet).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(2)
                             }

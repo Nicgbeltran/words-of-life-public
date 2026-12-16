@@ -26,10 +26,20 @@ enum PublicEdition {
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
     }
 
-    /// The reference files the public edition carries (what Ready for Sunday checks there).
-    static var bundledLibraryNames: [String] {
-        guard let libraryFolder else { return [] }
-        return ((try? FileManager.default.contentsOfDirectory(atPath: libraryFolder.path)) ?? []).filter { $0.hasSuffix(".sqlite3") }.sorted()
+    /// The files of the library this launch reads, as `seedLibrary` put it in place: the bundled
+    /// one, or a newer one downloaded earlier (LibraryPacks). The names, not the folder: a second
+    /// download in the same session removes the folder this launch seeded from. Nil before
+    /// seeding, and always in the author's build.
+    private(set) static var seededNames: [String]?
+
+    /// The reference files the public edition reads this launch (what Ready for Sunday checks
+    /// there): the seeded library's, so a downloaded library that adds a file is counted, and a
+    /// build with nothing inside it doesn't say "all 0 files here" over a downloaded one.
+    static var libraryNames: [String] { seededNames ?? libraryNames(in: libraryFolder) }
+
+    static func libraryNames(in folder: URL?) -> [String] {
+        guard let folder else { return [] }
+        return ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".sqlite3") }.sorted()
     }
 
     /// What a folder's contents were made from, kept in that folder (never in UserDefaults, which a
@@ -44,8 +54,9 @@ enum PublicEdition {
     static func seedLibrary(into folder: URL, from bundled: URL? = libraryFolder) {
         guard let bundled else { return }
         let fm = FileManager.default
-        let names = ((try? fm.contentsOfDirectory(atPath: bundled.path)) ?? []).filter { $0.hasSuffix(".sqlite3") }.sorted()
+        let names = libraryNames(in: bundled)
         guard !names.isEmpty else { return }
+        seededNames = names
         let stamp = version(of: bundled, names: names)
         let stampFile = folder.appending(path: libraryStamp)
         let current = (try? String(contentsOf: stampFile, encoding: .utf8)) ?? ""

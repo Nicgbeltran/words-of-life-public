@@ -5,7 +5,10 @@ import XCTest
 final class IPadReliabilityUITests: XCTestCase {
     private var windowed = false
 
-    override func setUp() { continueAfterFailure = false }
+    override func setUp() {
+        continueAfterFailure = false
+        letKeyboardPromptPass()
+    }
 
     override func tearDown() {
         XCUIDevice.shared.orientation = .portrait

@@ -457,17 +457,34 @@ extension AppModel {
     func sidebarShows(_ row: SidebarPlan.Row) -> Bool {
         guard row.waitsForFirst else { return true }
         _ = revision
+        let tabID: String
+        switch row {
+        case .manuscripts: tabID = TabPage.manuscripts.id
+        case .lessons: tabID = TabPage.lessons.id
+        case .sermonPreps: tabID = TabPage.sermonPreps.id
+        default: return true
+        }
+        if tiles.contains(tabID) { return true }
+        let stamp = self.stamp(of: ["Manuscript", "Lesson", "SermonPrep"]), clean = !actions.context.hasChanges
+        if clean, let memo = sidebarShowsMemo, memo.stamp == stamp, let known = memo.has[row] { return known }
         let context = actions.context
+        let has: Bool
         switch row {
         case .manuscripts:
-            return tiles.contains(TabPage.manuscripts.id) || ((try? context.fetchCount(FetchDescriptor<Manuscript>(predicate: #Predicate { $0.deletedAt == nil }))) ?? 0) > 0
+            has = ((try? context.fetchCount(FetchDescriptor<Manuscript>(predicate: #Predicate { $0.deletedAt == nil }))) ?? 0) > 0
         case .lessons:
-            return tiles.contains(TabPage.lessons.id) || ((try? context.fetchCount(FetchDescriptor<Lesson>(predicate: #Predicate { $0.deletedAt == nil }))) ?? 0) > 0
+            has = ((try? context.fetchCount(FetchDescriptor<Lesson>(predicate: #Predicate { $0.deletedAt == nil }))) ?? 0) > 0
         case .sermonPreps:
-            return tiles.contains(TabPage.sermonPreps.id) || ((try? context.fetchCount(FetchDescriptor<SermonPrep>(predicate: #Predicate { $0.deletedAt == nil }))) ?? 0) > 0
+            has = ((try? context.fetchCount(FetchDescriptor<SermonPrep>(predicate: #Predicate { $0.deletedAt == nil }))) ?? 0) > 0
         default:
-            return true
+            has = true
         }
+        if clean {
+            var map = sidebarShowsMemo?.stamp == stamp ? sidebarShowsMemo!.has : [:]
+            map[row] = has
+            sidebarShowsMemo = (stamp, map)
+        }
+        return has
     }
 
     /// An empty page's Open the Library (w1-wave): lane navigation's one-tab-per-place call, so the

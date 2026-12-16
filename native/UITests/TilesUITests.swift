@@ -28,7 +28,7 @@ final class TilesUITests: XCTestCase {
         // No tabs or tiles kept from an earlier run at the first launch (the model reads these once).
         app.launchArguments = ["-drawingTypedWordsOpen", "NO", "-readingTabs", "()", "-readingTabs.library", "-1",
                                "-readingTabs.showing", "", "-readingTabs.tiles", "", "-besideOpen", "NO"]
-        addUIInterruptionMonitor(withDescription: "Keyboard Detected") { alert in alert.label.contains("Keyboard Detected") }
+        letKeyboardPromptPass()
         XCUIDevice.shared.orientation = .landscapeLeft
         #endif
     }

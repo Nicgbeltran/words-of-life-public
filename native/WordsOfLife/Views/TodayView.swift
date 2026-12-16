@@ -537,7 +537,7 @@ struct PlanRow: View {
     @State private var choosingDays = false
     @State private var skipping = false
     /// All days (lane plan-all-days): the sheet of every day of a calendar plan.
-    @State private var showingDays = false
+    @State private var days = AllDaysDoor()
 
     /// "Now: 412 chapters left, about 5 a day, last day 12 Dec. With 30 more days: about 4 a day,
     /// last day 11 Jan." from the same rule changePlan uses.
@@ -622,7 +622,7 @@ struct PlanRow: View {
             HStack(spacing: 8) {
                 // A calendar plan's every day and its readings (lane plan-all-days); Koechlin keeps Day by Day.
                 if calendar && status.plan.kind != Daily.koechlin {
-                    Button("All days") { showingDays = true }
+                    Button("All days") { days.open() }
                         .buttonStyle(.pill(.reading, compact: true))
                         .accessibilityIdentifier("plan-all-days")
                 }
@@ -657,7 +657,7 @@ struct PlanRow: View {
         .padding(.top, 2)
         .sheet(isPresented: $choosingDays) { ReadingDaysSheet(status: status, schedule: schedule) }
         .sheet(isPresented: $skipping) { SkipDaySheet(plan: status.plan) }
-        .sheet(isPresented: $showingDays) { PlanDaysSheet(status: status, schedule: schedule) }
+        .sheet(isPresented: $days.showing) { PlanDaysSheet(status: status, schedule: schedule) }
     }
 
     /// The days skipped, one line each with Undo (lane Plan reading days).

@@ -14,6 +14,10 @@ enum FeatureCatalog: String, CaseIterable, Sendable {
     case pageLibrary = "page.library"
     case pageLessons = "page.lessons"  // Lane w1-lesson
     case phoneTabsReorder = "phone.tabs.reorder"  // Lane iphone-tabs-reorder: a drag on the iPhone's Tabs screen that left a new order
+    case everyWorkEverything = "everywork.everything"  // Lane everything-beside: Everything turned on beside the text (a chip, the mode, All N)
+    case everyWorkDrag = "everywork.drag"  // Lane commentary-templates: a work dragged to a new place in Every source
+    case everyWorkTemplate = "everywork.template"  // Lane commentary-templates: a template made or switched to
+    case everythingBlurbOpen = "everything.blurb.open"  // Lane everything-blurbs: a work opened from its few lines in Everything
     case noteSave = "note.save"
     case noteAttach = "note.attach"
     case noteDetach = "note.detach"
@@ -28,6 +32,24 @@ enum FeatureCatalog: String, CaseIterable, Sendable {
     case toolbarPage = "toolbar.page"
     case menuAction = "menu.action"
     case noPassage = "note.noPassage"
+    // Lane trial-counters: the features on trial, one count per deliberate use.
+    case ownBookAdd = "ownBook.add"  // decision 234: a book of his own added
+    case readAloudStart = "readAloud.start"  // decision 235: a chapter or page read aloud from his Listen
+    case boardZoneAdd = "board.zone.add"  // decision 237: a zone made on a study board
+    case boardPinFromBar = "board.pin.fromBar"  // lane board-zones-pin: a passage pinned from the selection bar
+    case boardZoneTap = "board.zone.tap"  // lane board-zones-pin: a zone made by a tap or a drag raised to the least
+    case boardCardSized = "board.card.sized"  // lane board-card-grip: a card sized by its corner grip
+    case boardTextCard = "board.textcard.made"  // lane board-text-boxes: a text card typed on the board
+    case boardPinTyped = "board.pin.typed"  // lane board-add-verses: a Return of the board's Pin field that pinned cards
+    case boardPlacedAtTap = "board.placed.atTap"  // lane board-add-verses: a card put at his landing point
+    case boardCardMovedPenOn = "board.card.moved.pen"  // lane board-finger-cards: a card moved by a finger with the Pen on
+    case planAllDays = "plan.allDays"  // decision 238: All days opened from a plan's row
+    case bibleProjectListen = "bibleProject.listen"  // decision 239: a Listen link opened
+    case sideMarginOpen = "margin.side.open"  // decision 241: the page moved sideways by hand to a margin
+    case journalDayOpen = "journal.day.open"  // decision 247: a journal day's page opened
+    case photoResize = "photo.resize"  // Lane photo-handles: a photo resized by a corner handle
+    case photoCropEdge = "photo.cropEdge"  // Lane photo-handles: a photo's edge cropped by a side handle
+    case photoRotate = "photo.rotate"  // Lane photo-handles: a photo turned by its Rotate handle
     case noteWay1 = "note.way.1"
     case noteWay2 = "note.way.2"
     case noteWay3 = "note.way.3"
@@ -177,6 +199,9 @@ enum FeatureCatalog: String, CaseIterable, Sendable {
     case claudeSermon = "claude.sermon"
     case claudeSermonTemplate = "claude.sermonTemplate"
     case claudeSetCommentaryOrder = "claude.setCommentaryOrder"
+    case claudeRenameCommentaryTemplate = "claude.renameCommentaryTemplate"
+    case claudeRemoveCommentaryTemplate = "claude.removeCommentaryTemplate"
+    case claudeRestoreCommentaryTemplate = "claude.restoreCommentaryTemplate"
     case claudeSharedReading = "claude.sharedReading"
     case claudeStartPlan = "claude.startPlan"
     case claudeStudy = "claude.study"
@@ -276,8 +301,9 @@ actor FeatureUseRecorder {
     }
 
     nonisolated func enqueue(_ feature: FeatureCatalog, at date: Date) {
-        inbox.append(feature, at: date)
-        Task { await self.schedule() }
+        if inbox.append(feature, at: date) {
+            Task { await self.schedule() }
+        }
     }
 
     func start(at date: Date) {
@@ -306,6 +332,7 @@ actor FeatureUseRecorder {
 
     private func scheduledFlush() {
         timer = nil
+        inbox.clearScheduled()
         do { try flush() } catch { schedule() }
     }
 
@@ -334,6 +361,7 @@ actor FeatureUseRecorder {
             pending.removeAll(); startedAt = nil
             didFlush?()
             timer?.cancel(); timer = nil
+            inbox.clearScheduled()
         } catch {
             context.rollback()
             throw error
@@ -344,9 +372,18 @@ actor FeatureUseRecorder {
 private final class FeatureUseInbox: @unchecked Sendable {
     private let lock = NSLock()
     private var values: [(FeatureCatalog, Date)] = []
-    func append(_ feature: FeatureCatalog, at date: Date) {
+    private var scheduled = false
+    /// Returns true only on the first enqueue of a batch so clicks don't spawn a Task every time.
+    func append(_ feature: FeatureCatalog, at date: Date) -> Bool {
         lock.lock(); defer { lock.unlock() }
         values.append((feature, date))
+        guard !scheduled else { return false }
+        scheduled = true
+        return true
+    }
+    func clearScheduled() {
+        lock.lock(); defer { lock.unlock() }
+        scheduled = false
     }
     func take() -> [(FeatureCatalog, Date)] {
         lock.lock(); defer { lock.unlock() }

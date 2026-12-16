@@ -74,7 +74,12 @@ extension AppModel {
         if pickingOriginal || outliningClauses {
             pickingOriginal = false
             outliningClauses = false
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            #if os(iOS)
+            let delay = 0.45
+            #else
+            let delay = 0.15
+            #endif
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 self?.studyingAt = place
                 self?.studying = item
             }

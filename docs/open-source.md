@@ -74,6 +74,23 @@ scan runs at publish and on demand, not at every landing (it takes about 30 seco
 `WOL_PUBLIC_TREE=1 python3 -m unittest tests.test_public_tree`. The landing's suite runs only the
 same file's tests on made-up repositories.
 
+## The library
+
+The free library (decision 267) is public beside the code: GitHub refuses a file over 100 MB in a
+repository, so it is attached to a **release** of the public one, and `scripts/fetch_library.py`
+downloads it, checked against `scripts/public_library_release.json`. What may go in, and why each
+other work stays out, is `scripts/public_library.py`; what later editors added to old books is cut by
+`scripts/public_book_edits.py`; [docs/library.md](library.md) lists what is in.
+Anyone may copy these files, so a permission given to the author alone is never enough.
+
+To publish a newer one (only on the author's yes, like any publish):
+
+1. `python3 scripts/public_library.py`, then `--packs <dir>` and `--works docs/library.md`.
+2. `python3 scripts/fetch_library.py --pin <dir> --repository 1485786311`, and land the pin and the list.
+3. `python3 scripts/public_tree.py publish --remote <url> --push`.
+4. `gh release create <the pin's tag> <dir>/*.xz docs/library.md` on the public repository. Keep old
+   releases: an older commit's pin names its own.
+
 ## What the flip needs later
 
 The public tree is the first step. Before the public repository can be the trunk:

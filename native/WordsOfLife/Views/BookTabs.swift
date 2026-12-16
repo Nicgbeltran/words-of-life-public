@@ -1126,8 +1126,15 @@ private struct TabFace: View {
 
     var body: some View {
         let selected = tile.front == id
+        let canClose = {
+            #if os(iOS)
+            drag.menu?.tab != id && Date.now.timeIntervalSince(frontSince) > 0.4
+            #else
+            drag.menu?.tab != id
+            #endif
+        }
         TabFaceLook(id: id, selected: selected, ribboned: selected && active && model.tiles.tiles.count > 1, active: active,
-                    close: closes && (selected || hovering) ? { if drag.menu?.tab != id, Date.now.timeIntervalSince(frontSince) > 0.4 { model.close(tab) } } : nil)
+                    close: closes && (selected || hovering) ? { if canClose() { model.close(tab) } } : nil)
         .onChange(of: selected, initial: true) { _, now in if now { frontSince = .now } }
         .modifier(RaisedFace(raised: raised))
         // While it's dragged (or settling) it has no place in the row: TilesView draws its face at
@@ -1724,6 +1731,7 @@ struct TabOverview: View {
             return JournalDays.isJournal(uid) ? "A day’s journal page, in the drawing box" : "A sermon’s handwriting, in the drawing box"
         case .leaf: return "A handwritten page, in the drawing box"
         case .journal: return "A page for every day, the newest first"
+        case .fasterStats: return "What the behaviours on your journal days show"
         case .trash: return "What you’ve removed, ready to restore"
         case .readiness: return "What’s ready for Sunday on each device"
         case .myWords: return "The Greek and Hebrew words you kept"

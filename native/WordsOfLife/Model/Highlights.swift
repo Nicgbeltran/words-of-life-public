@@ -189,6 +189,13 @@ extension StudyActions {
                          noteUID: noteUID, role: role, meaning: meaning, in: chapter).mark
     }
 
+    /// Fast O(1) existence check for live notes (avoids loading NoteRevisions just to test emptiness).
+    func hasLiveNotes() -> Bool {
+        var d = FetchDescriptor<Note>(predicate: #Predicate { $0.deletedAt == nil })
+        d.fetchLimit = 1
+        return ((try? context.fetchCount(d)) ?? 0) > 0
+    }
+
     /// `highlight`, with the change it recorded (its HighlightAction's uid), so the ink bar's Undo
     /// takes back exactly that one (lane Pen on books; Codex's branch review).
     func highlighting(_ anchor: Anchor, color: String, style: String = "fill", preset: StylePreset? = nil, additive: Bool = false,
@@ -377,7 +384,9 @@ extension StudyActions {
     @discardableResult
     func record(before: [MarkSnapshot], after: [MarkSnapshot]) -> String {
         let ids = Set(before.map(\.uid))
-        let links = fetch(Note.self).compactMap { n in n.highlightUID.flatMap { ids.contains($0) ? ["note": n.uid, "mark": $0] : nil } }
+        let links: [[String: String]] = ids.isEmpty ? [] : fetch(Note.self, #Predicate { $0.highlightUID != nil }).compactMap { n in
+            n.highlightUID.flatMap { ids.contains($0) ? ["note": n.uid, "mark": $0] : nil }
+        }
         let encoder = JSONEncoder()
         func text<T: Encodable>(_ value: T) -> String { (try? encoder.encode(value)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]" }
         let action = HighlightAction(before: text(before), after: text(after), links: text(links))
@@ -389,7 +398,12 @@ extension StudyActions {
 
     /// The newest highlight change not yet undone.
     func latestHighlightAction() -> HighlightAction? {
-        fetch(HighlightAction.self, #Predicate { $0.undoneAt == nil }).max { $0.createdAt < $1.createdAt }
+        var descriptor = FetchDescriptor<HighlightAction>(
+            predicate: #Predicate { $0.undoneAt == nil },
+            sortBy: [SortDescriptor(\HighlightAction.createdAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return (try? context.fetch(descriptor))?.first
     }
 
     /// Puts the marks back as they were before `action`, refused if they changed since (server/store.py
@@ -409,14 +423,15 @@ extension StudyActions {
         let ids = Set(before.map(\.uid) + after.map(\.uid))
         // Every row of these marks, removed ones too: a removed row reads as absent for the check,
         // and undoing its removal clears `removedAt` on that same row (lane N2), never a second row.
-        let rows = allMarkRows().filter { ids.contains($0.uid) }
+        let idList = Array(ids)
+        let rows = marksByUIDs(ids)
         let current = rows.filter { $0.removedAt == nil }
-        let versions = fetch(MarkVersion.self)
+        let versions = idList.isEmpty ? [] : fetch(MarkVersion.self, #Predicate { idList.contains($0.markUID) })
         for id in ids {
             let now = current.first { $0.uid == id }.map(MarkSnapshot.init)
             var expectedNow = expected[id]
             if var old = expectedNow, !old.meaningKnown,
-               now?.meaningUID == nil || rows.first(where: { $0.uid == id }).flatMap({ MarkVersions.meaningAssignedAt(mark: $0, versions: fetch(MarkVersion.self)) }).map({ $0 <= action.createdAt }) == true {
+               now?.meaningUID == nil || rows.first(where: { $0.uid == id }).flatMap({ MarkVersions.meaningAssignedAt(mark: $0, versions: versions) }).map({ $0 <= action.createdAt }) == true {
                 old.meaningKnown = true; old.meaningUID = now?.meaningUID; expectedNow = old
             }
             if now != expectedNow && !(now?.sameMark(expectedNow) ?? false) {

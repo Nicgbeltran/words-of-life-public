@@ -1223,15 +1223,22 @@ struct ChapterTextView: NSViewRepresentable {
             let x = (side(shown: shown) + leftGutter + measure / 2 - shown / 2).rounded()
             return min(max(0, x), max(0, pageWidth(shown: shown) - shown))
         }
-        /// The text container's width is set here, not tracked from the view's (`scrollable()`), so
-        /// the text can leave the margin's column free at its right (and, with the margins on, the left
-        /// margin's room at its left: the inset is the text's margin and that room).
+        // AppKit offsets native mouse selection when the two horizontal insets together
+        // exceed the fixed text column's width. Keep the normal inset and position the
+        // column with its origin, shared by drawing, selection, word cards and ink.
+        private var columnX: CGFloat = 28
+        override var textContainerOrigin: NSPoint {
+            NSPoint(x: columnX, y: super.textContainerOrigin.y)
+        }
+
         func fitMeasure(width: CGFloat) {
             let wideOn = leftGutter > 0 && measure != nil
             let side = wideOn ? side(shown: shownWidth) : max(28, measure.map { ((width - gutter - $0) / 2).rounded() } ?? 28)
             let inset = wideOn ? side + leftGutter : side
-            if abs(textContainerInset.width - inset) > 0.5 {
-                textContainerInset = NSSize(width: inset, height: textContainerInset.height)
+            if abs(columnX - inset) > 0.5 {
+                columnX = inset
+                invalidateTextContainerOrigin()
+                needsDisplay = true
             }
             let wide = wideOn ? max(1, measure ?? 1) : max(1, width - gutter - side * 2)
             if let container = textContainer, abs(container.containerSize.width - wide) > 0.5 {
@@ -1262,7 +1269,7 @@ struct ChapterTextView: NSViewRepresentable {
         /// The margin's column: from the text's right edge and the gap, down the whole text.
         func placeMargin() {
             if marginLayer.superview == nil { addSubview(marginLayer) }
-            let x = textContainerInset.width + (textContainer?.containerSize.width ?? 0) + gutterGap
+            let x = textContainerOrigin.x + (textContainer?.containerSize.width ?? 0) + gutterGap
             let placed = CGRect(x: x, y: 0, width: max(0, gutter - gutterGap), height: frame.height)
             if marginLayer.frame != placed { marginLayer.frame = placed }
         }
@@ -1318,6 +1325,8 @@ struct ChapterTextView: NSViewRepresentable {
         /// scroller) since it last went home: until then it stays at home, whatever code scrolls it (a
         /// verse brought into view, a jump), so only he moves it to a margin.
         var sidewaysByHand = false
+        /// A margin opened by a scroll by hand is counted once, where the scroll ends (lane trial-counters).
+        var marginWatch: SideMarginWatch?
         override func scrollWheel(with event: NSEvent) {
             if event.scrollingDeltaX != 0, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) { sidewaysByHand = true }
             super.scrollWheel(with: event)
@@ -1379,6 +1388,7 @@ struct ChapterTextView: NSViewRepresentable {
         // Shown only where the page is wider than the tile (the margins on, a narrow tile).
         scroll.horizontalScroller = ChapterScrollView.HandScroller()
         scroll.hasHorizontalScroller = true
+        scroll.marginWatch = SideMarginWatch(scroll) { [weak scroll] in (scroll?.documentView as? QuotingTextView)?.homeX ?? 0 }
         scroll.autohidesScrollers = true
         scroll.borderType = .noBorder
         let size = scroll.contentSize
@@ -1411,6 +1421,7 @@ struct ChapterTextView: NSViewRepresentable {
         view.delegate = context.coordinator
         let click = NSClickGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.clicked(_:)))
         click.delaysPrimaryMouseButtonEvents = false
+        click.delegate = context.coordinator
         view.addGestureRecognizer(click)
         context.coordinator.textView = view
         view.onPointer = { [weak coordinator = context.coordinator, weak view] point in
@@ -1644,7 +1655,7 @@ struct ChapterTextView: NSViewRepresentable {
         view.enclosingScrollView?.reflectScrolledClipView(clip)
     }
 
-    final class Coordinator: NSObject, NSTextViewDelegate, NSPopoverDelegate {
+    final class Coordinator: NSObject, NSTextViewDelegate, NSPopoverDelegate, NSGestureRecognizerDelegate {
         var parent: ChapterTextView?
         /// The update waiting for a stroke to lift (`update`).
         var waiting: ChapterTextView?
@@ -1720,6 +1731,7 @@ struct ChapterTextView: NSViewRepresentable {
                 pendingCard?.cancel()
                 closeCard()
             } else if let old = (notification.userInfo?["NSOldSelectedCharacterRange"] as? NSValue)?.rangeValue, old.length > 0 {
+                pendingCard?.cancel()
                 selectionCleared = Date()
             }
             parent.onSelect(parent.layout.selection(for: range))
@@ -1728,6 +1740,7 @@ struct ChapterTextView: NSViewRepresentable {
         // MARK: The word card (WordCard.swift)
 
         private var pendingCard: DispatchWorkItem?
+        private var clickBeganWithSelection = false
         private var selectionCleared = Date.distantPast
         private var card: NSPopover?
         private var cardSpot: ChapterLayout.WordSpot?
@@ -1736,7 +1749,8 @@ struct ChapterTextView: NSViewRepresentable {
         /// A plain click on a word: its card, a moment later, unless it was the first of a
         /// double-click (which selects the word) or only cleared a selection.
         func clickedWord(at point: NSPoint, in view: NSTextView) {
-            guard let parent, parent.wordCard != nil, Date().timeIntervalSince(selectionCleared) > 0.6,
+            guard let parent, parent.wordCard != nil, !clickBeganWithSelection,
+                  view.selectedRange().length == 0, Date().timeIntervalSince(selectionCleared) > 0.6,
                   let manager = view.layoutManager, let container = view.textContainer else { return }
             let origin = view.textContainerOrigin
             let spot = parent.layout.word(near: point) { p in
@@ -1970,6 +1984,24 @@ struct ChapterTextView: NSViewRepresentable {
             // The first verse with its words more than a line below the top.
             guard let first = verse(rect.minY + 28) else { return }
             onVisible(first, max(first, verse(rect.maxY - 12) ?? first))
+        }
+
+        // Clearing a selection can finish before or after the click action, especially when
+        // AppKit waits to see whether the selected words are being dragged.
+        func gestureRecognizer(_ gesture: NSGestureRecognizer, shouldAttemptToRecognizeWith event: NSEvent) -> Bool {
+            if event.type == .leftMouseDown {
+                clickBeganWithSelection = (textView?.selectedRange().length ?? 0) > 0
+            }
+            return true
+        }
+
+        // NSTextView starts a press immediately to track selection. Without sharing that press
+        // the Bible's click never fires. Selection still cancels the delayed word card.
+        func gestureRecognizer(_ gesture: NSGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: NSGestureRecognizer) -> Bool {
+            guard parent?.wordCard != nil, other.view === textView,
+                  let press = other as? NSPressGestureRecognizer else { return false }
+            return press.minimumPressDuration == 0
         }
 
         @objc func clicked(_ recognizer: NSClickGestureRecognizer) {
@@ -2583,9 +2615,15 @@ struct ChapterTextView: UIViewRepresentable {
         let text: UITextView
         private var homeWidth: CGFloat = 0
         private var homeAsked = true
+        /// A margin opened by a drag is counted once, where the drag comes to rest (lane trial-counters).
+        private lazy var marginWatch = SideMarginWatch(home: { [weak self] in
+            guard let self else { return 0 }
+            return self.quoting?.homeX(shown: self.bounds.width) ?? 0
+        })
         init(text: UITextView) {
             self.text = text
             super.init(frame: .zero)
+            delegate = marginWatch
             addSubview(text)
             showsVerticalScrollIndicator = false
             alwaysBounceVertical = false

@@ -5,7 +5,8 @@ import SwiftData
 /// A place after a verse. Only settings change; the writing is immutable WritingPiece/Change rows.
 @Model
 final class WritingLeaf {
-    var uid: String = ""
+    #Index<WritingLeaf>([\.uid], [\.noteUID], [\.resource, \.book, \.chapter])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     var resource: String = StudyBible.id
     var book: String = ""
     var chapter: Int = 0
@@ -161,7 +162,7 @@ enum WritingLeaves {
     }
 
     static func elements(_ d: DrawingData) -> [WritingElement] {
-        d.strokes.map { WritingElement(id: UUID().uuidString.lowercased(), kind: "stroke", body: WritingBodies.stroke($0)) }
+        WritingBodies.strokes(d.strokes).map { WritingElement(id: UUID().uuidString.lowercased(), kind: "stroke", body: $0) }
             + d.texts.map { WritingElement.make($0, kind: "text") }
             + d.shapes.map { WritingElement.make($0, kind: "shape") }
             + d.tapes.map { WritingElement.make($0, kind: "tape") }
@@ -171,6 +172,10 @@ enum WritingLeaves {
     /// always returns the saved object's original body, never this rounded representation.
     static func canvasBody(_ element: WritingElement) -> String {
         WritingBodies.canvas(element) { uncachedCanvasBody($0) }
+    }
+    /// The same for a page of them, together.
+    static func canvasBodies(_ elements: [WritingElement]) -> [String] {
+        WritingBodies.canvases(elements) { uncachedCanvasBody($0) }
     }
     static func uncachedCanvasBody(_ element: WritingElement) -> String {
         var d = DrawingData(width: DrawingFormat.maxWidth, height: DrawingFormat.maxHeight, paper: "plain", strokes: [])
@@ -193,17 +198,19 @@ enum WritingLeaves {
     static func matchingCanvas(_ wanted: [WritingElement], among available: [WritingElement]) -> [WritingElement] {
         var exact: [BodyKey: [Int]] = [:], rounded: [BodyKey: [Int]] = [:]
         exact.reserveCapacity(available.count); rounded.reserveCapacity(available.count)
+        let availableBodies = canvasBodies(available)
         for i in available.indices.reversed() {
             exact[BodyKey(available[i].kind, available[i].body), default: []].append(i)
-            rounded[BodyKey(available[i].kind, canvasBody(available[i])), default: []].append(i)
+            rounded[BodyKey(available[i].kind, availableBodies[i]), default: []].append(i)
         }
         var used = Set<Int>(), matched = [WritingElement?](repeating: nil, count: wanted.count)
         for i in wanted.indices {
             let key = BodyKey(wanted[i].kind, wanted[i].body)
             if let index = exact[key]?.popLast() { used.insert(index); matched[i] = available[index] }
         }
-        for i in wanted.indices where matched[i] == nil {
-            let key = BodyKey(wanted[i].kind, canvasBody(wanted[i]))
+        let left = wanted.indices.filter { matched[$0] == nil }
+        for (i, body) in zip(left, canvasBodies(left.map { wanted[$0] })) {
+            let key = BodyKey(wanted[i].kind, body)
             while let index = rounded[key]?.popLast() {
                 if used.insert(index).inserted { matched[i] = available[index]; break }
             }
@@ -400,7 +407,13 @@ extension StudyActions {
         let leaf = WritingLeaf(uid: uid, anchor: leafAnchor(after: anchor), noteUID: noteUID, title: try Self.checkedTitle(title), device: device)
         leaf.order = (leaves(resource: leaf.resource, book: leaf.book, chapter: leaf.chapter)
             .filter { $0.afterVerse == leaf.afterVerse }.map(\.order).max() ?? -1) + 1
-        context.insert(leaf); keepHistoryField(leaf.uid, historyField(leaf), at: leaf.createdAt); log("leaf-added", uid, anchor.reference); if saving { try context.save() }
+        context.insert(leaf); keepHistoryField(leaf.uid, historyField(leaf), at: leaf.createdAt); log("leaf-added", uid, anchor.reference)
+        if saving {
+            // A fresh leaf of its own (no note) changes nothing the writing caches hold (lane ipad-2x).
+            let cache = LeafMigrationCache.of(context)
+            if noteUID == nil { cache.announceNewLeaf(leaf) }
+            do { try context.save() } catch { cache.announcedLeaf = nil; throw error }
+        }
         return leaf
     }
     func retitle(_ leaf: WritingLeaf, _ title: String) throws {
@@ -454,6 +467,19 @@ extension StudyActions {
         guard WritingLeaves.ofJournal(leaf) else { return nil }
         let rows = rows ?? writingPieces(place: leaf.uid)
         return rows.allSatisfy({ $0.noteUID == nil }) ? rows : nil
+    }
+
+    /// A leaf nothing is written on and nothing could have been moved to: no row of its place, and by its own stored
+    /// fields no note and no sermon (a note's or a sermon's page can be worked out from a copy of the old pictures, and
+    /// a note may simply not have arrived yet). It has no page and no element whatever else the study holds, so
+    /// `openLeaf` doesn't read the study to learn that (lane ipad-2x). The rows are counted for the arrivals check as
+    /// a reading would have counted them (`acceptedLeafPieces`); the answer is never kept. `rows` are the readable ones, and
+    /// none when the read failed, so the store is asked again for every row of the place: a piece whose file is missing,
+    /// or a count that can't be had, is never an empty leaf.
+    func nothingWritten(on leaf: WritingLeaf, rows: [WritingPiece]) -> Bool {
+        guard leaf.noteUID == nil, leaf.sessionUID == nil, rows.isEmpty, leafRowsAccepted(leaf, rows).isEmpty else { return false }
+        let place = leaf.uid
+        return (try? context.fetchCount(FetchDescriptor<WritingPiece>(predicate: #Predicate { $0.placeUID == place }))) == 0
     }
 
     /// A leaf's rows as its readers take them: those the move index accepts, which for a journal day's own
@@ -595,6 +621,31 @@ extension StudyActions {
     /// call built every page again (the pieces fetched, every stroke decoded): the note editor
     /// did so at every keystroke, and a note's questions once per ink flag (lane speed-audit).
     /// `pieces`: the leaf's rows when the caller has fetched them (a save reads them once).
+    private static let textKindNeedle = Data("\"text\"".utf8)
+
+    /// Only the typed/pasted text words shown on `leaf`, skipping stroke-only leaves and never
+    /// decoding PencilKit strokes, shapes, tapes or photos. Identical to joining `DrawingTexts.words`
+    /// over `leafPages(leaf)` without the multi-second stroke decode cost.
+    func leafTypedWords(_ leaf: WritingLeaf) -> String {
+        if let uid = leaf.noteUID, let note = note(uid), !noteHandwritingMoved(note) { return "" }
+        let cache = LeafMigrationCache.of(context), cacheable = !context.hasChanges
+        if cacheable, let pages = cache.pages[leaf.uid] {
+            return pages.map { DrawingTexts.words($0.1) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+        }
+        let rows = writingPieces(place: leaf.uid)
+        // Fast path: if no piece's raw JSON bytes mention `"text"`, this leaf has zero text boxes.
+        guard rows.contains(where: { $0.elements.range(of: Self.textKindNeedle) != nil }) else { return "" }
+        let pages = leafPageUIDs(leaf, pieces: rows)
+        return pages.compactMap { page -> String? in
+            let texts = leafElements(leaf, page: page, pieces: rows).compactMap { element -> String? in
+                guard element.kind == "text", let box = ElementValues.read(element, DrawingData.Text.self), !box.isPhoto else { return nil }
+                return box.text
+            }
+            let joined = texts.joined(separator: "\n\n")
+            return joined.isEmpty ? nil : joined
+        }.joined(separator: "\n\n")
+    }
+
     func leafPages(_ leaf: WritingLeaf, pieces rows: [WritingPiece]? = nil) -> [(String, DrawingData)] {
         let cache = LeafMigrationCache.of(context), cacheable = !context.hasChanges
         if cacheable, let known = cache.pages[leaf.uid] { return known }
@@ -739,9 +790,11 @@ extension StudyActions {
     /// Only baseline elements missing from this edit are removed; concurrent additions survive.
     @discardableResult func writeLeaf(_ leaf: WritingLeaf, page: String, baseline: [WritingElement], drawing: DrawingData,
                    replaces: [String: [String]] = [:], history: LeafWritingHistory? = nil, saving: Bool = true, continuationOf: String? = nil,
-                   appendedTo previous: DrawingData? = nil) throws -> [WritingElement] {
+                   appendedTo previous: DrawingData? = nil, toRemoved: Bool = false) throws -> [WritingElement] {
         try requireHistoryNow()
-        guard !page.isEmpty, leaf.removedAt == nil, leaf.noteUID.flatMap(note)?.deletedAt == nil else { throw Problem.message("Restore the leaf and its note before writing on it") }
+        // `toRemoved`: only the box left open on a leaf removed under it (`keepLeafDrawing`): its writing is kept with
+        // the removed leaf, which Restore brings back with it, never lost and never resurrecting the leaf.
+        guard !page.isEmpty, toRemoved || leaf.removedAt == nil, leaf.noteUID.flatMap(note)?.deletedAt == nil else { throw Problem.message("Restore the leaf and its note before writing on it") }
         // The leaf's rows, read once for the save: three fetches of them per save held the next word (lane speed-audit).
         let rows = writingPieces(place: leaf.uid)
         let geometries = leafPageGeometries(leaf, pieces: rows)
@@ -757,7 +810,12 @@ extension StudyActions {
         let stored = leaf.kind == "sermon" || WritingLeaves.onBoard(leaf) ? geometries[page] : nil
         // A sermon's page with nothing on it yet has no space to compare: its first save stays off the whole leaf's reading.
         let untouched = leaf.kind == "sermon" && !rows.contains { $0.pageUID == page }
-        let previousSpace = stored ?? (untouched ? nil : leafPages(leaf, pieces: rows).first { $0.0 == page }.map { WritingLeaves.Geometry($0.1, continuationOf: geometries[page]?.continuationOf) })
+        // A page whose latest stored space is already this one needs no reading to learn it (lane ipad-2x: the whole page
+        // put together again for its height was over half of every save as he paused). Any other space is compared with the
+        // page as it is read, as ever: a page grown past its stored height has the same space and stores nothing.
+        let unchanged = stored == nil && geometries[page] == space
+        if !unchanged, stored == nil, !untouched { ReaderWork.count("leafSpaceRead") }
+        let previousSpace = unchanged ? space : stored ?? (untouched ? nil : leafPage(leaf, page: page, pieces: rows).map { WritingLeaves.Geometry($0, continuationOf: geometries[page]?.continuationOf) })
         let geometry = previousSpace == space ? nil : space
         // A board page saved at a lift with only new strokes on it (lane study-board-zones; `previous` is the page as
         // last saved, whose elements `baseline` holds in order): only the new strokes are checked and encoded, and the

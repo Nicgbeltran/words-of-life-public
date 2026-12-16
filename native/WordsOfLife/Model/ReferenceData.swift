@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SQLite3
 
 /// The reference data the web app loads (README › Cross-references, Word study, People and places):
@@ -453,34 +454,55 @@ final class ReferenceData {
         return WordStudy(strong: strong, entry: entry, occurrences: occurrences, glosses: glosses, places: places)
     }
 
+    private final class PartsCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cache: [String: WordParts?] = [:]
+        func value(_ key: String, read: () -> WordParts?) -> WordParts? {
+            lock.lock()
+            if let known = cache[key] { lock.unlock(); return known }
+            lock.unlock()
+            let made = read()
+            lock.lock()
+            defer { lock.unlock() }
+            if cache.count >= 128 { cache.removeAll(keepingCapacity: true) }
+            cache[key] = .some(made)
+            return made
+        }
+    }
+    private let partsCache = PartsCache()
+
     /// What a Greek word is built from and, for a checked word, whether its parts still carry its
     /// meaning (WordParts.swift; server/word_parts.py). A meaning-level number (G2564G) or a plain one
     /// whose lexicon has only meanings finds its row; nil for Hebrew, a word without parts, or a word-study
     /// file built before lane word-parts (no table, so no rows).
     func parts(_ value: String) -> WordParts? {
         guard let words, let strong = Self.normalized(value), strong.hasPrefix("G") else { return nil }
-        let bare = String(strong.prefix(5))
-        var key: String?
-        words.query("""
-            SELECT strong FROM word_parts WHERE strong IN (?, ?) OR strong GLOB ? || '[A-Z]'
-            ORDER BY strong=? DESC, strong=? DESC, strong LIMIT 1
-            """, [strong, bare, bare, strong, bare]) { r in key = r.text(0) }
-        guard let key else { return nil }
-        var steps: [[WordParts.Part]] = []
-        words.query("SELECT step,part,part_strong,gloss FROM word_parts WHERE strong=? ORDER BY step,ord", [key]) { r in
-            let step = r.int(0)
-            while steps.count <= step { steps.append([]) }
-            let partStrong = r.text(2)
-            steps[step].append(WordParts.Part(text: r.text(1), strong: partStrong.isEmpty ? nil : partStrong, gloss: r.text(3)))
+        return partsCache.value(strong) {
+            let bare = String(strong.prefix(5))
+            var key: String?
+            let upper = bare + "["  // ASCII 91, immediately after 'Z' (90): uses word_parts_strong B-tree index
+            words.query("""
+                SELECT strong FROM word_parts
+                WHERE strong IN (?, ?) OR (strong >= ? AND strong < ? AND length(strong) = length(?) + 1)
+                ORDER BY strong=? DESC, strong=? DESC, strong LIMIT 1
+                """, [strong, bare, bare + "A", upper, bare, strong, bare]) { r in key = r.text(0) }
+            guard let key else { return nil }
+            var steps: [[WordParts.Part]] = []
+            words.query("SELECT step,part,part_strong,gloss FROM word_parts WHERE strong=? ORDER BY step,ord", [key]) { r in
+                let step = r.int(0)
+                while steps.count <= step { steps.append([]) }
+                let partStrong = r.text(2)
+                steps[step].append(WordParts.Part(text: r.text(1), strong: partStrong.isEmpty ? nil : partStrong, gloss: r.text(3)))
+            }
+            var found = WordParts(steps: steps.filter { !$0.isEmpty })
+            words.query("SELECT verdict,reason,source FROM word_parts_checked WHERE strong IN (?, ?) ORDER BY strong=? DESC LIMIT 1",
+                        [key, bare, key]) { r in
+                found.verdict = WordParts.Verdict(rawValue: r.text(0))
+                found.reason = r.text(1)
+                found.source = r.text(2)
+            }
+            return found.steps.isEmpty ? nil : found
         }
-        var found = WordParts(steps: steps.filter { !$0.isEmpty })
-        words.query("SELECT verdict,reason,source FROM word_parts_checked WHERE strong IN (?, ?) ORDER BY strong=? DESC LIMIT 1",
-                    [key, bare, key]) { r in
-            found.verdict = WordParts.Verdict(rawValue: r.text(0))
-            found.reason = r.text(1)
-            found.source = r.text(2)
-        }
-        return found.steps.isEmpty ? nil : found
     }
 
     /// How a word is used across the Bible: how many times in each book (most first), and in which
@@ -499,6 +521,27 @@ final class ReferenceData {
         let (match, args) = Self.bareMatch(bare)
         words.query("SELECT count(*) FROM words WHERE \(match)", args) { n = $0.int(0) }
         return n
+    }
+
+    /// Derives `Usage` directly from an already-fetched `uses(_:)` array (in rowid order), avoiding two redundant GROUP BY queries.
+    static func usage(from uses: [Use]) -> Usage {
+        var bookCounts: [String: (count: Int, first: Int)] = [:]
+        var formCounts: [String: Int] = [:]
+        for (i, u) in uses.enumerated() {
+            if var entry = bookCounts[u.book] { entry.count += 1; bookCounts[u.book] = entry }
+            else { bookCounts[u.book] = (1, i) }
+            formCounts[u.grammar, default: 0] += 1
+        }
+        var result = Usage()
+        result.byBook = bookCounts.sorted {
+            if $0.value.count != $1.value.count { return $0.value.count > $1.value.count }
+            return $0.value.first < $1.value.first
+        }.map { .init(name: $0.key, count: $0.value.count) }
+        result.forms = formCounts.sorted {
+            if $0.value != $1.value { return $0.value > $1.value }
+            return $0.key < $1.key
+        }.map { .init(name: $0.key, count: $0.value) }
+        return result
     }
 
     func usage(_ value: String) -> Usage {
@@ -640,16 +683,66 @@ final class ReferenceData {
 /// connection on another thread keeps it (each query holds its connection), and it closes when the
 /// last one lets go. Row ids may differ in a rebuilt file; pages are found by place (Reading.PageID).
 final class SQLiteReader {
-    /// One open connection, closed when nothing holds it any more.
+    /// One open connection, closed when nothing holds it any more. Keeps a small pool of prepared
+    /// statements per SQL string so hot queries skip `sqlite3_prepare_v2` parsing.
     private final class Connection {
         let handle: OpaquePointer
-        init(_ handle: OpaquePointer) { self.handle = handle }
-        deinit { sqlite3_close(handle) }
+        private let stmtLock = NSLock()
+        private var pool: [String: [OpaquePointer]] = [:]
+        private var pooledCount = 0
+        private static let maxPerSQL = 4
+        private static let maxTotal = 160
+        /// Its place among the connections this process has opened (an address could be used again).
+        let number: Int
+        private static let opened = OSAllocatedUnfairLock(initialState: 0)
+
+        init(_ handle: OpaquePointer) {
+            self.handle = handle
+            number = Self.opened.withLock { $0 += 1; return $0 }
+        }
+
+        func borrow(_ sql: String) -> (stmt: OpaquePointer?, code: Int32) {
+            stmtLock.lock()
+            if var list = pool[sql], let cached = list.popLast() {
+                if list.isEmpty { pool.removeValue(forKey: sql) } else { pool[sql] = list }
+                pooledCount -= 1
+                stmtLock.unlock()
+                return (cached, SQLITE_OK)
+            }
+            stmtLock.unlock()
+            var statement: OpaquePointer?
+            let code = sqlite3_prepare_v2(handle, sql, -1, &statement, nil)
+            return (code == SQLITE_OK ? statement : nil, code)
+        }
+
+        func giveBack(_ sql: String, _ statement: OpaquePointer, reusable: Bool) {
+            guard reusable else { sqlite3_finalize(statement); return }
+            sqlite3_reset(statement)
+            sqlite3_clear_bindings(statement)
+            stmtLock.lock()
+            let bucket = pool[sql]?.count ?? 0
+            if bucket < Self.maxPerSQL && pooledCount < Self.maxTotal {
+                pool[sql, default: []].append(statement)
+                pooledCount += 1
+                stmtLock.unlock()
+            } else {
+                stmtLock.unlock()
+                sqlite3_finalize(statement)
+            }
+        }
+
+        deinit {
+            for list in pool.values {
+                for stmt in list { sqlite3_finalize(stmt) }
+            }
+            pool.removeAll()
+            sqlite3_close(handle)
+        }
     }
 
     private let path: String
     private let lock = NSLock()
-    private var connection: Connection
+    private var connection: Connection?
     private var checkedAt: UInt64
     private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     /// How often, at most, a query checks whether the file was replaced (the tests set 0).
@@ -660,10 +753,11 @@ final class SQLiteReader {
     #endif
 
     init?(_ url: URL) {
-        guard FileManager.default.fileExists(atPath: url.path), let opened = Self.open(url.path) else { return nil }
+        // Lazy open on first query: WordsOfLifeApp.init creates 15+ readers, most unused by the first frame.
+        guard FileManager.default.isReadableFile(atPath: url.path) else { return nil }
         path = url.path
-        connection = opened
-        checkedAt = DispatchTime.now().uptimeNanoseconds
+        connection = nil
+        checkedAt = 0
     }
 
     private static func open(_ path: String) -> Connection? {
@@ -681,20 +775,23 @@ final class SQLiteReader {
         return Connection(db)
     }
 
-    /// The connection for the next query: the file at the path now, if a rebuild replaced it.
-    /// Apple's SQLite invalidates a descriptor whose file was renamed over or unlinked (it logs
-    /// "invalidated open fd"), after which every read fails with `SQLITE_IOERR_VNODE` and the
-    /// has-moved check itself fails: a failed check counts as moved.
-    private func current() -> Connection {
+    /// The connection for the next query: lazily opened on first use, or reopened if a rebuild replaced it.
+    private func current() -> Connection? {
         lock.lock()
         defer { lock.unlock() }
         let now = DispatchTime.now().uptimeNanoseconds
-        guard Double(now &- checkedAt) >= Self.recheck * 1_000_000_000 else { return connection }
+        guard let existing = connection else {
+            guard let fresh = Self.open(path) else { return nil }
+            connection = fresh
+            checkedAt = now
+            return fresh
+        }
+        guard Double(now &- checkedAt) >= Self.recheck * 1_000_000_000 else { return existing }
         checkedAt = now
         var moved: Int32 = 0
-        let checked = sqlite3_file_control(connection.handle, "main", SQLITE_FCNTL_HAS_MOVED, &moved)
-        guard checked != SQLITE_OK || moved != 0 else { return connection }
-        return reopenLocked() ?? connection
+        let checked = sqlite3_file_control(existing.handle, "main", SQLITE_FCNTL_HAS_MOVED, &moved)
+        guard checked != SQLITE_OK || moved != 0 else { return existing }
+        return reopenLocked() ?? existing
     }
 
     /// Opens the file at the path in place of `stale`, unless another query already has; nil when
@@ -735,11 +832,22 @@ final class SQLiteReader {
         }
     }
 
+    /// Which file the next query reads, and how often something else has written to it: what a kept answer is kept
+    /// under. Asked before the query, so an answer is never kept under a version newer than itself. The file's date
+    /// won't do: for up to `recheck` seconds after a rebuild replaces the file, a query may still be answered from the
+    /// old one, and that answer would be kept as the new file's. Nil when the file can't be read (nothing is kept then).
+    func version() -> String? {
+        guard let now = current() else { return nil }
+        var written = 0
+        guard run(now, "PRAGMA data_version", [], row: { written = $0.int(0) }) == SQLITE_OK else { return nil }
+        return "\(now.number)|\(written)"
+    }
+
     /// Runs a query; a failure (an older or damaged file) just returns no rows.
     /// A file replaced between two checks fails its next read with an I/O error: the query is
     /// asked again of the file at the path, once, when it had given no rows yet.
     func query(_ sql: String, _ args: [Any?] = [], row: (Row) -> Void) {
-        let first = current()
+        guard let first = current() else { return }
         var delivered = false
         let result = run(first, sql, args) { delivered = true; row($0) }
         guard result & 0xFF == SQLITE_IOERR, !delivered, let fresh = reopened(after: first), fresh !== first else { return }
@@ -750,10 +858,10 @@ final class SQLiteReader {
     /// meanwhile doesn't close it under the query. Returns the first code that wasn't a row.
     private func run(_ connection: Connection, _ sql: String, _ args: [Any?], row: (Row) -> Void) -> Int32 {
         withExtendedLifetime(connection) {
-            var statement: OpaquePointer?
-            let prepared = sqlite3_prepare_v2(connection.handle, sql, -1, &statement, nil)
-            guard prepared == SQLITE_OK, let statement else { return sqlite3_extended_errcode(connection.handle) }
-            defer { sqlite3_finalize(statement) }
+            let (maybeStmt, prepared) = connection.borrow(sql)
+            guard prepared == SQLITE_OK, let statement = maybeStmt else { return sqlite3_extended_errcode(connection.handle) }
+            var reusable = true
+            defer { connection.giveBack(sql, statement, reusable: reusable) }
             for (i, arg) in args.enumerated() {
                 let index = Int32(i + 1)
                 switch arg {
@@ -768,7 +876,11 @@ final class SQLiteReader {
                 row(Row(statement: statement))
                 step = sqlite3_step(statement)
             }
-            return step == SQLITE_DONE ? SQLITE_OK : sqlite3_extended_errcode(connection.handle)
+            if step != SQLITE_DONE {
+                reusable = false
+                return sqlite3_extended_errcode(connection.handle)
+            }
+            return SQLITE_OK
         }
     }
 }

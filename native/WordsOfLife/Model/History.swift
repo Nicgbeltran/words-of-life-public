@@ -268,9 +268,25 @@ enum History {
     /// Use N5's exact provenance rule on detached, unsaved values, with the graph bounded first.
     /// Construction never inserts a row or reads a context.
     static func markState(_ version: MarkVersionValue, graph: [MarkVersionValue], meanings: [Meaning]) -> MarkState {
-        let models = graph.map { v in MarkVersion(uid: v.id, markUID: v.mark, baseUID: v.parent, merges: v.merges,
+        markState(version, models: graph.map(markModel), meanings: meanings)
+    }
+    /// One version as the rule reads it, its snapshot written out as JSON.
+    static func markModel(_ v: MarkVersionValue) -> MarkVersion {
+        ReaderWork.count("historyMarkModels")
+        return MarkVersion(uid: v.id, markUID: v.mark, baseUID: v.parent, merges: v.merges,
             sourceMarkUID: v.sourceMark, snapshot: MarkVersions.canonical(v.snapshot), removed: v.removed, createdAt: v.at,
-            device: v.device, meaningAssignedAt: v.assignedAt, meaningSourceUID: v.source) }
+            device: v.device, meaningAssignedAt: v.assignedAt, meaningSourceUID: v.source)
+    }
+    /// Every version's state as of its own moment (the story's rows). Each version is written out once, by its place in
+    /// the list (two copies of one uid may differ), and a moment's graph takes those made by then: written out again
+    /// for every later version, his 502 versions made some 126,000, most of This Verse's History's wait (lane ipad-2x).
+    static func markStates(_ versions: [MarkVersionValue], meanings: [Meaning]) -> [MarkState] {
+        let models = versions.map(markModel)
+        return versions.map { v in
+            markState(v, models: zip(versions, models).compactMap { $0.at <= v.at ? $1 : nil }, meanings: meanings)
+        }
+    }
+    private static func markState(_ version: MarkVersionValue, models: [MarkVersion], meanings: [Meaning]) -> MarkState {
         let own = models.filter { $0.markUID == version.mark }
         let model = models.first { $0.uid == version.id }!
         let assignment = MarkVersions.meaningState(model, in: models)

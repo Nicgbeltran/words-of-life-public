@@ -187,6 +187,10 @@ struct JournalPage: View {
     /// Moved by this page's own Trash actions, so the lists are read again whatever else they bump.
     @State private var reloads = 0
     @State private var trashOpen = false
+    /// How many of the earlier days the list holds; more as he scrolls to its end.
+    @State private var earlierShown = Self.earlierStep
+    /// A tile's height of rows and some: each row given is built as the page comes forward, on screen or not.
+    static let earlierStep = 24
 
     /// From this width the months stand beside the days; narrower, the week's strip above them.
     static let wideFrom: CGFloat = 720
@@ -267,6 +271,7 @@ struct JournalPage: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         todayCard(today: today, compact: false)
+                        statsRow.padding(.top, 10)
                         earlier(compact: false)
                         trashGroup
                     }
@@ -290,6 +295,7 @@ struct JournalPage: View {
                 title
                 todayCard(today: today, compact: true).padding(.top, 16)
                 writeButton(today: today, fills: true).padding(.top, 10)
+                statsRow.padding(.top, 10)
                 weekStrip(today: today).padding(.top, 22)
                 earlier(compact: true)
                 trashGroup
@@ -454,8 +460,14 @@ struct JournalPage: View {
                 .padding(.top, 20)
                 .padding(.bottom, 4)
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(contents.earlier) { entry in
+                ForEach(contents.earlier.prefix(earlierShown)) { entry in
                     dayRow(entry, compact: compact)
+                }
+                // The next days as he scrolls near the end: a lazy stack still goes through every row it is
+                // given (lane journal-speed: 1,824 rows were most of the Journal page's freeze on five years).
+                if earlierShown < contents.earlier.count {
+                    Color.clear.frame(height: 1)
+                        .onAppear { earlierShown += Self.earlierStep }
                 }
             }
         }
@@ -547,6 +559,34 @@ struct JournalPage: View {
             .tracking(1.8)
             .textCase(.uppercase)
             .foregroundStyle(color)
+    }
+
+    /// The way to FASTER Scale Statistics (lane faster-stats): a plain row, never a second main button,
+    /// and no figure on it (this page counts nothing). Absent, not dimmed, on the public edition and
+    /// without the behaviours' file.
+    @ViewBuilder private var statsRow: some View {
+        if model.showsFasterStats {
+            Button { model.showFasterStats() } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "chart.bar")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                    Text(FasterStats.title)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    chevron
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.rule, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("What the behaviours on your journal days show")
+            .accessibilityIdentifier("journal.fasterStats")
+        }
     }
 
     private var chevron: some View {

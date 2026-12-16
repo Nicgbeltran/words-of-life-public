@@ -13,6 +13,8 @@
 #     -derivedDataPath native/build/gate-hooks ONLY_ACTIVE_ARCH=YES ARCHS=arm64
 #     'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG CLOUD_SYNC' build-for-testing   (under the shared lock)
 set -euo pipefail
+# One toolchain everywhere: the gate builds with this Xcode (release-gate.sh), whatever xcode-select says.
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 NATIVE="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="$NATIVE/../.local/sim-try"
 APP="$NATIVE/build/gate-hooks/Build/Products/Release-iphonesimulator/WordsOfLife.app"

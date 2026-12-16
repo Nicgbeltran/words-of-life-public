@@ -37,6 +37,20 @@ MODELS = '''enum StudySchema {{
 }}
 '''
 SEED_HEAD = 'version\tbuild\tcommit\tsent\tplatforms\thow\n'
+# A kind of record with its fields: stored ones, and the computed, @Transient and static ones that aren't.
+NOTE_MODEL = '''import SwiftData
+
+@Model
+final class Note {{
+    var uid: String = ""
+    @Attribute(.allowsCloudEncryption) var body: String = ""
+{extra}    var preview: String {{ String(body.prefix(40)) }}
+    @Transient var drawn = false
+    static let kind = "note"
+
+    init() {{}}
+}}
+'''
 
 
 def load():
@@ -159,6 +173,22 @@ class StatusTests(Case):
         self.assertIn('expires in 86 days', self.tf.short_line(found))
         self.assertNotIn('inferred', self.tf.short_line(found), 'a tag names its commit')
 
+    def test_new_fields_on_a_kind_of_record_already_deployed_are_named_too(self):
+        # 2026-12-06: five fields reached main after the 12-01 deploy, and 0.170.0 carried them unseen.
+        repo = self.repo
+        repo.seed('0.1.0', '5.2611291558', repo.base, '2026-11-29')
+        repo.commit('deployed', {'native/WordsOfLife/Model/Note.swift': NOTE_MODEL.format(extra=''),
+                                 'native/tools/public-cloudkit-fields.txt': 'Note.body\nNote.uid\n'})
+        repo.land('side', {'native/WordsOfLife/Model/Note.swift': NOTE_MODEL.format(extra='    var side: String = ""\n')})
+        repo.push()
+        found = self.tf.status(repo.root, today=datetime.date(2026, 12, 5))
+        self.assertEqual(found['fields'], ['Note.side'])
+        self.assertIn('1 new field needs the public iCloud schema deployed first (Note.side)', self.tf.short_line(found))
+        long = self.tf.long_text(found)
+        self.assertIn('Note.side', long)
+        self.assertIn('A send is refused until that is done', long)
+        self.assertNotIn('Names are all this compares', long)
+
     def test_new_models_are_named_because_they_block_a_send(self):
         repo = self.repo
         repo.seed('0.1.0', '5.2611291558', repo.base, '2026-11-29')
@@ -170,19 +200,25 @@ class StatusTests(Case):
                       self.tf.short_line(found))
         long = self.tf.long_text(found)
         self.assertIn('A send is refused until that is done', long)
-        self.assertIn("Names are all this compares", long)
+        self.assertNotIn("Names are all this compares", long, 'fields are compared too since 2026-12-06')
         for word in ('HEAD', 'origin/main', 'new model', 'deployed schema'):
             self.assertNotIn(word, long)
 
-    def test_the_long_text_says_names_only_and_no_same_as_the_deployed_schema(self):
+    def test_the_long_text_says_what_it_compared_and_no_same_as_the_deployed_schema(self):
         repo = self.repo
         repo.seed('0.1.0', '5.2611291558', repo.base, '2026-11-29')
         long = self.tf.long_text(self.tf.status(repo.root, today=datetime.date(2026, 12, 5)))
         self.assertNotIn('the same as', long)
         self.assertIn('match the list written when the public iCloud schema was last deployed', long)
-        self.assertIn("a new field on a kind of record that is already there also needs a deploy", long)
+        self.assertIn("Fields: couldn't be read here", long, 'this repository has no deployed field list')
         self.assertIn('Main on GitHub is at', long)
         self.assertIn('expires in 84 days, on 2027-02-27', long)
+        repo.commit('fields listed', {'native/WordsOfLife/Model/Note.swift': NOTE_MODEL.format(extra=''),
+                                      'native/tools/public-cloudkit-fields.txt': 'Note.body\nNote.uid\n'})
+        repo.push()
+        long = self.tf.long_text(self.tf.status(repo.root, today=datetime.date(2026, 12, 5)))
+        self.assertIn('Fields: every stored field of a kind of record already deployed is on the list', long)
+        self.assertNotIn('the same as', long)
 
     def test_days_until_the_sent_build_stops_opening(self):
         repo = self.repo
@@ -525,7 +561,7 @@ class TestflightScriptTests(Case):
         self.assertEqual(done.returncode, 1)
         self.assertIn('differ by name from shared/public-cloudkit-models.txt', done.stderr)
         self.assertIn('A new kind of record needs the public iCloud schema deployed first', done.stderr)
-        self.assertIn("and this check can't see it.)", done.stderr)
+        self.assertNotIn("this check can't see it", done.stderr, 'fields are checked next, since 2026-12-06')
         self.assertNotIn('the same as the deployed schema', done.stderr)
         self.assertRegex(done.stderr, r'(?m)^\s+OwnBook$')
         self.assertRegex(done.stderr, r'(?m)^\s+Zone$')
@@ -537,6 +573,33 @@ class TestflightScriptTests(Case):
         self.assertNotIn('May this checkout be sent', dry.stdout)
         self.assertIn("note: the study's kinds of record differ by name", dry.stdout)
         self.assertIn('Building the free library', dry.stdout, 'it went on to the build (which this repository lacks)')
+
+    def test_a_field_not_on_the_deployed_list_is_refused_even_with_anyway(self):
+        repo = self.repo
+        head = repo.commit('a new field', {'native/WordsOfLife/Model/Note.swift': NOTE_MODEL.format(extra='    var side: String = ""\n'),
+                                           'native/tools/public-cloudkit-fields.txt': 'Note.body\nNote.uid\n'})
+        repo.push()
+        done = run_testflight(repo, green=repo.green(head))
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn('fields not in native/tools/public-cloudkit-fields.txt', done.stderr)
+        self.assertRegex(done.stderr, r'(?m)^\s+Note\.side$')
+        self.assertNotRegex(done.stderr, r'(?m)^\s+Note\.(body|uid|preview|drawn|kind)$')
+        for step in ('WOL_INIT_CLOUDKIT_SCHEMA=1', 'Deploy Schema Changes', '--fields > native/tools/public-cloudkit-fields.txt'):
+            self.assertIn(step, done.stderr)
+        self.assertNotIn('Building the free library', done.stdout)
+        anyway = run_testflight(repo, '--anyway', 'only the Internal group gets it', green=repo.green(head))
+        self.assertEqual(anyway.returncode, 1, anyway.stdout + anyway.stderr)
+        self.assertIn('Note.side', anyway.stderr)
+        self.assertNotIn('Building the free library', anyway.stdout)
+        dry = run_testflight(repo, '--unsigned')
+        self.assertIn('note: the study has fields not in native/tools/public-cloudkit-fields.txt (Note.side)', dry.stdout)
+        self.assertIn('Building the free library', dry.stdout, 'a dry run only notes it')
+        # Deployed and listed: the same build goes on.
+        listed = repo.commit('deployed again', {'native/tools/public-cloudkit-fields.txt': 'Note.body\nNote.side\nNote.uid\n'})
+        repo.push()
+        ok = run_testflight(repo, green=repo.green(listed))
+        self.assertNotIn('Not sent', ok.stderr)
+        self.assertIn('Building the free library', ok.stdout)
 
     def test_a_green_main_passes_the_checks_and_reaches_the_build(self):
         repo = self.repo

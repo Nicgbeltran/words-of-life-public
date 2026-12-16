@@ -56,6 +56,7 @@ enum Store {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
         let url = folder.appending(path: "Study.store")
+        readAhead(url)
         let schema = Schema(StudySchema.models)
         copyBeforeSchemaChange(url, schema: schema)
         n2Backup = copyBeforeWritingPieces(url)
@@ -91,16 +92,41 @@ enum Store {
         }
     }
 
+    /// Asks the system to bring the store's file into its disk cache while the launch gets on (lane ipad-2x): the
+    /// launch's check of the writing reads it a page at a time, 407 ms of a cold disk on the Mac and about 0.8 s on
+    /// the iPad; 25 ms with this asked first. Read-only, and it changes nothing read. Called only before anything
+    /// opens the store: closing any handle on a file drops every lock this process has on it, SQLite's too.
+    @discardableResult
+    static func readAhead(_ url: URL, limit: Int64 = 1 << 30) -> Int64 {
+        let handle = open(url.path, O_RDONLY)
+        guard handle >= 0 else { return 0 }
+        defer { close(handle) }
+        var about = stat()
+        guard fstat(handle, &about) == 0 else { return 0 }
+        let size = min(Int64(about.st_size), limit)
+        var at: Int64 = 0
+        while at < size {
+            let count = min(size - at, 1 << 26)
+            var advice = radvisory(ra_offset: off_t(at), ra_count: Int32(count))
+            guard fcntl(handle, F_RDADVISE, &advice) != -1 else { return at }
+            at += count
+        }
+        return at
+    }
+
     /// The store's three files (SQLite keeps recent changes in -wal until it checkpoints).
     static func files(_ url: URL) -> [URL] {
         ["", "-wal", "-shm"].map { url.deletingLastPathComponent().appending(path: url.lastPathComponent + $0) }
     }
 
-    /// A short description of every model and attribute; when it changes, SwiftData migrates the
-    /// store as it opens.
+    /// A short description of every model and attribute (with its hash modifier, which forces a migration), and each
+    /// model's indexes (lane journal-speed: an index added migrates the store as an attribute does, so it takes the
+    /// copy first); when it changes, SwiftData migrates the store as it opens.
     static func fingerprint(_ schema: Schema) -> String {
         schema.entities.sorted { $0.name < $1.name }.map { entity in
-            entity.name + "(" + entity.attributes.map { "\($0.name):\(String(describing: $0.valueType))" }.sorted().joined(separator: ",") + ")"
+            let indexes = entity.indices.map { $0.joined(separator: "+") }.sorted()
+            return entity.name + "(" + entity.attributes.map { "\($0.name):\(String(describing: $0.valueType))" + ($0.hashModifier.map { "#" + $0 } ?? "") }.sorted().joined(separator: ",") + ")"
+                + (indexes.isEmpty ? "" : "[" + indexes.joined(separator: ",") + "]")
         }.joined(separator: ";")
     }
 
@@ -112,9 +138,12 @@ enum Store {
 
     /// Before a build with changed models opens the store (and migrates it), a copy of it as it
     /// was goes to Backups/before-schema-<time> (the web app's before-*-upgrade copies). The
-    /// newest five are kept.
+    /// newest five are kept. Checked file by file (lane ipad-2x): a copy that failed part way, on a full iPad say, is
+    /// taken away again and no older copy with it. The store still opens, as it always did, and the sync details say
+    /// this update was made without a copy (`schemaCopyFailed`).
     static func copyBeforeSchemaChange(_ url: URL, schema: Schema, now: Date = .now) {
         let fm = FileManager.default
+        schemaCopyFailed = false
         guard fm.fileExists(atPath: url.path),
               (try? String(contentsOf: schemaFile(url), encoding: .utf8)) != fingerprint(schema) else { return }
         LaunchPhases.fact(.schemaChanged)
@@ -123,15 +152,44 @@ enum Store {
         stamp.dateFormat = "yyyy-MM-dd-HHmmss"
         stamp.locale = Locale(identifier: "en_US_POSIX")
         let target = backups.appending(path: "before-schema-\(stamp.string(from: now))", directoryHint: .isDirectory)
-        try? fm.createDirectory(at: target, withIntermediateDirectories: true)
         // External-storage attributes (drawings and source chapters) live beside SQLite, in a
         // hidden folder. A database copy without it cannot recover those records.
-        let support = url.deletingLastPathComponent().appending(path: ".Study_SUPPORT", directoryHint: .isDirectory)
-        for file in files(url) + [support] where fm.fileExists(atPath: file.path) {
-            try? fm.copyItem(at: file, to: target.appending(path: file.lastPathComponent))
+        let folder = url.deletingLastPathComponent(), support = folder.appending(path: ".Study_SUPPORT", directoryHint: .isDirectory)
+        let sources = (files(url) + [support]).filter { fm.fileExists(atPath: $0.path) }
+        var made = false
+        do {
+            try fm.createDirectory(at: backups, withIntermediateDirectories: true)
+            try fm.createDirectory(at: target, withIntermediateDirectories: false)
+            made = true
+            for file in sources { try fm.copyItem(at: file, to: target.appending(path: file.lastPathComponent)) }
+            guard try sizes(of: sources, in: folder) == sizes(of: sources, in: target) else { throw CocoaError(.fileWriteUnknown) }
+        } catch {
+            log.error("The copy before a schema change failed: \(String(describing: error), privacy: .public)")
+            if made { try? fm.removeItem(at: target) }
+            schemaCopyFailed = true
+            return
         }
         let older = ((try? fm.contentsOfDirectory(atPath: backups.path)) ?? []).filter { $0.hasPrefix("before-schema-") }.sorted(by: >)
         for name in older.dropFirst(5) { try? fm.removeItem(at: backups.appending(path: name)) }
+    }
+
+    /// Every file under `root` that came from `sources` (a file, or a folder's files), by its path there, with its size:
+    /// what a copy is checked by. The paths are asked for relative to the folder (`subpathsOfDirectory`): an app's
+    /// folder on the iPad is reached through a link (/var), an enumerator answers with the real path, and a path cut
+    /// to length from that never matched its copy's (lane ipad-2x: a good copy would have been refused).
+    private static func sizes(of sources: [URL], in root: URL) throws -> [String: Int] {
+        let fm = FileManager.default
+        var result: [String: Int] = [:]
+        for source in sources {
+            let name = source.lastPathComponent, copy = root.appending(path: name)
+            let here = try fm.attributesOfItem(atPath: copy.path)
+            guard here[.type] as? FileAttributeType == .typeDirectory else { result[name] = here[.size] as? Int ?? -1; continue }
+            for path in try fm.subpathsOfDirectory(atPath: copy.path) {
+                let file = try fm.attributesOfItem(atPath: copy.appending(path: path).path)
+                if file[.type] as? FileAttributeType == .typeRegular { result[name + "/" + path] = file[.size] as? Int ?? -1 }
+            }
+        }
+        return result
     }
 
     /// Lane N2's copy: whether the background move of writing into pieces may run (a copy of the
@@ -139,9 +197,13 @@ enum Store {
     static var n2Backup = false
     static var n3Backup = false
     static var n4Backup = false
+    /// The copy before this launch's schema change couldn't be made (`copyBeforeSchemaChange`).
+    static var schemaCopyFailed = false
 
     /// A separate checked, permanent backup. Every copied file (WAL/SHM and external assets too)
     /// is verified before the marker is written; failure leaves migration disabled.
+    /// Its check is left as it was (lane ipad-2x): on the iPad it refuses every copy (the /var link, `sizes`), so N3's and
+    /// N4's moves have never run there, and mending it would start them. That is a change of its own, not this lane's.
     static func copyBeforeLeaves(_ url: URL, now: Date = .now, markerName: String = "Study.n3-backup", prefix: String = "before-n3-leaves-") -> Bool {
         let fm = FileManager.default, folder = url.deletingLastPathComponent()
         let marker = folder.appending(path: markerName)

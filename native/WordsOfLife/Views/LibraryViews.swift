@@ -658,7 +658,7 @@ struct ArticleRowButton: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(article.title).font(.callout.weight(.semibold))
-                Text(OpenLibrary.dictionaryName(article.source)).font(.caption2).foregroundStyle(.secondary)
+                Text(model.openLibrary.dictionaryName(article.source)).font(.caption2).foregroundStyle(.secondary)
                     .padding(.horizontal, 5).background(Capsule().stroke(.secondary.opacity(0.35)))
             }
             if !article.snippet.isEmpty { Text(article.snippet).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
@@ -815,6 +815,34 @@ struct LibraryPageView: View {
     }
 
     var body: some View {
+        Group {
+            if !Device.isPhone, case .studyBoard(let id) = page {
+                // The Study board fills its tab, tile or sheet as the sermon's box does: a GeometryReader in a
+                // vertical ScrollView is given no height and took only its 540 minimum, an empty band under it
+                // (lane board-fill-pan, the author 2026-12-07). The iPhone's read-only board keeps scrolling.
+                StudyBoardPage(initialBoardUID: id, close: close)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    #if os(iOS)
+                    // The ScrollView took the keyboard; the board (and Book notes' canvas) must not shrink under it,
+                    // as DrawingSheet keeps the sermon's box.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    #endif
+            } else {
+                scrolling
+            }
+        }
+        .environment(\.guideSelection, isGuide ? guide : nil)
+        // The Topic Guide's one save place, at the foot while anything is ticked (a bottom inset: the last
+        // row stays reachable).
+        .safeAreaInset(edge: .bottom) { if isGuide { GuideSaveBar(selection: guide) } }
+        .navigationTitle(title)
+        .toolbar { if !inTab { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } } }
+        .background(inTab ? Theme.page : Color.clear)
+    }
+
+    /// Every page but the Mac's and iPad's Study board: in a scroll view, at a reading width.
+    private var scrolling: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 Group {
@@ -878,13 +906,6 @@ struct LibraryPageView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .environment(\.guideSelection, isGuide ? guide : nil)
-        // The Topic Guide's one save place, at the foot while anything is ticked (a bottom inset: the last
-        // row stays reachable).
-        .safeAreaInset(edge: .bottom) { if isGuide { GuideSaveBar(selection: guide) } }
-        .navigationTitle(title)
-        .toolbar { if !inTab { ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) } } }
-        .background(inTab ? Theme.page : Color.clear)
     }
 
     private var title: String { Self.title(page) }
@@ -1007,7 +1028,7 @@ struct ArticlePage: View {
                 }
                 FlowLayout {
                     ForEach(article.also) { a in
-                        PushLink(value: OpenLibrary.Page.article(a.id)) { Chip(text: "Also in \(OpenLibrary.dictionaryName(a.source))") }
+                        PushLink(value: OpenLibrary.Page.article(a.id)) { Chip(text: "Also in \(model.openLibrary.dictionaryName(a.source))") }
                             .buttonStyle(.plain)
                     }
                     PushLink(value: OpenLibrary.Page.guide(article.row.title)) { Chip(text: "Topic Guide on “\(article.row.title)”", icon: "safari") }
@@ -1363,7 +1384,7 @@ struct ArticlesNamed: View {
             Section("In the Bible dictionaries") {
                 FlowLayout {
                     ForEach(found) { a in
-                        Button { open(.article(a.id)) } label: { Chip(text: OpenLibrary.dictionaryName(a.source), icon: "character.book.closed") }
+                        Button { open(.article(a.id)) } label: { Chip(text: model.openLibrary.dictionaryName(a.source), icon: "character.book.closed") }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("reference.dictionary." + a.source)
                     }

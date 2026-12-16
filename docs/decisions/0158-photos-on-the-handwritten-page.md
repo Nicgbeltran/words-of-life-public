@@ -1,7 +1,7 @@
 # 158. Photos on the handwritten page (2026-10-29)
 
 Status: In force. Area: Notes, ink and writing. Lane: docs/lanes/page-photos.md. Shipped in
-0.115.0.
+0.115.0. Amended by 261: a tapped photo has corner, side and Rotate handles in place of its two pills.
 
 The author, 2026-10-29: "add as an option for writing the ability to take photos and add them onto the
 note/access my library and add to it. Also be able to access my files and add."

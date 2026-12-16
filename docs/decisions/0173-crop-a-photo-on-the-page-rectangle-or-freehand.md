@@ -2,7 +2,7 @@
 
 Status: In force. Area: Notes, ink and writing. Lane: docs/lanes/photo-crop.md. Shipped in
 0.127.0. Amends decision 158 for crop only (page-photos' no-go "No photo editing (crop,
-filters, markup inside the photo)" keeps filters and markup out).
+filters, markup inside the photo)" keeps filters and markup out). Amended by 261: a side handle crops that edge too.
 
 The author, 2026-10-31, with a screenshot of GoodNotes' Freehand Crop Tool: "make it the case that I
 can crop, just like the goodnotes functionality for the images I add".

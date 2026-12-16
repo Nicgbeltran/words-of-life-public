@@ -81,12 +81,25 @@ enum PrayerUI {
         var hands: [HandSnapshot] = []
         var removed: [PrayerItem] = []
         var richerSchedules = Set<String>()
-        func identities(for uid: String) -> Set<String> { mergedUIDs[uid] ?? mergedUIDs.first(where: { $0.value.contains(uid) })?.value ?? [uid] }
-        func canonicalUID(for uid: String) -> String { mergedUIDs.first(where: { $0.value.contains(uid) })?.key ?? uid }
+        func identities(for uid: String) -> Set<String> {
+            if let direct = mergedUIDs[uid] { return direct }
+            if let canon = canonicalByUID[uid], let set = mergedUIDs[canon] { return set }
+            return mergedUIDs.first(where: { $0.value.contains(uid) })?.value ?? [uid]
+        }
+        func canonicalUID(for uid: String) -> String {
+            canonicalByUID[uid] ?? mergedUIDs.first(where: { $0.value.contains(uid) })?.key ?? uid
+        }
         var mergedUIDs: [String: Set<String>] = [:]
+        var canonicalByUID: [String: String] = [:]
+        var liveEventDaysByCanonical: [String: Set<String>] = [:]
         var rotationEvents: [Prayers.Event] {
-            var canonical: [String: String] = [:]
-            for (destination, sources) in mergedUIDs { for uid in sources { canonical[uid] = destination } }
+            let canonical: [String: String]
+            if !canonicalByUID.isEmpty || mergedUIDs.isEmpty { canonical = canonicalByUID }
+            else {
+                var map: [String: String] = [:]
+                for (destination, sources) in mergedUIDs { for uid in sources { map[uid] = destination } }
+                canonical = map
+            }
             return events.map { event in
                 var result = event
                 if let uid = result.prayerUID { result.prayerUID = canonical[uid] ?? uid }
@@ -94,6 +107,9 @@ enum PrayerUI {
             }
         }
         func hasPrayerEvidence(_ uid: String, on day: String) -> Bool {
+            if !liveEventDaysByCanonical.isEmpty {
+                return liveEventDaysByCanonical[canonicalUID(for: uid)]?.contains(day) ?? false
+            }
             let sources = identities(for: uid)
             return events.contains { $0.isLive && $0.on == day && $0.prayerUID.map(sources.contains) == true }
         }
@@ -117,7 +133,8 @@ enum PrayerUI {
             return all.sorted { ($0.day, $0.id) > ($1.day, $1.id) }
         }
         func selected(_ items: [PrayerItem], filter: Filter) -> [PrayerItem] {
-            let terms = filter.search.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).split(whereSeparator: \.isWhitespace).map(String.init)
+            let trimmed = filter.search.trimmingCharacters(in: .whitespacesAndNewlines)
+            let terms = trimmed.isEmpty ? [] : trimmed.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).split(whereSeparator: \.isWhitespace).map(String.init)
             let selected = items.filter { item in
                 let d = item.details
                 let state = PrayerWU2.state(item)
@@ -127,13 +144,24 @@ enum PrayerUI {
                       filter.person == "all" || (d?.personUID ?? "name/" + (d?.personName ?? "")) == filter.person,
                       filter.schedule == "all" || (filter.schedule == "richer" ? richerSchedules.contains(item.id) : d?.prayOnKind == filter.schedule),
                       filter.source == "all" || item.kind.rawValue == filter.source else { return false }
+                guard !terms.isEmpty else { return true }
                 let sources = identities(for: item.id).sorted()
                 let developments = sources.flatMap { updates[$0, default: []] }.filter { !$0.removed }.map(\.text)
                 let answerHistory = sources.flatMap { answers[$0, default: []] }.map(\.text)
                 let text = ([item.title, d?.personName ?? "", d?.body ?? "", item.answer] + developments + answerHistory).joined(separator: "\n").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
                 return terms.allSatisfy { text.contains($0) }
             }
-            let lastPrayed = Dictionary(grouping: rotationEvents.filter(\.isLive).compactMap { event -> (String, String)? in event.prayerUID.map { ($0, event.on) } }, by: { $0.0 }).mapValues { $0.map { $0.1 }.max() ?? "" }
+            let lastPrayed: [String: String]
+            if filter.sort == .lastPrayed {
+                var latest: [String: String] = [:]
+                for event in events where event.isLive {
+                    guard let rawUID = event.prayerUID else { continue }
+                    let uid = canonicalUID(for: rawUID)
+                    if let current = latest[uid] { if event.on > current { latest[uid] = event.on } }
+                    else { latest[uid] = event.on }
+                }
+                lastPrayed = latest
+            } else { lastPrayed = [:] }
             return selected.sorted { a, b in
                 switch filter.sort {
                 case .title: return (a.title.localizedLowercase, a.id) < (b.title.localizedLowercase, b.id)
@@ -225,7 +253,14 @@ enum PrayerUI {
         }.sorted { ($0.day, $0.candidate, $0.id) > ($1.day, $1.candidate, $1.id) }
         let projection = try PrayerMergeProjection(actions)
         for uid in Set(revisions.map(\.prayerUID) + updates.map(\.prayerUID) + events.compactMap(\.prayerUID) + Array(projection.redirects.keys) + Array(projection.redirects.values)) {
-            result.mergedUIDs[try projection.canonical(uid), default: []].insert(uid)
+            let canon = try projection.canonical(uid)
+            result.mergedUIDs[canon, default: []].insert(uid)
+            result.canonicalByUID[uid] = canon
+        }
+        for event in events where event.isLive {
+            if let uid = event.prayerUID {
+                result.liveEventDaysByCanonical[result.canonicalUID(for: uid), default: []].insert(event.on)
+            }
         }
         result.removed = actions.prayers(includeRemoved: true).filter(\.isRemoved)
         return result

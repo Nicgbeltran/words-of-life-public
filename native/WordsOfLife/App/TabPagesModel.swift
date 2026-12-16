@@ -426,6 +426,27 @@ extension AppModel {
         }
     }
 
+    /// FASTER Scale Statistics (lane faster-stats), from its row on the Journal page: a tab beside the
+    /// Journal's on the Mac and the iPad; on the iPhone pushed after the Journal page, Back to it.
+    func showFasterStats() {
+        guard showsFasterStats else { return }
+        if Device.isPhone {
+            JournalRoutes.shared.statsPage = true
+        } else {
+            openPage(.fasterStats)
+        }
+    }
+
+    /// Whether the statistics are offered: his edition, with the behaviours' file on the device.
+    var showsFasterStats: Bool { JournalDays.printsFaster && !FasterScale.stages.isEmpty }
+
+    /// The journal days' behaviours, read for the statistics page (one per study).
+    var fasterCheckIns: FasterCheckIns { FasterCheckIns.of(context) }
+
+    func refreshFasterStats(period: Int, today: String) async {
+        await fasterCheckIns.refresh(actions, period: period, today: today)
+    }
+
     /// A page's name in its tab. A name read from a reference file is read once per window.
     func title(of page: TabPage) -> String {
         switch page {
@@ -445,6 +466,7 @@ extension AppModel {
             return made
         case .leaf(let uid): return leafTabTitle(uid)
         case .journal: return "Journal"
+        case .fasterStats: return FasterStats.title
         case .trash: return "Trash"
         case .readiness: return "Ready for Sunday"
         case .myWords: return "My words"
@@ -533,6 +555,7 @@ extension TabPage {
         case .lessons: "lessons"  // Lane w1-lesson
         case .lesson: "lesson"
         case .journal: "journal"  // Lane journal
+        case .fasterStats: "faster"  // Lane faster-stats
         }
     }
 }
@@ -542,4 +565,6 @@ extension TabPage {
 @MainActor @Observable final class JournalRoutes {
     static let shared = JournalRoutes()
     var phonePage = false
+    /// FASTER Scale Statistics, pushed after the Journal page (lane faster-stats).
+    var statsPage = false
 }

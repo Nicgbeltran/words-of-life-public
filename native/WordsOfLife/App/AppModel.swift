@@ -415,29 +415,72 @@ final class AppModel {
     var revealToken = 0
     /// Takes the selection off the chapter's text view too (Make room, PageWritingSession.swift).
     var deselectToken = 0
+    /// The drawing box open in this window. A save as he pauses replaces only what the box was opened with and has
+    /// kept since (`keepSavedPage`), which nothing but the box shows: that tells nobody else, where it used to draw
+    /// the whole window again, sidebar, menus, tabs and Bible page, at every pause in the writing (lane ipad-2x).
     var drawing: DrawingRequest? {
-        didSet {
-            // w1-launch-sermon: a page recovered at launch and still waiting is set aside before another box can write over it (LaunchBox.swift).
-            if oldValue == nil, drawing != nil { setWaitingRecoveryAsideIfAnotherBoxOpens(drawing) }
-            if (drawing != nil) != (oldValue != nil) {
-                // w1-launch-sermon: the launch's own box, opened after the frame, isn't his doing and doesn't end its measure.
-                if drawing != nil, launchBox.opening { TimingLog.ownWork(.box) }
-                else { TimingLog.action(drawing != nil ? "drawing box.open" : "drawing box.close") }
-            }
-            if drawing != nil { LaunchPhases.mark(.box) }
-            if drawing != nil { handwritingIndex?.writing(self, true) }
-            else { handwritingIndex?.writing(self, false) }
-            boxRequestChanged(from: oldValue)  // lane leaf-tabs (Model/BoxTabs.swift)
-            if drawing == nil, let oldValue { sermonBoxEnded(oldValue); leafBoxEnded(oldValue); boardBoxEnded(oldValue); settleScrollWriting() }
-            journalBoxIs(drawing)  // lane journal: which journal day's page is open, for citing (App/JournalModel.swift)
+        get { access(keyPath: \.drawing); return drawingHeld }
+        set { withMutation(keyPath: \.drawing) { drawingIs(newValue) } }
+    }
+    @ObservationIgnored private var drawingHeld: DrawingRequest?
+    /// The box's own saves, for the box alone (`DrawingSheet.request`).
+    private(set) var drawingSaves = 0
+
+    /// The open box goes on with the page just saved. Told to the box alone when the saved page is all that differs;
+    /// anything else (another box, a note's page that became its own leaf) goes to everyone, as ever.
+    func keepSavedPage(_ request: DrawingRequest) {
+        guard var same = drawingHeld, same.id == request.id else { drawing = request; return }
+        same.initial = request.initial
+        same.leafBaseline = request.leafBaseline; same.leafReplacements = request.leafReplacements
+        same.questions = request.questions; same.questionsBaseline = request.questionsBaseline
+        same.questionsNeedingComparison = request.questionsNeedingComparison
+        guard same == request else { drawing = request; return }
+        ReaderWork.count("boxSavedQuietly")
+        drawingIs(request)
+        drawingSaves += 1
+    }
+
+    private func drawingIs(_ request: DrawingRequest?) {
+        let oldValue = drawingHeld
+        drawingHeld = request
+        // w1-launch-sermon: a page recovered at launch and still waiting is set aside before another box can write over it (LaunchBox.swift).
+        if oldValue == nil, drawing != nil { setWaitingRecoveryAsideIfAnotherBoxOpens(drawing) }
+        if (drawing != nil) != (oldValue != nil) {
+            // w1-launch-sermon: the launch's own box, opened after the frame, isn't his doing and doesn't end its measure.
+            if drawing != nil, launchBox.opening { TimingLog.ownWork(.box) }
+            else { TimingLog.action(drawing != nil ? "drawing box.open" : "drawing box.close") }
         }
+        if drawing != nil { LaunchPhases.mark(.box) }
+        if drawing != nil { handwritingIndex?.writing(self, true) }
+        else { handwritingIndex?.writing(self, false) }
+        boxRequestChanged(from: oldValue)  // lane leaf-tabs (Model/BoxTabs.swift)
+        if drawing == nil, let oldValue { sermonBoxEnded(oldValue); leafBoxEnded(oldValue); boardBoxEnded(oldValue); settleScrollWriting() }
+        journalBoxIs(drawing)  // lane journal: which journal day's page is open, for citing (App/JournalModel.swift)
     }
     var noPassageQueued = false
     /// The study board on screen in this window (lane study-board-zones), which hosts its own box.
     var boardOnScreen: String?
+    /// Where the next card goes on the board on screen (lane board-add-verses): his last tap on open board that
+    /// meant nothing else, with that board's uid. View state only: never stored or synced, and never handed to
+    /// Claude's ops (they keep `place: "chapter"`).
+    var boardLanding: StudyBoards.Landing?
+    /// The middle of what the board on screen shows, in board units, with its uid: where a card goes on a board of
+    /// no book while it is on screen (the count grid otherwise). Set by the board's view; read only by its pins.
+    @ObservationIgnored var boardViewCentre: (board: String, centre: CGPoint)?
+    /// The board's Pin field has the keyboard: the drawing box's own keys (⌘V, ⌘Z, Delete…) stand aside.
+    var boardFieldFocused = false
+    /// Bumped when he goes back to writing (a stroke in the box) while the Pin field has focus: the board lets go of
+    /// the field, so the keyboard leaves and the box's keys work on the ink again (branch review, as
+    /// `SermonSession.startFieldsAway`).
+    var boardFieldAway = 0
     /// A first stroke in another zone its page couldn't take (lane study-board-zones), waiting for that zone's box
     /// to load, to go on its canvas as unsaved ink: never dropped without a word.
-    @ObservationIgnored var boardStrokeWaiting: (leaf: String, stroke: DrawingData.Stroke)?
+    /// More than one can wait (a finger's and the Pencil's on one full zone).
+    @ObservationIgnored var boardStrokesWaiting: [(leaf: String, stroke: DrawingData.Stroke)] = []
+    /// The last one set waiting.
+    var boardStrokeWaiting: (leaf: String, stroke: DrawingData.Stroke)? { boardStrokesWaiting.last }
+    /// Fingers' strokes set aside while the Pencil writes (lane board-finger-cards), until it lifts.
+    @ObservationIgnored var boardStrokesAside: [BoardStrokeAside] = []
     /// Handwriting being saved or shared as a PDF or picture (HandwritingExport.swift): the export sheet is open on it.
     var exportingHandwriting: HandwritingExport.Source?
     /// The open drawing box, for the debug scene.
@@ -970,6 +1013,11 @@ final class AppModel {
     var wordsBeside: Bool = UserDefaults.standard.object(forKey: "wordsBeside") as? Bool ?? true {
         didSet { if Self.keepsViewSettings { UserDefaults.standard.set(wordsBeside, forKey: "wordsBeside") } }
     }
+    /// The commentary template Every source orders by (lane Commentary templates; CommentaryOrder):
+    /// this device's choice, as the Order is; `commentaryTemplateShowing` falls back when it's gone.
+    var commentaryTemplate: String = AppModel.viewDefaults.string(forKey: "everyWorkTemplate") ?? CommentaryOrder.mine {
+        didSet { AppModel.viewDefaults.set(commentaryTemplate, forKey: "everyWorkTemplate") }
+    }
     /// The tabs beside the text (Model/BesideTabs.swift): everything open there, the one or two
     /// showing, each one's link to the Bible. The iPhone's column; on the Mac and the iPad what was
     /// there when it was last put away (⌥⌘C brings it back as tabs), `besideTabs` being the tiles'.
@@ -1066,6 +1114,12 @@ final class AppModel {
         OpenLibrary.words(in: library.verses(book, chapter, start, end, 60).map(\.text))
     }
 
+    /// The words of the two verses each side of a selection (Everything's few lines pass over a
+    /// comment's opening quote of its passage).
+    func aroundWords(_ book: String, _ chapter: Int, _ start: Int, _ end: Int) -> Set<String> {
+        selectionWords(book, chapter, max(1, start - 2), end + 2)
+    }
+
     init(library: Library, context: ModelContext, syncProblem: String? = nil,
          defaults: UserDefaults = AppModel.viewDefaults, keepsArchive: Bool = true, reference: ReferenceData = ReferenceData(),
          vault: VaultData = VaultData(), openLibrary: OpenLibrary = OpenLibrary(), sermons: Sermons = Sermons(),
@@ -1126,6 +1180,7 @@ final class AppModel {
         // w1-lesson: a group lesson's words typed and not saved yet (LessonPendingSaves).
         LessonPendingSaves.flushAllLive()
         // end w1-lesson
+        BoardCardTyping.flushAllLive()  // lane board-text-boxes: a Study Board card being typed in
     }
 
     /// Another window's model: the same study, library and reference data and the same pulse,
@@ -1159,7 +1214,7 @@ final class AppModel {
     func refreshLibrary() {
         books = library.books()
         shelf.bible = books.map { (name: $0.name, chapters: $0.chapters) }
-        shelf.lastVerse = { [weak self] book, chapter in self?.library.chapter(book, chapter)?.verses.last?.number }
+        shelf.lastVerse = { [weak self] book, chapter in self?.library.lastVerse(book, chapter) }
         if !books.isEmpty, !books.contains(where: { $0.name == location.book }) {
             location = Location(book: books[0].name, chapter: 1)
         }
@@ -1278,6 +1333,9 @@ final class AppModel {
     @ObservationIgnored var prayerSuggestionMemo: (stamp: String, allowed: [String: Bool]) = ("", [:])
     @ObservationIgnored var prayerUIMemo: (stamp: String, data: PrayerUI.Data)?
     @ObservationIgnored var catalogReadingMemo: (stamp: String, state: Catalog.ReadingState)?
+    @ObservationIgnored var readingPlacesMemo: (stamp: String, places: [ReadingPlace])?
+    @ObservationIgnored var sidebarShowsMemo: (stamp: String, has: [SidebarPlan.Row: Bool])?
+    @ObservationIgnored var recentElsewhereMemo: (stamp: String, most: Int, visits: [PassageVisit])?
     @ObservationIgnored var warmTask: Task<Void, Never>?
 
     func trash(_ uid: String, restore: Bool = false) {
@@ -1328,7 +1386,7 @@ final class AppModel {
 
     func changed() {
         HistoryCache.of(context).clear()
-        meaningChapterCache.removeAll()
+        meaningAllCache = nil
         ReaderWork.count("studyChanges")
         revision += 1
         // Lane w1-navigation: a passing place tab he did something in is kept (App/PlaceTabs.swift).
@@ -1720,7 +1778,7 @@ final class AppModel {
             let text = body + (mentionWords.map { $0.notes[note.uid]?.text ?? "" } ?? drawingWords(in: body, note: note))
             let found: [Daily.Passage]
             if let known = mentionsByText[note.uid], known.text == text, known.own == own { found = known.found } else {
-                found = NoteMentions.passages(in: text, books: bookList, own: own, lastVerse: { self.library.chapter($0, $1)?.verses.last?.number })
+                found = NoteMentions.passages(in: text, books: bookList, own: own, lastVerse: { self.library.lastVerse($0, $1) })
                 mentionsByText[note.uid] = (text, own, found)
             }
             if !found.isEmpty { byNote[note.uid] = found }
@@ -1921,7 +1979,17 @@ final class AppModel {
         let result: String
         if moved, let uid = ownLeaf, let note {
             if note.deletedAt == nil, let leaf = actions.leaf(uid), leaf.removedAt == nil {
-                result = actions.notePages(note).compactMap(\.1).map { "\n\n" + DrawingTexts.words($0) }.joined()
+                var parts: [String] = []
+                let words = actions.leafTypedWords(leaf)
+                if !words.isEmpty { parts.append(words) }
+                for id in actions.legacyNoteDrawings(note, body: body) {
+                    let legacy: String
+                    if let known = drawingWordsCache[id] { legacy = known }
+                    else if let w = actions.drawingWords(id) { drawingWordsCache[id] = w; legacy = w }
+                    else { legacy = "" }
+                    if !legacy.isEmpty { parts.append(legacy) }
+                }
+                result = parts.map { "\n\n" + $0 }.joined()
             } else { result = "" }
         } else {
             result = references.compactMap { id -> String? in
@@ -1931,7 +1999,7 @@ final class AppModel {
                         let ownerNote = note?.uid == owner ? note : actions.note(owner)
                         guard ownerNote?.deletedAt == nil else { return "" }
                     }
-                    return actions.leafPages(leaf).map { DrawingTexts.words($0.1) }.joined(separator: "\n\n")
+                    return actions.leafTypedWords(leaf)
                 }
                 if let known = drawingWordsCache[id] { return known }
                 guard let words = actions.drawingWords(id) else { return "" }
@@ -2738,7 +2806,7 @@ final class AppModel {
     /// mode (a read as of a time). A save of anything else keeps the read (lane speed-audit-3: every
     /// save, a reading place's or a highlight's, dropped Today's questions and the cards' previews).
     func stamp(of entities: [String], prefixed: String? = nil) -> String {
-        LeafMigrationCache.stamp(of: entities, prefixed: prefixed, for: context) + "|" + historyMode.key
+        LeafMigrationCache.stamp(of: entities, prefixed: prefixed, for: context) + "|\(syncImports)|" + historyMode.key
     }
     /// The stamp of the study's writing (what the leaf caches read): the inventory, the cards' previews.
     var writingStamp: String { "\(writingRevision)|\(inkRevision)|" + stamp(of: Self.writingEntities) }
@@ -2933,21 +3001,25 @@ final class AppModel {
                                      extras: extras)
     }
 
-    /// One chapter's historical labels, invalidated by every local/import/sync study change.
-    @ObservationIgnored private var meaningChapterCache: [String: [String: String]] = [:]
+    /// All live marks' meaning labels, computed in a single pass per Mark/MarkVersion/MeaningVersion change.
+    @ObservationIgnored private var meaningAllCache: (stamp: String, names: [String: String])?
     func meaningName(_ mark: Mark) -> String? {
         if let page = historyPage { return page.marks.first { $0.snapshot.uid == mark.uid }?.meaning }
         _ = revision
-        let key = "\(mark.resource)|\(mark.book)|\(mark.chapter)"
-        if meaningChapterCache[key] == nil {
-            let meanings = actions.meaningVersions(), versions = actions.fetch(MarkVersion.self)
-            var names: [String: String] = [:]
-            for row in actions.liveMarks() where row.resource == mark.resource && row.book == mark.book && row.chapter == mark.chapter {
-                names[row.uid] = actions.shownMeaning(row, meanings: meanings, versions: versions)?.name
-            }
-            meaningChapterCache[key] = names
+        let stamp = LeafMigrationCache.stamp(of: ["Mark", "MarkVersion", "MeaningVersion"], for: context) + "|\(LeafMigrationCache.remoteChanges)"
+        if let cached = meaningAllCache, cached.stamp == stamp, !context.hasChanges {
+            return cached.names[mark.uid]
         }
-        return meaningChapterCache[key]?[mark.uid]
+        let meanings = actions.meaningVersions(), versions = actions.fetch(MarkVersion.self)
+        let versionsByMark = Dictionary(grouping: versions, by: \.markUID)
+        var names: [String: String] = [:]
+        for row in actions.liveMarks() {
+            if let name = actions.shownMeaning(row, meanings: meanings, versions: versionsByMark[row.uid] ?? [])?.name {
+                names[row.uid] = name
+            }
+        }
+        if !context.hasChanges { meaningAllCache = (stamp, names) }
+        return names[mark.uid]
     }
     func highlightDescription(_ mark: Mark) -> String {
         meaningName(mark) ?? (mark.presetName.isEmpty
@@ -4178,12 +4250,8 @@ final class AppModel {
     /// whether the chapter was read today at every redraw; lane speed-audit).
     var readDaysKept: [String: Set<String>] {
         _ = revision
-        if let memo = readDaysMemo, memo.revision == revision { return memo.days }
-        let days = actions.readDays()
-        readDaysMemo = (revision, days)
-        return days
+        return actions.readDays()
     }
-    @ObservationIgnored private var readDaysMemo: (revision: Int, days: [String: Set<String>])?
 
     var isReadToday: Bool {
         readDaysKept["\(location.book)|\(location.chapter)"]?.contains(today) ?? false
@@ -4269,7 +4337,7 @@ final class AppModel {
             if !savingContext, receipt.saved {
                 if pulse.watchesLocalSaves { pulse.prayerRevision += 1; pulse.prayerAvailabilityRevision += 1 }
                 pulse.ledger.localSaveFailure = nil
-                pulse.ledger.changed(at: .now)
+                changedForSync()
                 if keepsArchive { pulse.ledger.write(in: Store.folder) }
             }
             changed()
@@ -4639,6 +4707,7 @@ final class AppModel {
         // model reads only an explicitly supplied test folder, never the real ledger.
         if !pulse.ledgerRestored, let folder = ledgerFolder ?? (keepsArchive ? Store.folder : nil) {
             pulse.ledger = SyncLedger.read(in: folder)
+            pulse.ledger.updateCopyFailed = Store.schemaCopyFailed
             pulse.ledgerRestored = true
         }
         watchLocalSaves()
@@ -4655,6 +4724,18 @@ final class AppModel {
                 as? NSPersistentCloudKitContainer.Event else { return }
             MainActor.assumeIsolated { self?.syncEvent(event) }
         }
+        #if os(macOS) && (SYNC_NOW_TESTS || (CLOUD_SYNC && (!PUBLIC_EDITION || DEBUG)))
+        // Only a study that opened with iCloud (WordsOfLifeApp): one on this device alone has nothing to send.
+        SyncNudge.shared.start(unsentSince: pulse.ledger.waitingToSend ? pulse.ledger.lastChange : nil)
+        #endif
+    }
+
+    /// A save of the study: the ledger's "not sent yet", and the send asked for if macOS holds it (SyncNudge).
+    func changedForSync(at date: Date = .now) {
+        pulse.ledger.changed(at: date)
+        #if os(macOS) && (SYNC_NOW_TESTS || (CLOUD_SYNC && (!PUBLIC_EDITION || DEBUG)))
+        SyncNudge.shared.changed(at: date)
+        #endif
     }
     @ObservationIgnored private var syncObserver: NSObjectProtocol?
     @ObservationIgnored var localSaveObserver: NSObjectProtocol?
@@ -4678,6 +4759,9 @@ final class AppModel {
             case .temporarilyUnavailable?: self.pulse.ledger.account = .temporarilyUnavailable
             default: self.pulse.ledger.account = .unknown
             }
+            #if os(macOS) && (SYNC_NOW_TESTS || (CLOUD_SYNC && (!PUBLIC_EDITION || DEBUG)))
+            SyncNudge.shared.account(available: self.pulse.ledger.account != .noAccount)
+            #endif
         }
         if accountObserver == nil {
             accountObserver = NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
@@ -4714,25 +4798,39 @@ final class AppModel {
             var made = 0
             // Every place's rows read once per batch (lane speed-audit): each record's check was two
             // fetches over every change row, about 200 of them at each launch on his study.
-            var rows: StudyActions.WritingRows? = nil
+            var rows: StudyActions.WritingRows? = nil, rowsStamp = ""
             for (i, r) in records.enumerated() where movedWriting[r.uid] != r.at {
-                if rows == nil { rows = actions.writingRows(withoutJournal: true) }
+                if rows == nil {
+                    rows = actions.writingRows(withoutJournal: true)
+                    rowsStamp = movingWritingStamp
+                    ReaderWork.count("writingMoveReads")
+                }
                 do { made += try actions.syncLegacy(r.legacy(), save: false, rows: rows) } catch { continue }
                 movedWriting[r.uid] = r.at
                 if i % 20 == 19 {
                     if made > 0 { try? context.save() }
                     await MainSteps.step {}  // a real turn for the window (lane speed-audit-17)
-                    rows = nil  // read again after the pause: a stroke kept meanwhile changed the rows
+                    // Read again after the pause only when the writing changed meanwhile (a stroke kept, this pass's
+                    // own save, writing arrived, anything not saved yet). Lane journal-speed: each read is every
+                    // piece and change in the study, and the pauses at each launch read them about 14 times over
+                    // with nothing changed: 2.7 s in one freeze on five years of journal, 2.3 s on a study without.
+                    if context.hasChanges || movingWritingStamp != rowsStamp { rows = nil }
                 }
             }
             if context.hasChanges { try? context.save() }
         }
     }
     @ObservationIgnored private var movingWriting = false
+    /// What the move's rows follow: every save of a piece or a change in any context, saves that name nothing,
+    /// arrivals from elsewhere and the history mode (`stamp(of:)`).
+    private var movingWritingStamp: String { stamp(of: ["WritingPiece", "WritingChange"]) }
     @ObservationIgnored private var movedWriting: [String: Date] = [:]
     /// What the last import left: the counts that say whether a highlight or a chapter record arrived.
     @ObservationIgnored private var importedMarkCounts: [Int]?
     @ObservationIgnored private var importedChapterStamp: [Int]?
+    /// Each import from another device (`applySyncImport`). A record trashed or restored there moves no save count here,
+    /// so what is kept by saves (the journal's lists) follows this too (lane journal-speed's re-check).
+    @ObservationIgnored var syncImports = 0
     @ObservationIgnored private var importSurfacesTask: Task<Void, Never>?
     @ObservationIgnored private var pendingBackgroundSyncImport = false
     @ObservationIgnored private var backgroundSyncFlushTask: Task<Void, Never>?
@@ -4750,9 +4848,13 @@ final class AppModel {
     private func syncEvent(_ event: NSPersistentCloudKitContainer.Event) {
         let error = event.error as NSError?
         let kind: SyncLedger.Kind = event.type == .import ? .import : event.type == .export ? .export : .setup
-        pulse.ledger.apply(SyncLedger.Event(id: event.identifier, kind: kind, start: event.startDate, end: event.endDate, succeeded: event.succeeded,
-                                            errorDomain: error?.domain, errorCode: error?.code,
-                                            errorWords: event.error.map { Self.syncProblemWords($0, otherwise: $0.localizedDescription) }))
+        let told = SyncLedger.Event(id: event.identifier, kind: kind, start: event.startDate, end: event.endDate, succeeded: event.succeeded,
+                                     errorDomain: error?.domain, errorCode: error?.code,
+                                     errorWords: event.error.map { Self.syncProblemWords($0, otherwise: $0.localizedDescription) })
+        pulse.ledger.apply(told)
+        #if os(macOS) && (SYNC_NOW_TESTS || (CLOUD_SYNC && (!PUBLIC_EDITION || DEBUG)))
+        SyncNudge.shared.event(told, retryAfter: error.flatMap { SyncRequest.retryAfter($0) })
+        #endif
         if event.endDate != nil { pulse.ledger.write(in: Store.folder) }
         guard let end = event.endDate else {
             syncRunning.insert(event.identifier)
@@ -4831,6 +4933,7 @@ final class AppModel {
         // CloudKit imports do not report SwiftData model identifiers. Invalidate
         // conservatively once, after a successful import, never on export/setup. The page's
         // writing is keyed on its own revisions now, so another device's strokes show.
+        syncImports += 1
         writingRevision += 1
         inkRevision += 1
         changed()

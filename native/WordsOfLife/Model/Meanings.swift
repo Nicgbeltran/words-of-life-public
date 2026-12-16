@@ -66,13 +66,20 @@ extension StudyActions {
         MeaningVersions.current(meaningVersions(), includingRemoved: includingRemoved)
     }
     /// Called by the selection key or Meanings…, never by launch, a read, or export.
-    func useMeaningKey() throws {
+    /// Returns true only when seed rows were actually inserted (so callers don't trigger a full
+    /// `model.changed()` redraw on every verse selection once seeded).
+    @discardableResult
+    func useMeaningKey() throws -> Bool {
         try requireHistoryNow()
 
+        let existing = (try? context.fetchCount(FetchDescriptor<MeaningVersion>())) ?? 0
+        guard existing == 0 else { return false }
         if meaningVersions().isEmpty {
             for seed in MeaningVersions.seeds() { context.insert(seed) }
             try context.save()
+            return true
         }
+        return false
     }
     static func checkMeaning(name: String, color: String, style: String, order: Double) throws {
         guard (1...40).contains(name.trimmingCharacters(in: .whitespacesAndNewlines).count),
@@ -119,11 +126,23 @@ extension StudyActions {
         recordVersion(mark, before: before, removed: nil, at: at)
         try context.save()
     }
+    /// All preset UIDs that have been reviewed, in a single predicated pass (no per-preset HistoryEvent scan).
+    func reviewedPresetUIDs() -> Set<String> {
+        var ids = Set(meaningVersions().compactMap(\.fromPresetUID))
+        let prefix = "preset/"
+        for ev in fetch(HistoryEvent.self, #Predicate { $0.kind == "meaning-review-answer" }) {
+            if ev.itemUID.hasPrefix(prefix) { ids.insert(String(ev.itemUID.dropFirst(prefix.count))) }
+        }
+        return ids
+    }
     func presetWasReviewed(_ uid: String) -> Bool {
-        meaningVersions().contains { $0.fromPresetUID == uid } || fetch(HistoryEvent.self).contains { $0.kind == "meaning-review-answer" && $0.itemUID == "preset/" + uid }
+        if meaningVersions().contains(where: { $0.fromPresetUID == uid }) { return true }
+        let target = "preset/" + uid
+        return !fetch(HistoryEvent.self, #Predicate { $0.kind == "meaning-review-answer" && $0.itemUID == target }).isEmpty
     }
     func foldedMeaning(for preset: String) -> MeaningVersion? {
-        let answer = fetch(HistoryEvent.self).filter { $0.kind == "meaning-review-answer" && $0.itemUID == "preset/" + preset }
+        let target = "preset/" + preset
+        let answer = fetch(HistoryEvent.self, #Predicate { $0.kind == "meaning-review-answer" && $0.itemUID == target })
             .max { ($0.at, $0.uid) < ($1.at, $1.uid) }
         if let answer, let row = (try? JSONSerialization.jsonObject(with: Data(answer.detail.utf8))) as? [String: Any] {
             guard let identity = row["meaning"] as? String else { return nil }

@@ -107,7 +107,7 @@ extension AppModel {
             if player.isReading(text.place), verse == nil {
                 if !player.playing { player.play() }
             } else {
-                player.readAloud(text, from: verse.map { text.unit(atVerse: $0) } ?? 0, play: true)
+                startReadingAloud(text, from: verse.map { text.unit(atVerse: $0) } ?? 0)
             }
             listening = true
             return nil
@@ -135,8 +135,18 @@ extension AppModel {
         Task {
             let text = await Self.spokenPage(page)
             guard session.pageID == page.id || session.page == nil else { return }
-            player.readAloud(text, from: text.unit(atParagraph: top), play: true)
+            self.startReadingAloud(text, from: text.unit(atParagraph: top))
         }
+    }
+
+    /// A text he asked to hear (Listen on a chapter or a book page, Listen from a verse) starts being read:
+    /// the one start that counts as a use of read aloud (lane trial-counters), once the player has taken
+    /// the text. Play after a pause, the next chapter read on by itself and the bar's Next never come here.
+    func startReadingAloud(_ text: SpokenText, from unit: Int) {
+        let player = AudioPlayer.shared
+        player.readAloud(text, from: unit, play: true)
+        guard player.isReading(text.place) else { return }
+        FeatureUse.count(.readAloudStart)
     }
 
     /// This window gives the player its next texts and follows what's read.

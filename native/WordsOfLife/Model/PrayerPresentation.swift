@@ -336,14 +336,33 @@ extension StudyActions {
         }
         let winningEntries = try resolvedPrayerHandEntries(winner)
         var seen = Set(winningEntries.compactMap { canonical($0.prayerUID) })
+        // Pre-index today's events by canonical prayer UID and person-card key (O(1) per row).
+        var bestByCanonical: [String: Prayers.Event] = [:]
+        var bestByPersonCard: [String: Prayers.Event] = [:]
+        func betterEvent(_ a: Prayers.Event, _ b: Prayers.Event) -> Bool {
+            if a.isLive != b.isLive { return a.isLive }
+            return a.id < b.id
+        }
+        for event in events where event.on == day {
+            if let key = canonical(event.prayerUID) {
+                if let existing = bestByCanonical[key] { if betterEvent(event, existing) { bestByCanonical[key] = event } }
+                else { bestByCanonical[key] = event }
+            }
+            if let personKey = event.personUID.map({ "person-card/" + $0 }) {
+                if let existing = bestByPersonCard[personKey] { if betterEvent(event, existing) { bestByPersonCard[personKey] = event } }
+                else { bestByPersonCard[personKey] = event }
+            }
+        }
         func recordedEvent(_ target: String?) -> Prayers.Event? {
             guard let target else { return nil }
-            return events.filter { event in
-                event.on == day && (canonical(event.prayerUID) == canonical(target) || event.personUID.map { "person-card/" + $0 } == target)
-            }.sorted { a, b in
-                if a.isLive != b.isLive { return a.isLive }
-                return a.id < b.id
-            }.first
+            let byCanon = canonical(target).flatMap { bestByCanonical[$0] }
+            let byPerson = bestByPersonCard[target]
+            switch (byCanon, byPerson) {
+            case (let a?, let b?): return betterEvent(a, b) ? a : b
+            case (let a?, nil): return a
+            case (nil, let b?): return b
+            case (nil, nil): return nil
+            }
         }
         let rows = winningEntries.enumerated().map { index, entry in
             Prayers.HandRow(id: "\(winner.candidateUID)/\(index)", entry: entry,
@@ -434,15 +453,32 @@ extension StudyActions {
         }
         let hand = try resolvePrayerHand(on: day.key, hands: hands, items: all, events: events)
             ?? Prayers.Hand(on: day.key, candidateUID: "", rows: [], alsoPrayed: [])
-        // Resolve physical update copies before choosing the latest dated update per request.
+        // Resolve physical update copies in one batch fetch before choosing the latest dated update per request.
         var latest: [String: Prayers.Update] = [:]
         var latestDays: [String: String] = [:]
-        let updateParents = Set(try prayerRead(PrayerUpdate.self).map(\.prayerUID))
-        for uid in updateParents {
-            for update in try prayerDevelopments(uid) where !update.removed {
+        let allUpdates = try prayerRead(PrayerUpdate.self)
+        if !allUpdates.isEmpty {
+            let amendmentsByUpdate = Dictionary(grouping: try prayerVersions(PrayerUpdateAmendment.self), by: \.targetUID)
+            let uniqueUpdates = Dictionary(allUpdates.map { ($0.uid, $0) }, uniquingKeysWith: { a, b in
+                if a.updatedAt != b.updatedAt { return a.updatedAt > b.updatedAt ? a : b }
+                if (a.removedAt != nil) != (b.removedAt != nil) { return a.removedAt != nil ? a : b }
+                return (a.on, a.text) <= (b.on, b.text) ? a : b
+            })
+            let updatesByPrayer = Dictionary(grouping: uniqueUpdates.values, by: \.prayerUID)
+            for (uid, rows) in updatesByPrayer {
+                var devs: [(String, PrayerSchema.Development)] = []
+                for row in rows {
+                    let heads = try Self.prayerVersionHeads(amendmentsByUpdate[row.uid] ?? [])
+                    let p = try heads.first.map { try PrayerSchema.decode(PrayerSchema.Development.self, $0.payloadJSON) }
+                        ?? PrayerSchema.Development(on: row.on, text: row.text, removed: row.removedAt != nil)
+                    if !p.removed { devs.append((row.uid, p)) }
+                }
+                devs.sort { ($0.1.on, $0.0) < ($1.1.on, $1.0) }
                 let target = try projection.canonical(uid)
-                if update.on >= latestDays[target, default: ""] {
-                    latest[target] = Prayers.Update(on: update.on, text: update.text); latestDays[target] = update.on
+                for (_, update) in devs {
+                    if update.on >= latestDays[target, default: ""] {
+                        latest[target] = Prayers.Update(on: update.on, text: update.text); latestDays[target] = update.on
+                    }
                 }
             }
         }

@@ -29,7 +29,8 @@ import SwiftData
 /// Writing in the Bible page's margin lane or in room under a verse.
 @Model
 final class PageWriting {
-    var uid: String = ""
+    #Index<PageWriting>([\.uid], [\.resource, \.book, \.chapter])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     /// The note this writing went into (the open note's layer), if one was open.
     var noteUID: String?
     var resource: String = StudyBible.id

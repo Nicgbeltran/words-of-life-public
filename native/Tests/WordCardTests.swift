@@ -1,3 +1,4 @@
+import SwiftUI
 import SQLite3
 import XCTest
 
@@ -9,6 +10,68 @@ final class WordCardTests: XCTestCase {
         Library.Verse(number: 1, text: "The heron’s well-being waded, O LORD.", missing: false),
         Library.Verse(number: 2, text: "Reeds bent low.", missing: false),
     ])
+
+    /// Exercise the Mac's event route. A direct showCard call misses failures in text tracking.
+    @MainActor
+    func testPlainClickOnBibleTextRequestsOneCard() throws {
+        let layout = ChapterLayout(chapter: chapter, marks: [], notes: [], fontSize: 18, dark: false)
+        var requests: [String] = []
+        let reader = ChapterTextView(layout: layout, key: "Example 3", onSelect: { _ in }, wordCard: { spot, _ in
+            requests.append(spot.text)
+            return nil
+        })
+        let host = NSHostingView(rootView: reader)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 500),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        window.alphaValue = 0
+        window.orderBack(nil)
+        defer { window.orderOut(nil); window.contentView = nil }
+        host.layoutSubtreeIfNeeded()
+        func findText(_ node: NSView) -> ChapterTextView.QuotingTextView? {
+            if let text = node as? ChapterTextView.QuotingTextView { return text }
+            for child in node.subviews {
+                if let text = findText(child) { return text }
+            }
+            return nil
+        }
+        let view = try XCTUnwrap(findText(host))
+        let manager = try XCTUnwrap(view.layoutManager)
+        let container = try XCTUnwrap(view.textContainer)
+        manager.ensureLayout(for: container)
+        let word = try XCTUnwrap(layout.word(verse: 2, number: 1))
+        let glyphs = manager.glyphRange(forCharacterRange: word.range, actualCharacterRange: nil)
+        let box = manager.boundingRect(forGlyphRange: glyphs, in: container)
+        let point = NSPoint(x: view.textContainerOrigin.x + box.midX, y: view.textContainerOrigin.y + box.midY)
+        let location = view.convert(point, to: nil)
+        XCTAssertTrue(host.hitTest(location) === view)
+        window.makeFirstResponder(view)
+        func click(count: Int) throws {
+            let time = ProcessInfo.processInfo.systemUptime
+            func event(_ type: NSEvent.EventType) throws -> NSEvent {
+                try XCTUnwrap(NSEvent.mouseEvent(with: type, location: location, modifierFlags: [], timestamp: time,
+                                                windowNumber: window.windowNumber, context: nil, eventNumber: 1,
+                                                clickCount: count, pressure: 1))
+            }
+            // AppKit can consume mouse-up inside mouseDown. Deliver it explicitly if still queued.
+            NSApp.postEvent(try event(.leftMouseUp), atStart: true)
+            window.sendEvent(try event(.leftMouseDown))
+            if let remaining = window.nextEvent(matching: .leftMouseUp, until: .distantPast, inMode: .default, dequeue: true) {
+                window.sendEvent(remaining)
+            }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.4))
+        }
+        try click(count: 1)
+        XCTAssertEqual(requests, ["bent"])
+        XCTAssertEqual(view.selectedRange().length, 0)
+        requests.removeAll()
+        try click(count: 2)
+        XCTAssertEqual(view.selectedRange(), word.range)
+        XCTAssertTrue(requests.isEmpty)
+        try click(count: 1)
+        XCTAssertEqual(view.selectedRange().length, 0)
+        XCTAssertTrue(requests.isEmpty, "clearing the selection must not open a card")
+    }
 
     func testWordsAreCountedAsTheBuilderCountsThem() {
         // tests/test_nasb_align.py checks Python gives the same five words.

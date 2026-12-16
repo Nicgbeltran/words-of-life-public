@@ -1,6 +1,6 @@
 # 170. Unanchored marks wait for explicit placing; study controls and citation times (2026-10-30)
 
-Status: Built; branch-review fixes awaiting verification and commit. Area: Notes, ink and writing.
+Status: In force. Shipped in 0.124.0 (157), landed 2026-11-01 in 0c6de3ab (was "Built; branch-review fixes awaiting verification and commit"). Area: Notes, ink and writing.
 Lane: [ni-parked](../lanes/ni-parked.md). Amends 148, 156 and N2's deferred unanchored-marks work.
 Number retained from Claude's committed lane through the origin/main merge in d6dff0fe.
 

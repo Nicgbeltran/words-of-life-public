@@ -80,7 +80,13 @@ final class PageWritingSession {
     /// The blocks shown, worked out once per chapter and change: the sections and rooms (`placed`,
     /// under `cacheKey`) and the leaves (`leaves`), each on its own key, together in `cached`.
     var cacheKey = ""
-    var cached: [PageWritings.Block] = []
+    /// What the page's writing layer lays itself out again for (`PageWritingSpec.key`): the chapter, `writingRevision`
+    /// (a stroke kept, undone or refused on the page, whatever the blocks say) and `drawn`, which moves on when the
+    /// blocks shown differ from the last. Not `cacheKey`: since 0.180.0 that follows every save of writing in the study,
+    /// so a pause in the drawing box laid the whole page beside it out again (lane ipad-2x). In History it is History's own key.
+    var pageKey = ""
+    private(set) var drawn = 0
+    var cached: [PageWritings.Block] = [] { didSet { if cached != oldValue { drawn += 1 } } }
     var placed: [PageWritings.Block] = []
     /// A stroke just kept on one record, and `writingRevision` after it: the next working-out decodes that
     /// record's drawing and takes the others' as they were (lane bible-ink-speed), but only when `placed`
@@ -257,6 +263,7 @@ extension AppModel {
         if let historical = historyBlocks() {
             let generation = HistoryCache.of(context).generation
             pageWritingSession.cacheKey = "\(location.book)|\(location.chapter)#\(historyMode.key)#\(historyGeneration)#\(generation)"
+            pageWritingSession.pageKey = pageWritingSession.cacheKey
             return historical
         }
         guard let chapter else { return [] }
@@ -270,8 +277,11 @@ extension AppModel {
         let highlighted = PageWritings.highlighted(marksInChapter().map { ($0.start, $0.end) })
         let records = actions.pageWritings(book: chapter.book, chapter: chapter.chapter)
         var stamp = Hasher()
+        stamp.combine(LeafMigrationCache.stamp(of: ["PageWriting", "WritingPiece", "WritingChange"], for: context))
+        stamp.combine(LeafMigrationCache.remoteChanges)
+        stamp.combine(context.hasChanges)
         for r in records {
-            stamp.combine(r.uid); stamp.combine(r.updatedAt); stamp.combine(r.isEmpty); stamp.combine(r.keep); stamp.combine(r.height)
+            stamp.combine(r.uid); stamp.combine(r.updatedAt); stamp.combine(r.drawing.count); stamp.combine(r.keep); stamp.combine(r.height)
             stamp.combine(r.order); stamp.combine(r.folded); stamp.combine(r.end); stamp.combine(r.title); stamp.combine(r.text ?? "")
             // Only a record's own verse's highlight decides whether it shows (`PageWritings.shows`).
             stamp.combine(highlighted.contains(r.end))
@@ -286,6 +296,8 @@ extension AppModel {
         let length = player.sermonSource == nil ? -1 : (player.duration.isFinite ? Int(player.duration * 10) : -1)
         let listening = "\(player.sermonSource?.sessionUID ?? "")|\(player.sermonSource?.recordingUID ?? "")|\(length)"
         let leavesKey = "\(chapter.book) \(chapter.chapter)#\(revision)#\(leavesRevision)#\(listening)"
+        // Said at every asking, whoever asks first (the text's room asks before the layer does).
+        defer { session.pageKey = "\(chapter.book) \(chapter.chapter)#\(writingRevision)#\(session.drawn)" }
         if session.cacheKey == key, session.leaves.key == leavesKey { return session.cached }
         if session.cacheKey != key {
             let phase = LaunchPhases.begin(.rooms)

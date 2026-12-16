@@ -80,6 +80,8 @@ struct ClaudeOps {
         var boardPlannedLiveCards: [String: Set<String>] = [:]
         var boardPlannedRemovedCards: [String: Set<String>] = [:]
         var boardPlannedCardLoaded = Set<String>()
+        /// Cards whose words an earlier op of this batch changes, so `expected` is checked when the op runs.
+        var boardEditedCards = Set<String>()
         var boardPlannedArrows: [String: [String: (from: String, to: String, live: Bool, removedByCardID: String?)]] = [:]
         var boardArrowAliasToKey: [String: String] = [:]
         var madeBoardCards: [String: String] = [:]
@@ -361,6 +363,43 @@ struct ClaudeOps {
     }
 
     private func key(_ name: String) -> String { name.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased() }
+
+    /// Commentaries by id or name, in order, each once (lane Commentary order).
+    private func commentaryWorks(_ given: [Any], field: String) throws -> [OpenLibrary.Source] {
+        let library = model.commentaryWorks
+        var works: [OpenLibrary.Source] = []
+        for value in given {
+            guard let asked = value as? String, !asked.isEmpty else { throw Problem.message("Each of “\(field)” is a commentary's id or name") }
+            let byID = library.first { $0.id == asked }
+            let byName = library.first { (w: OpenLibrary.Source) -> Bool in
+                w.short.caseInsensitiveCompare(asked) == .orderedSame || w.name.caseInsensitiveCompare(asked) == .orderedSame
+            }
+            guard let work = byID ?? byName else { throw Problem.message("No commentary called “\(asked)” in the library") }
+            if !works.contains(work) { works.append(work) }
+        }
+        return works
+    }
+
+    /// The commentary template an op names (`template`, by id or name; left out, Your order): its uid,
+    /// or nil with the name for a new one (`making`). A name two kept templates share is refused, and
+    /// a removed template's name never brings it back (a new one is made); its id is refused, so a
+    /// template is never named after a uid. "Your order" names the first template even once renamed,
+    /// while no other is called that.
+    private func commentaryTemplate(_ op: [String: Any], making: Bool) throws -> (uid: String?, name: String) {
+        let templates = actions.commentaryTemplates()
+        let mine = templates.first { $0.uid == CommentaryOrder.mine }?.name ?? CommentaryOrder.firstName
+        guard let asked = string(op, "template") else { return (CommentaryOrder.mine, mine) }
+        if let byID = templates.first(where: { $0.uid == asked }) { return (byID.uid, byID.name) }
+        if actions.removedCommentaryTemplates().contains(where: { $0.uid == asked }) {
+            throw Problem.message("That template was removed; restoreCommentaryTemplate brings it back")
+        }
+        let named = templates.filter { $0.name.caseInsensitiveCompare(asked) == .orderedSame }
+        if named.count > 1 { throw Problem.message("More than one template is called “\(asked)”; give its id") }
+        if let one = named.first { return (one.uid, one.name) }
+        if asked.caseInsensitiveCompare(CommentaryOrder.firstName) == .orderedSame { return (CommentaryOrder.mine, mine) }
+        guard making else { throw Problem.message("No template called “\(asked)”") }
+        return (nil, asked)
+    }
 
     // MARK: Passages and words
 
@@ -1572,28 +1611,78 @@ struct ClaudeOps {
             }
 
         // Your works in Every work (lane Commentary order): the works he wants first, top first,
-        // replacing the list; [] takes every work out (the record is changed, never removed).
+        // replacing the list; [] takes every work out (the record is changed, never removed). Lane
+        // Commentary templates: `others` orders the rest (left out, they're kept), `template` names
+        // the template (left out: Your order; a name no kept template has makes a new one).
         case "setCommentaryOrder":
             guard let given = op["works"] as? [Any] else {
                 throw Problem.message("“works” is a list of commentaries, top first, by id or name (“john-calvin”, “Calvin”); [] for none")
             }
-            let library = model.commentaryWorks
-            var works: [OpenLibrary.Source] = []
-            for value in given {
-                guard let asked = value as? String, !asked.isEmpty else { throw Problem.message("Each of “works” is a commentary's id or name") }
-                let byID = library.first { $0.id == asked }
-                let byName = library.first { (w: OpenLibrary.Source) -> Bool in
-                    w.short.caseInsensitiveCompare(asked) == .orderedSame || w.name.caseInsensitiveCompare(asked) == .orderedSame
-                }
-                guard let work = byID ?? byName else { throw Problem.message("No commentary called “\(asked)” in the library") }
-                if !works.contains(work) { works.append(work) }
+            let works = try commentaryWorks(given, field: "works")
+            var othersGiven: [OpenLibrary.Source]?
+            if let value = op["others"], !(value is NSNull) {
+                guard let list = value as? [Any] else { throw Problem.message("“others” is a list of commentaries in your order, by id or name") }
+                othersGiven = try commentaryWorks(list, field: "others")
             }
-            let template = CommentaryOrder.Template(works: works.map(\.id))
-            let label = works.isEmpty ? "no works" : works.map(\.short).joined(separator: ", ")
-            guard actions.commentaryOrder() != template else { return skip("Your works are \(label) already") }
-            return step("Set your works to \(label)") {
-                let record = try actions.setCommentaryOrder(template)
-                return did("Set your works to \(label)", ["commentaryOrder": record.uid])
+            let target = try commentaryTemplate(op, making: true)
+            let current = target.uid.map { actions.commentaryOrder($0) } ?? CommentaryOrder.Template()
+            let template = CommentaryOrder.Template(works: works.map(\.id), others: othersGiven.map { $0.map(\.id) } ?? current.others)
+            let label = (works.isEmpty ? "no works" : works.map(\.short).joined(separator: ", "))
+                + (othersGiven.map { " (then \($0.count) others in order)" } ?? "")
+            if let uid = target.uid {
+                guard current != template else { return skip("\(target.name)'s works are \(label) already") }
+                return step("Set \(target.name)'s works to \(label)") {
+                    let record = try actions.setCommentaryOrder(template, uid: uid)
+                    return did("Set \(target.name)'s works to \(label)", ["commentaryOrder": record.uid])
+                }
+            }
+            return step("Make the template \(target.name): \(label)") {
+                // An earlier op in this file may have made it: that one is set, never a second of the name.
+                let made = actions.commentaryTemplates().filter { $0.name.caseInsensitiveCompare(target.name) == .orderedSame }
+                if made.count == 1 {
+                    let others = othersGiven.map { $0.map(\.id) } ?? actions.commentaryOrder(made[0].uid).others
+                    let record = try actions.setCommentaryOrder(CommentaryOrder.Template(works: works.map(\.id), others: others), uid: made[0].uid)
+                    return did("Set \(made[0].name)'s works to \(label)", ["commentaryOrder": record.uid])
+                }
+                let record = try actions.newCommentaryTemplate(named: target.name, template)
+                return did("Made the template \(target.name): \(label)", ["commentaryOrder": record.uid])
+            }
+
+        // A commentary template's name (lane Commentary templates); Your order's too.
+        case "renameCommentaryTemplate":
+            let target = try commentaryTemplate(op, making: false)
+            let name = try required(op, "name", "the template's new name")
+            guard let uid = target.uid else { throw Problem.message("No template called “\(target.name)”") }
+            guard target.name != name else { return skip("The template is called \(name) already") }
+            return step("Rename the template \(target.name) to \(name)") {
+                let record = try actions.renameCommentaryTemplate(uid, to: name)
+                return did("Renamed the template \(target.name) to \(name)", ["commentaryOrder": record.uid])
+            }
+
+        // Off the list, kept (every record gets `deletedAt`); Your order stays. Restore brings it back.
+        case "removeCommentaryTemplate":
+            let target = try commentaryTemplate(op, making: false)
+            guard let uid = target.uid else { throw Problem.message("No template called “\(target.name)”") }
+            guard uid != CommentaryOrder.mine else { throw Problem.message("Your order stays (rename it if you like)") }
+            return step("Remove the template \(target.name) (it can be restored)") {
+                let record = try actions.removeCommentaryTemplate(uid)
+                return did("Removed the template \(target.name) (it can be restored)", ["commentaryOrder": record.uid])
+            }
+
+        case "restoreCommentaryTemplate":
+            let asked = try required(op, "template", "the removed template, by name or id")
+            let removed = actions.removedCommentaryTemplates().filter { $0.uid == asked || $0.name.caseInsensitiveCompare(asked) == .orderedSame }
+            guard !removed.isEmpty else {
+                if actions.commentaryTemplates().contains(where: { $0.uid == asked || $0.name.caseInsensitiveCompare(asked) == .orderedSame }) {
+                    return skip("\(asked) isn't removed")
+                }
+                throw Problem.message("No removed template called “\(asked)”")
+            }
+            guard removed.count == 1 else { throw Problem.message("More than one removed template is called “\(asked)”; give its id") }
+            let found = removed[0]
+            return step("Restore the template \(found.name)") {
+                let record = try actions.restoreCommentaryTemplate(found.uid)
+                return did("Restored the template \(found.name)", ["commentaryOrder": record.uid])
             }
 
         // The Library's Finished (lane Lib): a work he has opened, marked Finished or taken up

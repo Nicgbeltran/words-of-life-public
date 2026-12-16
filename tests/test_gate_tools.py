@@ -10,6 +10,8 @@ trap, and a kill -9 skips every trap, so the gate exits on a signal and sweeps s
 import importlib.util
 import os
 import re
+import sqlite3
+import struct
 import stat
 import subprocess
 import tempfile
@@ -94,6 +96,20 @@ class GateSimulatorCleanupTests(unittest.TestCase):
             "shutdown 22222222-2222-2222-2222-222222222222",
             "delete 22222222-2222-2222-2222-222222222222",
         ]))
+
+    def test_none_up_after_the_builds_boots_again_before_it_stops(self):
+        # Six landings stopped on "couldn't create and boot a simulator" (2026-11-28 to 12-07), each
+        # right after its builds: clones booting while every configuration compiled missed
+        # bootstatus's 300 s. Once the builds are done the Mac is free, so it tries once more, waiting.
+        # (Run for real, with simctl stood in for, in GateRunTests.)
+        queue = function_source(self.text, "run_queue")
+        between = queue[:queue.index("die \"couldn't create and boot a simulator\"")]
+        retry = between.split("-eq 0 ]", 1)
+        self.assertEqual(len(retry), 2, "it checks for none up before it stops")
+        again = retry[1].split("-eq 0 ]", 1)
+        self.assertEqual(len(again), 2, "and again after the second go, before it stops")
+        self.assertIn('boot_simulators "$N" one & booting=$!\n        while_booting\n', again[0], "boots again, and waits for those boots")
+        self.assertIn('"$OUT"/ready/*', function_source(self.text, "start_workers"), "and reads what came up")
 
 
 class ZeroTestsFailTests(unittest.TestCase):
@@ -219,6 +235,17 @@ class TimingOutOfTheGateTests(unittest.TestCase):
             "PerformanceBaselineUITests\trelease\tFAIL\t0\t1\t0\t9\tattempt 2: the simulator copy couldn't be prepared; ": 1,
             "SpeedUITests\thooks\tFAIL\t0\t1\t0\t0\tno study at /x (set WOL_GATE_SPEED_STUDY)": 1,
             "Mac baselines\tDebug\tFAIL\t2\t1\t0\t14\t2 baseline tests passed": 0,
+            # A retry that recovered, beside a miss a later run measured: the miss is judged.
+            "PerformanceBaselineUITests\trelease\tFAIL\t1\t1\t0\t94\tthe study's copy took 2 tries; attempt 1: 1 passed, 1 failed, 0 skipped; attempt 2: 1 passed, 1 failed, 0 skipped; ": 0,
+            "PerformanceBaselineUITests\trelease\tFAIL\t1\t1\t0\t94\tattempt 1: never started (the study's copy failed); attempt 2: 1 passed, 1 failed, 0 skipped; ": 0,
+            "PerformanceBaselineUITests\trelease\tFAIL\t1\t1\t0\t94\txcodebuild was killed before any test began, and started once more; attempt 1: 1 passed, 1 failed, 0 skipped; ": 0,
+            "SpeedUITests\thooks\tFAIL\t7\t1\t0\t900\tload 12; attempt 1: never started (its files weren't put in place); attempt 2: 7 passed, 1 failed, 0 skipped; ": 0,
+            "SpeedUITests\thooks\tFAIL\t7\t1\t0\t900\tattempt 1: 7 passed, 1 failed, 0 skipped; attempt 2: never started (no simulator: it couldn't be erased, and for another in its place: simctl couldn't create it); ": 0,
+            # And one that never ran a test, in the gate's words now.
+            "PerformanceBaselineUITests\trelease\tFAIL\t0\t1\t0\t9\tattempt 1: never started (the study's copy failed); attempt 2: never started (the study's copy failed); the simulator copy couldn't be prepared; ": 1,
+            "SpeedUITests\thooks\tFAIL\t0\t1\t0\t9\tload 12; attempt 1: never started (the study's copy failed); attempt 1: 0 passed, 1 failed, 0 skipped; the study couldn't be copied; ": 1,
+            "SpeedUITests\thooks\tFAIL\t0\t0\t0\t0\tnot measured: no simulator was left to run it": 1,
+            "PerformanceBaselineUITests\trelease\tFAIL\t0\t0\t0\t0\tnot measured: it never ran": 1,
             "TilesUITests\trelease\tFAIL\t0\t0\t0\t9\tno tests ran": 0,
         }
         with tempfile.TemporaryDirectory() as tmp:
@@ -587,7 +614,9 @@ class MacSuiteSecondTryTests(unittest.TestCase):
                 'none_ran() { return 1; }',
                 'mac_test() { shift; printf "%s\\n" "$@" > "$OUT/asked"; }',
                 f'summary() {{ case "$1" in *mac-rerun*) echo "{rerun_summary}" ;; esac; }}',
-                function_source(self.gate, "mac_failed_tests"),
+                "load_now() { echo 9.00; }; FAILURES=/dev/null",
+                *(function_source(self.gate, name) for name in ("mac_failed_tests", "mac_named_failures", "mac_failure_note", "result_failures",
+                                                                "error_lines", "keep_failure", "quoted")),
                 "MAC_RERUN_MOST=" + re.search(r"^MAC_RERUN_MOST=(\d+)$", self.gate, re.M).group(1),
                 function_source(self.gate, "mac_rerun"),
                 f'result=FAIL passed=3700 failed={first_failed} note=""',
@@ -612,7 +641,10 @@ class MacSuiteSecondTryTests(unittest.TestCase):
 
     def test_many_failures_or_a_crash_get_no_second_try(self):
         many = [f"A/test{n}" for n in range(11)]
-        self.assertEqual(self.run_rerun(many, 11, "11 0 0")[3], [], "eleven failures is a broken build, not a flake")
+        result, failed, note, asked = self.run_rerun(many, 11, "11 0 0")
+        self.assertEqual((result, failed, asked), ("FAIL", "11", []), "eleven failures is a broken build, not a flake")
+        self.assertIn("first run: 11 failed", note)
+        self.assertIn("more than 10: not run again", note)
         self.assertEqual(self.run_rerun(["A/testOne"], 3, "1 0 0")[3], [], "the log names fewer tests than failed: a crash")
 
     def test_the_suite_passes_the_gate_on_a_rerun_pass_and_checks_the_rerun_ran(self):
@@ -662,6 +694,21 @@ class FlakyLedgerTests(unittest.TestCase):
                                       "not measured: the Mac's load was 38.20 after waiting 600 s (it measures under 25)")])
             self.assertEqual(self.flaky.record(ledger, busy), 0, "a step that never ran isn't a failing test")
 
+    def test_a_crash_is_recorded_by_its_tests_and_a_try_lost_to_the_studys_copy_isnt_the_items(self):
+        # 2026-12-05 to 12-08: four crashes recorded only as "Mac logic suite"; and all five of
+        # testResizingWhileTyping's second-try passes were the copy's "database is locked".
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self.report(tmp, [
+                ("Mac logic suite", "Debug", "FAIL", "4056", "2", "37", "1075",
+                 "first run: 2 failed (HandwritingFindingTests/testOne HandwritingFindingTests/testTwo), the log names 0 of them as ordinary failures (a crash, or a run cut short): not run again; "),
+                ("EditingStressUITests/testResizingWhileTyping", "hooks", "PASS on rerun", "1", "0", "0", "64", "attempt 1: never started (the study's copy failed); "),
+                ("TilesUITests", "release", "PASS on rerun", "3", "0", "0", "80", "attempt 1: never started (the app didn't open the study); "),
+                ("SubjectsUITests", "release", "FAIL", "0", "1", "0", "80", "attempt 1: never started (the study's copy failed); attempt 2: 0 passed, 1 failed, 0 skipped; "),
+            ])
+            self.assertEqual(self.flaky.items(report), [
+                ("Mac: HandwritingFindingTests/testOne", "FAIL"), ("Mac: HandwritingFindingTests/testTwo", "FAIL"),
+                ("TilesUITests (release)", "PASS on rerun"), ("SubjectsUITests (release)", "FAIL")])
+
     def test_three_second_try_passes_in_two_weeks_name_an_item(self):
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Path(tmp) / "flaky.tsv"
@@ -687,6 +734,711 @@ class FlakyLedgerTests(unittest.TestCase):
         end = gate.split("# MARK: The run", 1)[1]
         self.assertIn('gate-flaky.py" record "$FLAKY" "$REPORT"', end)
         self.assertIn('gate-flaky.py" report "$FLAKY"', end)
+
+
+def gate_functions(text: str) -> str:
+    """Every function release-gate.sh defines, as written: a test runs the real ones and stands in for few."""
+    out, taking = [], False
+    for line in text.splitlines():
+        if not taking and re.match(r"^\w+\(\) \{", line):
+            out.append(line)
+            taking = not line.rstrip().endswith("}")
+        elif taking:
+            out.append(line)
+            taking = line != "}"
+    return "\n".join(out)
+
+
+# simctl and xcresulttool, stood in for. STATE holds what the simulators are doing; FAKE_* say what goes wrong.
+FAKE_XCRUN = r"""#!/bin/bash
+S="$STATE"; mkdir -p "$S/booted" "$S/env" "$S/data"
+if [ "$1" = xcresulttool ]; then
+    while [ $# -gt 0 ]; do [ "$1" = --path ] && { cat "$2/summary.json" 2>/dev/null || exit 1; exit 0; }; shift; done
+    exit 1
+fi
+shift; what="$1"; shift
+echo "$what $*" >> "$S/calls"
+case "$what" in
+    create)
+        letter="${1#WOL gate }"; case " ${FAKE_SLOW_CREATE:-} " in *" ${letter%% *} "*) /bin/sleep 1.5 ;; esac
+        (set -C; n=1; while ! : > "$S/made.$n"; do n=$((n + 1)); done; echo "SIM-$n" > "$S/last.$n"; mkdir -p "$S/there"; touch "$S/there/SIM-$n"; echo "SIM-$n") 2>/dev/null ;;
+    delete) [ -z "${FAKE_SLOW_DELETE:-}" ] || /bin/sleep 0.8; rm -f "$S/there/$1" "$S/booted/$1" ;;
+    boot) : ;;
+    bootstatus)
+        echo x >> "$S/boots.$1"; tries="$(wc -l < "$S/boots.$1" | tr -d ' ')"
+        echo x >> "$S/boots"; all="$(wc -l < "$S/boots" | tr -d ' ')"
+        case " ${FAKE_NEVER_BOOTS:-} " in *" $1 "*) echo "Unable to boot $1: RELEASE GATE FAILED" >&2; exit 1 ;; esac
+        case " ${FAKE_BOOTS_SECOND_TIME:-} " in *" $1 "*) [ "$tries" -ge "${FAKE_BOOT_TRIES:-3}" ] || exit 1 ;; esac
+        [ "$all" -gt "${FAKE_FIRST_BOOTS_FAIL:-0}" ] || exit 1
+        if [ "${FAKE_LATE_BOOT:-}" = "$1" ]; then # up only once this many tests have been run (20 s at most)
+            for n in $(seq 1 200); do [ "$(cat "$S/runs" 2>/dev/null | wc -l)" -lt "${FAKE_LATE_AFTER:-1}" ] || break; sleep 0.1; done
+        fi
+        touch "$S/booted/$1" ;;
+    spawn)
+        [ -e "$S/booted/$1" ] || exit 1
+        case "$3" in
+            setenv) case " ${FAKE_NO_SETENV:-} " in *" $1 "*) exit 1 ;; esac; echo "$5" > "$S/env/$1" ;;
+            getenv) cat "$S/env/$1" 2>/dev/null ;;
+        esac ;;
+    io) for shot; do :; done # a screenshot: the start-up logo on the simulators FAKE_LOGO names
+        case " ${FAKE_NO_SHOT:-} " in *" $1 "*) exit 1 ;; esac
+        case " ${FAKE_LOGO:-} " in *" $1 "*) cp "$S/logo.bmp" "$shot"; exit 0 ;; esac
+        if [ "${FAKE_LOGO_THEN_NONE:-}" = "$1" ]; then [ ! -e "$S/shot.$1" ] || exit 1; touch "$S/shot.$1"; cp "$S/logo.bmp" "$shot"; exit 0; fi
+        if [ "${FAKE_LOGO_AT_FIRST:-}" = "$1" ]; then echo x >> "$S/shots.$1"; [ "$(wc -l < "$S/shots.$1")" -gt 3 ] || { cp "$S/logo.bmp" "$shot"; exit 0; }; fi
+        cp "$S/home.bmp" "$shot" ;;
+    erase) case " ${FAKE_NO_ERASE:-} " in *" $1 "*) echo "Unable to erase $1" >&2; exit 1 ;; esac; rm -f "$S/env/$1" "$S/booted/$1" ;;
+    shutdown) rm -f "$S/booted/$1" ;;
+    get_app_container) mkdir -p "$S/data/$1"; echo "$S/data/$1" ;;
+    uninstall) rm -rf "$S/data/$1" ;;
+    install) [ -z "${FAKE_NO_INSTALL:-}" ] || exit 1 ;;
+    launch) n="$S/data/$1/Library/Application Support/Words of Life/Native"; [ -n "${FAKE_NEVER_OPENS:-}" ] || echo 1 > "$n/Study.schema" ;;
+esac
+exit 0
+"""
+
+# xcodebuild: each run does what the next line of PLAN says (pass, fail, crash, kill, kill-mid, …), and keeps
+# what the gate gave it. One word a run; the last line repeats.
+FAKE_XCODEBUILD = r"""#!/bin/bash
+bundle="" only="" udid=""
+while [ $# -gt 0 ]; do
+    case "$1" in -resultBundlePath) bundle="$2"; shift ;; -only-testing:*) only="$only${1#*:} " ;; *id=*) udid="${1##*id=}" ;; esac; shift
+done
+plan="$PLAN"; [ ! -f "$PLAN.$udid" ] || plan="$PLAN.$udid"
+word="$(head -1 "$plan")"
+[ "$(wc -l < "$plan" | tr -d ' ')" -le 1 ] || { tail -n +2 "$plan" > "$plan.$$" && mv "$plan.$$" "$plan"; }
+echo "$word $udid only:$only unbuffered:${NSUnbufferedIO:-no} local:$(cat "$STATE/env/$udid" 2>/dev/null)" >> "$STATE/runs"
+if [ "${FAKE_HOLD:-}" = "$udid" ]; then # this simulator's tests wait for one to begin on the other (20 s at most)
+    for n in $(seq 1 200); do ! grep -q " $FAKE_HOLD_FOR " "$STATE/runs" || break; sleep 0.1; done
+fi
+echo "Command line invocation: xcodebuild test-without-building"
+started() { echo "Test Suite 'Selected tests' started at 2026-12-12."; echo "Test Case '-[WordsOfLifeUITests.SomeUITests testIt]' started."; }
+said() { mkdir -p "$bundle"; touch "$bundle/Info.plist"; echo "$1" > "$bundle/summary.json"; echo "	 Executed $2 tests, with $3 failures (0 unexpected) in 1.0 (1.0) seconds"; }
+case "$word" in
+    pass) started; said '{"passedTests": 1, "failedTests": 0, "skippedTests": 0}' 1 0 ;;
+    fail) started; echo "/x/SomeUITests.swift:9: error: -[WordsOfLifeUITests.SomeUITests testIt] : XCTAssertTrue failed - the RELEASE GATE FAILED line he wrote: results in /x (3 min)"
+          said '{"passedTests": 0, "failedTests": 1, "skippedTests": 0}' 1 1; exit 65 ;;
+    bootstrap) echo "Testing failed:"; echo "	Early unexpected exit, operation never finished bootstrapping"; exit 65 ;;
+    kill) kill -9 $$ ;;
+    kill-bundle) mkdir -p "$bundle"; touch "$bundle/Info.plist"; kill -9 $$ ;;
+    kill-partial) mkdir -p "$bundle/Staging"; kill -9 $$ ;;
+    kill-mid) started; kill -9 $$ ;;
+    kill-late) /bin/sleep 2; kill -9 $$ ;;
+    stall) started; exec /bin/sleep 30 ;;
+    mac-crash) echo "Test Suite 'All tests' started"; echo "Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches."
+          said '{"passedTests": 4056, "failedTests": 2, "skippedTests": 37, "testFailures": [{"failureText": "Crash: xctest", "testIdentifierString": "HandwritingFindingTests/testOne()"}, {"failureText": "Test crashed with signal trap.", "testIdentifierString": "HandwritingFindingTests/testTwo()"}]}' 4058 2; exit 65 ;;
+esac
+"""
+
+FAKE_SQLITE = r"""#!/bin/bash
+echo "$*" >> "$STATE/sqlite"
+for last; do :; done
+case "$last" in
+    .backup*)
+        to="${last#.backup \'}"; to="${to%\'}"
+        [ ! -e "$to" ] || echo "left over: $to" >> "$STATE/leftovers"
+        fails="$(cat "$STATE/copies-to-fail" 2>/dev/null || echo 0)"
+        if [ "$fails" -gt 0 ] && [[ "$to" != *"/qa-study/"* ]]; then echo $((fails - 1)) > "$STATE/copies-to-fail"; echo half > "$to"; echo "Error: database is locked" >&2; exit 1; fi
+        echo whole > "$to" ;;
+    *quick_check*) cat "$STATE/quick_check" 2>/dev/null || echo ok ;;
+esac
+"""
+
+
+def bitmap(shade, width=48, height=64):
+    """A 32-bit BMP, top row first, as simctl writes one."""
+    pixels = b"".join(bytes([shade(x, y)] * 3 + [255]) for y in range(height) for x in range(width))
+    return struct.pack("<2sIHHIIiiHHIIiiII", b"BM", 54 + len(pixels), 0, 0, 54, 40, width, -height, 1, 32, 0, len(pixels), 0, 0, 0, 0) + pixels
+
+
+class GateRunTests(unittest.TestCase):
+    """The gate's own functions and its run section, in bash, with the system's tools stood in for.
+
+    Lane gate-causes (2026-12-12): of the 21 full gates that didn't pass since 2026-12-02, 11 were test or
+    harness faults or a swamped Mac and 4 found no simulator. What may be tried again here is only what
+    ran no test; everything a test could have done stays a failure.
+    """
+
+    def setUp(self):
+        self.text = GATE.read_text()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name).resolve()
+        self.out, self.state = self.dir / "land" / "run" / "gate", self.dir / "state"
+        for path in (self.out / "results", self.out / "stores", self.state, self.dir / "bin", self.dir / "qa",
+                     self.dir / "data", self.dir / "nasb", self.dir / "home/Library/Logs/DiagnosticReports", self.dir / "ledgers"):
+            path.mkdir(parents=True)
+        for name, body in (("xcrun", FAKE_XCRUN), ("xcodebuild", FAKE_XCODEBUILD), ("sqlite3", FAKE_SQLITE)):
+            (self.dir / "bin" / name).write_text(body)
+            (self.dir / "bin" / name).chmod(0o755)
+        for name in ("Study.store", "Library.sqlite"):
+            (self.dir / "qa" / name).write_text("x")
+        (self.dir / "data/people.sqlite3").write_text("x")
+        # A black screen with a white mark in it, and a light one.
+        (self.state / "logo.bmp").write_bytes(bitmap(lambda x, y: 255 if 22 <= x < 26 and 30 <= y < 34 else 0))
+        (self.state / "home.bmp").write_bytes(bitmap(lambda x, y: 180))
+        (self.out / "report.tsv").write_text("class\tbuild\tresult\tpassed\tfailed\tskipped\tseconds\tnote\n")
+        self.plan("pass")
+
+    def plan(self, *words, udid=None):
+        (self.dir / ("plan" if udid is None else f"plan.{udid}")).write_text("\n".join(words) + "\n")
+
+    def preamble(self, steps="release hooks"):
+        return "\n".join([
+            "set -u -o pipefail",
+            f'NATIVE="{TOOLS.parent}"; OUT="{self.out}"; REPORT="$OUT/report.tsv"; QA_STORE="{self.dir}/qa"; DATA_HOME="{self.dir}/data"; NASB95="{self.dir}/nasb"',
+            f'LEDGERS="{self.dir}/ledgers"; DURATIONS="$LEDGERS/durations.tsv"; FAILURES="$LEDGERS/failures.tsv"; FLAKY="$LEDGERS/flaky.tsv"',
+            f'RELEASE_DD="{self.dir}/dd"; HOOKS_DD="{self.dir}/dd"; MAC_DD="{self.dir}/dd"; INK_DD="{self.dir}/dd"; STAMP=20261212-120000; BUNDLE=b; DEVICE_TYPE=t; RUNTIME=r',
+            f'STEPS=({steps}); TIER=full; TIMING_MAX_LOAD=25; TIMING_WAIT=0; SPEED_STUDY="{self.dir}/speed"; SPEED_PRIVATE="{self.dir}/private"; SPEED_HOME=""; SPEED_RUN=""; SPEED_UDID=""; SPEED_TIMEOUT=60',
+            "REFERENCE_FILES=(people); SPLIT=' '; SMOKE=''; ITEMS=(); ORDERED=(); SIMS=(); booting=''; status=0; began=0",
+            gate_functions(self.text),
+            # The settings written between the functions: whatever the script gives them now.
+            *[line for line in self.text.splitlines() if re.match(
+                r"^(NONE_RAN|MAC_RERUN_MOST|COPY_FAILED|QA_SNAPSHOT|KILLED_WITHIN|KILLED_NOTE|BOOT_LIMIT|SCREEN_LIMIT|SIM_FAILED|FRESH_UDID|SETUP_FAILED|workers|WORKING)=", line)],
+            "sleep() { /bin/sleep 0.02; }; load_now() { echo 12.50; }; check_stack() { :; }",
+        ])
+
+    def bash(self, script, timeout=90, **env):
+        env = {**{k: v for k, v in os.environ.items() if not k.startswith("WOL_")}, "PATH": f"{self.dir}/bin:{os.environ['PATH']}",
+               "HOME": str(self.dir / "home"), "STATE": str(self.state), "PLAN": str(self.dir / "plan"), **env}
+        path = self.dir / "run.sh"
+        path.write_text(script)
+        return subprocess.run(["bash", str(path)], capture_output=True, text=True, env=env, timeout=timeout)
+
+    def rows(self):
+        return [line.split("\t") for line in (self.out / "report.tsv").read_text().splitlines()[1:]]
+
+    def lines(self, name):
+        path = self.state / name
+        return path.read_text().splitlines() if path.exists() else []
+
+    def log(self):
+        path = self.out / "gate.log"
+        return path.read_text() if path.exists() else ""
+
+    def item(self, kind="empty", build="hooks", extra="", **env):
+        """run_class on one simulator that is up: (its exit, its one row)."""
+        script = self.preamble() + "\n" + "\n".join([
+            "mkdir -p \"$OUT/sims\" \"$OUT/ready\" \"$STATE/booted\" \"$STATE/env\" \"$OUT/qa-study\"; echo SIM-0 > \"$OUT/sims/A\"; echo SIM-0 > \"$OUT/ready/A\"",
+            "touch \"$STATE/booted/SIM-0\"; echo 1 > \"$STATE/env/SIM-0\"; WORKER_UDID=SIM-0; touch \"$OUT/qa-study/Study.store\"",
+            extra, f'run_class {build} {kind} SIM-0 SomeUITests; echo "rc $? now:$WORKER_UDID"'])
+        done = self.bash(script, **env)
+        rows = self.rows()
+        self.assertEqual(len(rows), 1, done.stdout + done.stderr)
+        self.assertEqual(len(rows[0]), 8, "the report keeps its eight columns")
+        return done.stdout.strip().splitlines()[-1], rows[0]
+
+    def section(self, items, simulators=2, steps="release hooks", extra="", **env):
+        """The run itself, from the simulators' count to the workers' end, without the builds."""
+        run = self.text.split("# MARK: The run", 1)[1]
+        count = run[run.index('N="$(simulator_count)"'):run.index("if want build; then")]
+        work = run[run.index("if simulators_wanted; then\n    # The shipping-configuration"):run.index("# This run's times become the next run's order")]
+        script = "\n".join([self.preamble(steps), f"ITEMS=({' '.join(chr(39) + item + chr(39) for item in items)})",
+                            f"simulator_count() {{ echo {simulators}; }}; sweep_private_studies() {{ :; }}; sweep_stale_simulators() {{ :; }}; settle_for_timing() {{ :; }}",
+                            extra, count, work, 'echo "status $status"'])
+        return self.bash(script, **env)
+
+    # MARK: The QA study's copies (item 1)
+
+    def wal_store(self, folder):
+        """A real pair of stores as the QA study's are: write-ahead logging, an empty -wal and a -shm beside them."""
+        folder.mkdir(parents=True, exist_ok=True)
+        for name in ("Study.store", "Library.sqlite"):
+            path = folder / name
+            for old in folder.glob(name + "*"):
+                old.unlink()
+            db = sqlite3.connect(path)
+            db.execute("pragma journal_mode=wal")
+            db.execute("create table t(x)")
+            db.executemany("insert into t values (?)", [("x" * 500,)] * 2000)
+            db.commit()
+            db.close()
+            Path(f"{path}-wal").write_bytes(b"")
+            Path(f"{path}-shm").write_bytes(b"\0" * 32768)
+
+    def test_four_copies_of_the_study_at_once_never_meet_a_lock(self):
+        # "Error: database is locked" spent the first try of 24 items from 2026-11-28 to 12-12.
+        (self.dir / "bin" / "sqlite3").unlink()  # the real one
+        self.wal_store(self.dir / "qa")
+        snapshot = "snapshot_study || exit 9" if "snapshot_study() {" in self.text else ":"
+        script = self.preamble() + f"""
+{snapshot}
+bad=0
+for round in $(seq 1 40); do
+    pids=()
+    for w in 1 2 3 4; do (rm -rf "$OUT/stores/$w"; copy_study "$OUT/stores/$w") & pids+=($!); done
+    for p in "${{pids[@]}}"; do wait "$p" || bad=$((bad + 1)); done
+done
+for w in 1 2 3 4; do for db in Study.store Library.sqlite; do /usr/bin/sqlite3 "file:$OUT/stores/$w/$db?immutable=1" 'select count(*) from t; pragma quick_check'; done; done
+echo "bad $bad"
+"""
+        done = self.bash(script)
+        self.assertEqual(done.stdout.split(), ["2000", "ok"] * 8 + ["bad", "0"], done.stderr)
+        self.assertNotIn("locked", done.stderr)
+
+    def test_a_study_copy_that_fails_is_tried_again_and_costs_the_item_nothing(self):
+        (self.state / "copies-to-fail").write_text("2\n")
+        rc, row = self.item()
+        self.assertEqual(rc, "rc 0 now:SIM-0")
+        self.assertEqual(row[2:6], ["PASS", "1", "0", "0"], "its first try ran, and passed")
+        self.assertEqual(len(self.lines("runs")), 1)
+        self.assertEqual(self.lines("leftovers"), [], "the half-made copy goes before each try")
+        self.assertRegex(row[7], r"^the study's copy took 3 tries; $")
+
+    def test_copies_that_keep_failing_end_as_a_failed_row_in_bounded_tries(self):
+        (self.state / "copies-to-fail").write_text("1000\n")
+        rc, row = self.item()
+        self.assertEqual((rc, row[2]), ("rc 1 now:SIM-0", "FAIL"))
+        self.assertEqual(self.lines("runs"), [], "no test ran")
+        self.assertEqual(1000 - int((self.state / "copies-to-fail").read_text()), 6, "three copies for each of the two tries")
+        self.assertIn("attempt 1: never started (the study's copy failed); attempt 2: never started (the study's copy failed); ", row[7])
+        self.assertRegex(row[7], "couldn.t be prepared", "a timing row that never ran reads as not measured")
+
+    def test_a_study_the_app_never_opens_and_an_app_that_wont_install_each_cost_a_try(self):
+        for env, why in (({"FAKE_NEVER_OPENS": "1"}, "the app didn't open the study"), ({"FAKE_NO_INSTALL": "1"}, "the app wasn't installed")):
+            with self.subTest(why):
+                self.setUp()
+                rc, row = self.item(kind="populated", build="release", **env)
+                self.assertEqual(row[2], "FAIL")
+                self.assertEqual(self.lines("runs"), [])
+                self.assertIn(f"attempt 1: never started ({why}); attempt 2: never started ({why}); ", row[7])
+                copies = [line for line in self.lines("sqlite") if ".backup" in line]
+                self.assertLessEqual(len(copies), 4, "nothing but sqlite's copy is tried again for free")
+
+    def test_the_populated_kind_gets_the_free_copies_too(self):
+        (self.state / "copies-to-fail").write_text("1\n")
+        rc, row = self.item(kind="populated", build="release")
+        self.assertEqual((rc, row[2]), ("rc 0 now:SIM-0", "PASS"))
+        self.assertIn("the study's copy took 2 tries", row[7])
+
+    def test_a_scratch_copy_never_goes_where_his_own_data_is(self):
+        real = self.dir / "home/Library/Application Support/Words of Life/Native"
+        real.mkdir(parents=True)
+        (real / "Study.store").write_text("his")
+        done = self.bash(self.preamble() + f'\ncopy_qa_study "{real}"; echo "rc $?"; container() {{ :; }}; populate SIM-0; echo "rc $?"')
+        self.assertEqual([line for line in done.stdout.splitlines() if line.startswith("rc")], ["rc 1", "rc 1"])
+        self.assertEqual((real / "Study.store").read_text(), "his")
+        self.assertEqual(self.lines("sqlite"), [])
+
+    def test_his_real_study_keeps_its_own_path(self):
+        # Never through the snapshot, never immutable while a -wal is there (the running app may be
+        # writing it), never retried, and nothing of it in the results.
+        study = self.dir / "speed"
+        study.mkdir()
+        for name in ("Study.store", "Library.sqlite"):
+            (study / name).write_text("x")
+            (study / f"{name}-wal").write_text("")
+        done = self.bash(self.preamble() + f'\ncopy_study "{self.dir}/private/1/study" "$SPEED_STUDY"; echo "rc $?"')
+        self.assertEqual(done.stdout.split()[-1], "0", done.stderr)
+        self.assertEqual(self.lines("sqlite"), [f"file:{study}/{name}?mode=ro .backup '{self.dir}/private/1/study/{name}'"
+                                               for name in ("Study.store", "Library.sqlite")])
+        attempt = function_source(self.text, "speed_attempt")
+        self.assertIn('if ! copy_study "$store" "$SPEED_STUDY"', attempt)
+        self.assertIn('store="$SPEED_HOME/study"', attempt)
+        for word in ("copy_qa_study", "QA_SNAPSHOT", "keep_failure", '-resultBundlePath "$OUT', "killed_before_a_test"):
+            self.assertNotIn(word, attempt)
+        self.assertNotIn("keep_failure", function_source(self.text, "speed_checks"))
+        snapshot = function_source(self.text, "snapshot_study")
+        self.assertNotIn("SPEED", snapshot + function_source(self.text, "copy_qa_study"))
+        self.assertIn('"file:$QA_STORE/$db?$open"', snapshot)
+        self.assertNotIn("immutable", self.text.split("speed_attempt() {", 1)[1].split("# MARK: The queue", 1)[0])
+        self.assertEqual(self.text.count('QA_SNAPSHOT="'), 1)
+
+    def test_the_snapshot_is_checked_and_a_bad_one_stops_the_gate_before_any_item(self):
+        (self.state / "quick_check").write_text("*** in database main ***\n")
+        done = self.section(["hooks|empty|SomeUITests|"])
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("GATE STOPPED: the QA study", self.log())
+        self.assertEqual(self.lines("runs"), [])
+        self.assertEqual(len([line for line in self.lines("sqlite") if ".backup" in line]), 3, "three tries, no more")
+
+    def test_the_snapshot_reads_a_wal_that_holds_something_and_only_then(self):
+        (self.dir / "qa" / "Study.store-wal").write_text("")
+        (self.dir / "qa" / "Library.sqlite-wal").write_text("pages")
+        self.bash(self.preamble() + "\nsnapshot_study")
+        opened = [line for line in self.lines("sqlite") if ".backup" in line]
+        self.assertIn("Study.store?immutable=1", opened[0])
+        self.assertIn("Library.sqlite?mode=ro", opened[1])
+
+    # MARK: xcodebuild killed before a test (item 5)
+
+    def test_an_xcodebuild_killed_before_any_test_is_started_once_more(self):
+        self.plan("kill", "pass")
+        rc, row = self.item()
+        self.assertEqual((rc, row[2]), ("rc 0 now:SIM-0", "PASS"), "nothing had been tested: not a rerun")
+        self.assertEqual([line.split()[0] for line in self.lines("runs")], ["kill", "pass"])
+        self.assertIn("killed before any test began, and started once more", row[7])
+        self.assertTrue((self.out / "results/hooks-SomeUITests-1-killed.log").exists(), "the killed run's log is kept")
+        self.assertIn("unbuffered:YES", self.lines("runs")[0])
+        self.setUp()
+        self.plan("kill-partial", "pass")
+        self.assertEqual(self.item()[1][2], "PASS", "a bundle it had only begun can't be read")
+
+    def test_every_other_end_counts_as_a_failed_try(self):
+        for words, said in ((("kill-mid", "kill-mid"), "xcodebuild was killed (status 137)"),
+                            (("kill-bundle", "kill-bundle"), "xcodebuild was killed (status 137)"),
+                            (("stall", "stall"), "stopped at its 1 s limit"),
+                            (("bootstrap", "bootstrap"), "no test began (status 65)"),
+                            (("fail", "fail"), "its tests ended (status 65)")):
+            with self.subTest(words[0]):
+                self.setUp()
+                self.plan(*words)
+                rc, row = self.item(extra="limit_for() { echo 1; }" if words[0] == "stall" else "")
+                self.assertEqual((rc, row[2]), ("rc 1 now:SIM-0", "FAIL"))
+                self.assertEqual(len(self.lines("runs")), 2, "two tries, and no third run")
+                self.assertNotIn("started once more", row[7])
+                self.assertIn(said, self.log())
+                self.assertIn("load 12.50", self.log())
+
+    def test_a_second_kill_fails_the_try_and_an_item_gets_one_restart_in_all(self):
+        self.plan("kill", "kill", "kill", "pass")
+        rc, row = self.item()
+        self.assertEqual((rc, row[2]), ("rc 1 now:SIM-0", "FAIL"))
+        self.assertEqual(len(self.lines("runs")), 3, "one restart for the item, none for its second try")
+        self.assertEqual(row[7].count("started once more"), 1)
+
+    def test_a_late_kill_is_no_restart(self):
+        self.plan("kill-late", "pass")
+        rc, row = self.item(extra="KILLED_WITHIN=1")
+        self.assertEqual(row[2], "PASS on rerun", "it counted as the first try")
+        check = self.preamble() + '\necho "Command line" > "$OUT/results/x.log"\n' + "\n".join(
+            f'killed_before_a_test {status} {seconds} x && echo yes || echo no' for status, seconds in
+            ((137, 3), (137, 60), (124, 3), (65, 3), (143, 3), (0, 3)))
+        self.assertEqual(self.bash(check).stdout.split(), ["yes", "no", "no", "no", "no", "no"])
+        for line in ("Test Suite 'Selected tests' started at", "Test Case '-[A b]' started.", "Testing started"):
+            done = self.bash(self.preamble() + f'\necho "{line}" > "$OUT/results/x.log"; killed_before_a_test 137 3 x && echo yes || echo no')
+            self.assertEqual(done.stdout.split(), ["no"], line)
+
+    def test_the_handwriting_tests_are_started_once_more_too_and_once_only(self):
+        for words, result, runs in ((("kill", "pass"), "PASS", 2), (("kill", "kill", "pass"), "FAIL", 2), (("kill-mid", "pass"), "FAIL", 1)):
+            with self.subTest(words):
+                self.setUp()
+                self.plan(*words)
+                self.bash(self.preamble() + "\nhandwriting_tests SIM-0")
+                self.assertEqual([row[2] for row in self.rows()], [result])
+                self.assertEqual(len(self.lines("runs")), runs)
+
+    # MARK: The Mac suite
+
+    def mac(self, *words):
+        self.plan(*words)
+        done = self.bash(self.preamble("mac") + '\nmac_suite; echo "rc $?"')
+        self.assertEqual(len(self.rows()), 1, done.stdout + done.stderr)
+        return done.stdout.split()[-1], self.rows()[0]
+
+    def test_the_mac_suite_killed_before_a_test_is_started_once_more_and_once_only(self):
+        rc, row = self.mac("kill", "pass")
+        self.assertEqual((rc, row[2]), ("0", "PASS"))
+        self.assertIn("killed before any test began, and started once more", row[7])
+        self.setUp()
+        rc, row = self.mac("kill", "kill", "pass")
+        self.assertEqual((rc, row[2], len(self.lines("runs"))), ("1", "FAIL", 2))
+        self.setUp()
+        rc, row = self.mac("kill-mid", "pass")
+        self.assertEqual((rc, row[2], len(self.lines("runs"))), ("1", "FAIL", 1), "a test had begun")
+
+    def test_a_mac_crash_names_its_tests_and_is_still_never_run_again(self):
+        # 2026-12-05, 12-07 twice and 12-08: the row read "4056 passed, 2 failed" and nothing more.
+        reports = self.dir / "home/Library/Logs/DiagnosticReports"
+        old = reports / "xctest-2026-12-08-010101.ips"
+        old.write_text("{}")
+        os.utime(old, (time.time() - 3600, time.time() - 3600))
+        (self.dir / "bin/xcodebuild").write_text(FAKE_XCODEBUILD.replace("mac-crash) ", f'mac-crash) /bin/sleep 1.1; echo "{{}}" > "{reports}/xctest-new.ips"; '))
+        rc, row = self.mac("mac-crash", "pass")
+        self.assertEqual((rc, row[2], len(self.lines("runs"))), ("1", "FAIL", 1), "naming it triggers no rerun")
+        self.assertIn("first run: 2 failed (HandwritingFindingTests/testOne HandwritingFindingTests/testTwo)", row[7])
+        self.assertIn("not run again", row[7])
+        self.assertNotIn("signal trap", row[7], "what a test said stays out of the committed notes")
+        self.assertNotIn(".ips", row[7])
+        self.assertIn("Test crashed with signal trap.", self.log())
+        self.assertIn(f"{reports}/xctest-new.ips", self.log())
+        self.assertNotIn("xctest-2026-12-08-010101.ips", self.log(), "another session's crash, before this suite")
+        self.assertEqual(tool("gate-flaky").items(self.out / "report.tsv"),
+                         [("Mac: HandwritingFindingTests/testOne", "FAIL"), ("Mac: HandwritingFindingTests/testTwo", "FAIL")])
+
+    def test_a_crash_with_no_results_is_named_from_the_logs_last_list(self):
+        (self.out / "results/mac.log").write_text("Failing tests:\n\tOwnBooksTests.testOpens()\n\tTilesTests.testTwo()\n\n** TEST EXECUTE FAILED **\n")
+        done = self.bash(self.preamble() + "\nmac_named_failures")
+        self.assertEqual(done.stdout.split(), ["OwnBooksTests/testOpens", "TilesTests/testTwo"], done.stderr)
+
+    # MARK: Why a try failed (item 4)
+
+    def test_a_failed_try_leaves_its_reason_where_the_gates_folder_doesnt_take_it(self):
+        self.plan("fail", "pass")
+        rc, row = self.item()
+        self.assertEqual(row[2], "PASS on rerun")
+        self.assertNotIn("XCTAssertTrue", row[7], "landing_record.py commits the notes to Git")
+        kept = (self.dir / "ledgers/failures.tsv").read_text().splitlines()
+        self.assertEqual(len(kept), 1)
+        cells = kept[0].split("\t")
+        self.assertEqual(cells[1], "run/gate")
+        self.assertEqual(cells[3:6], ["hooks", "SomeUITests", "1"])
+        self.assertEqual(cells[7], "12.50")
+        self.assertIn("SomeUITests testIt: XCTAssertTrue failed", cells[8])
+        self.assertIn("XCTAssertTrue failed", self.log())
+        self.assertIn('FAILURES="${WOL_GATE_FAILURES:-$LEDGERS/failures.tsv}"', self.text, "beside the ledgers, not under $OUT")
+
+    def test_no_line_a_test_wrote_reads_as_a_verdict(self):
+        self.plan("fail", "fail")
+        self.item()
+        (self.out / "results/long.log").write_text("/x.swift:1: error: -[WordsOfLifeUITests.A b] : " + "GATE STOPPED FAIL GREEN PARTIAL RUN PASSED " * 40 + "\n")
+        self.bash(self.preamble() + "\nkeep_failure A hooks 1 'it ended' long")
+        quoted = [line for line in self.log().splitlines() if "why:" in line]
+        self.assertGreaterEqual(len(quoted), 4)
+        for line in quoted:
+            self.assertNotRegex(line, r"RELEASE GATE|GATE STOPPED|GREEN|FAIL|min\)$", "land.sh's and team_metrics.py's patterns")
+            self.assertLess(len(line), 330)
+
+    def test_only_the_tests_own_time_sets_the_next_runs_stall_limit(self):
+        # limit_for is three times the last time: a boot waited for twice must not raise it.
+        rc, row = self.item(extra='prepare() { /bin/sleep 3; }')
+        key, seconds = (self.out / "durations.tsv").read_text().split("\t")
+        self.assertEqual(key, "hooks|SomeUITests|")
+        self.assertGreaterEqual(int(row[6]) - int(seconds), 2, "the row says what the item took, the ledger what its test took")
+
+    # MARK: The rerun's simulator (item 2)
+
+    def test_a_rerun_starts_only_on_a_simulator_that_is_up_with_its_setting_made(self):
+        for env, now, why in (({}, "SIM-0", "erased and booted afresh"),
+                              ({"FAKE_BOOTS_SECOND_TIME": "SIM-0", "FAKE_BOOT_TRIES": "2"}, "SIM-0", "waiting once more"),
+                              ({"FAKE_NEVER_BOOTS": "SIM-0"}, "SIM-1", "it didn't finish booting"),
+                              ({"FAKE_NO_ERASE": "SIM-0"}, "SIM-1", "it couldn't be erased"),
+                              ({"FAKE_NO_SETENV": "SIM-0"}, "SIM-1", "WOL_LOCAL_ONLY couldn't be set"),
+                              ({"FAKE_LOGO": "SIM-0"}, "SIM-1", "its screen still showed the start-up logo")):
+            with self.subTest(why):
+                self.setUp()
+                self.plan("fail", "pass")
+                rc, row = self.item(extra="SCREEN_LIMIT=1", **env)
+                self.assertEqual((rc, row[2]), (f"rc 0 now:{now}", "PASS on rerun"))
+                first, second = self.lines("runs")
+                self.assertIn(f" {now} ", second)
+                self.assertIn("local:1", second, "a Release build without it would start CloudKit")
+                self.assertIn(why, self.log())
+                self.assertEqual((self.out / "sims/A").read_text().strip(), now, "cleanup deletes from here")
+                if now != "SIM-0":
+                    self.assertIn("delete SIM-0", self.lines("calls"))
+                    self.assertIn("create WOL gate A 20261212-120000 t r", self.lines("calls"), "the name the sweep looks for")
+                    self.assertEqual([path.name for path in (self.out / "sims").iterdir()], ["A"])
+
+    def test_a_simulator_is_ready_once_its_screen_is_past_the_start_up_logo(self):
+        ask = lambda limit=1, **env: self.bash(self.preamble() + f'\nSCREEN_LIMIT={limit}; mkdir -p "$STATE/booted"; ready_simulator SIM-9; echo "rc $? $SIM_FAILED"', **env).stdout.strip().splitlines()[-1]
+        self.assertEqual(ask(), "rc 0")
+        self.assertEqual(ask(limit=30, FAKE_LOGO_AT_FIRST="SIM-9"), "rc 0")
+        self.assertEqual(len(self.lines("shots.SIM-9")), 4, "looked at until the logo had gone")
+        self.assertEqual(ask(FAKE_LOGO="SIM-9"), "rc 1 its screen still showed the start-up logo after 1 s")
+        self.assertEqual(ask(FAKE_LOGO_THEN_NONE="SIM-9"), "rc 1 its screen still showed the start-up logo after 1 s",
+                         "a picture that fails at the end doesn't undo the logo seen before it")
+        # No picture at all says nothing about the screen: the run goes on, and the log says so.
+        self.assertEqual(ask(FAKE_NO_SHOT="SIM-9"), "rc 0")
+        self.assertIn("couldn't be photographed", self.log())
+        self.assertEqual(list(self.out.glob("screen-*")), [])
+
+    def test_with_no_simulator_to_be_had_the_item_fails_and_says_so(self):
+        self.plan("fail", "pass")
+        rc, row = self.item(FAKE_NEVER_BOOTS="SIM-0 SIM-1")
+        self.assertEqual((rc, row[2]), ("rc 1 now:", "FAIL"), "and its worker has none for its later items")
+        self.assertEqual(len(self.lines("runs")), 1)
+        self.assertIn("attempt 2: never started (no simulator: it didn't finish booting", row[7])
+        self.assertNotRegex(row[7], "couldn.t be (prepared|copied)", "its first try ran, and its miss stands")
+        self.assertEqual(list((self.out / "sims").iterdir()) + list((self.out / "ready").iterdir()), [])
+
+    def test_the_speed_steps_rerun_needs_a_ready_simulator_too(self):
+        (self.dir / "speed").mkdir()
+        (self.dir / "speed/Study.store").write_text("x")
+        script = lambda: self.preamble("timing") + """
+mkdir -p "$OUT/sims" "$OUT/ready"; echo SIM-0 > "$OUT/sims/A"; echo SIM-0 > "$OUT/ready/A"
+speed_attempt() { echo "$2" >> "$STATE/speed"; ran=1; passed=7 failed=1 skipped=0; }
+speed_checks SIM-0; echo "rc $?" """
+        self.bash(script(), FAKE_NEVER_BOOTS="SIM-0")
+        self.assertEqual(self.lines("speed"), ["SIM-0", "SIM-1"], "the second try is on the replacement")
+        self.setUp()
+        (self.dir / "speed").mkdir()
+        (self.dir / "speed/Study.store").write_text("x")
+        self.bash(script(), FAKE_NEVER_BOOTS="SIM-0 SIM-1")
+        self.assertEqual(self.lines("speed"), ["SIM-0"])
+        row = self.rows()[0]
+        self.assertEqual(row[2:6], ["FAIL", "7", "1", "0"], "the miss its first try measured")
+        self.assertIn("attempt 2: never started (no simulator", row[7])
+
+    # MARK: Simulators that don't boot, and the queue (item 3)
+
+    # A Mac suite that is still going until a test has run on a simulator (12 s at most).
+    MAC_GOING = """mac_suite() {
+        for n in $(seq 1 120); do [ ! -e "$STATE/runs" ] || break; /bin/sleep 0.1; done
+        [ -e "$STATE/runs" ] || touch "$STATE/after-mac"
+        printf 'Mac logic suite\\tDebug\\tPASS\\t1\\t0\\t0\\t4\\t\\n' >> "$REPORT"
+    }
+    trap 'kill $(jobs -p) 2>/dev/null' EXIT"""
+
+    def test_a_running_mac_suite_doesnt_hold_up_the_second_boot(self):
+        # 2026-12-08, twice: "booting again", then 9 and 13 minutes, until the Mac suite ended.
+        done = self.section(["hooks|empty|SomeUITests|"], simulators=1, steps="mac release hooks", extra=self.MAC_GOING, FAKE_FIRST_BOOTS_FAIL="1")
+        self.assertFalse((self.state / "after-mac").exists(), "the item ran while the Mac suite was still going")
+        self.assertIn("status 0", done.stdout, done.stderr)
+        self.assertIn("booting again", self.log())
+        self.assertEqual(len(self.lines("runs")), 1)
+
+    def test_none_up_twice_stops_the_gate_at_once_with_what_simctl_said(self):
+        done = self.section(["hooks|empty|SomeUITests|", "hooks|empty|OtherUITests|"], steps="mac release hooks", extra=self.MAC_GOING,
+                            FAKE_NEVER_BOOTS=" ".join(f"SIM-{n}" for n in range(9)))
+        self.assertEqual(done.returncode, 2)
+        self.assertFalse((self.state / "after-mac").exists(), "it doesn't wait for the Mac suite to say so")
+        self.assertIn("GATE STOPPED: couldn't create and boot a simulator", self.log())
+        self.assertIn("Unable to boot SIM-", self.log(), "simctl's own words")
+        self.assertNotIn("RELEASE GATE FAILED", self.log())
+        self.assertEqual(len([c for c in self.lines("calls") if c.startswith("create")]), 4, "two together, then two one at a time")
+
+    def test_the_second_go_boots_one_at_a_time_and_begins_with_the_first_up(self):
+        done = self.section([f"hooks|empty|C{n}UITests|" for n in range(3)], simulators=3, FAKE_FIRST_BOOTS_FAIL="3", FAKE_LATE_BOOT="SIM-5", FAKE_LATE_AFTER="3")
+        self.assertIn("status 0", done.stdout, done.stderr)
+        calls = [c for c in self.lines("calls") if c.startswith(("create", "bootstatus"))]
+        second = calls[6:]
+        self.assertTrue(all(c.startswith("create" if n % 2 == 0 else "bootstatus") for n, c in enumerate(second)), second)
+        self.assertEqual({line.split()[1] for line in self.lines("runs")}, {"SIM-4"}, "it didn't wait for the slow one")
+        self.assertEqual(len(self.rows()), 3)
+
+    def test_a_simulator_up_late_joins_and_its_failures_count(self):
+        self.plan("pass", udid="SIM-1")
+        self.plan("fail", udid="SIM-2")
+        done = self.section([f"hooks|empty|C{n}UITests|" for n in range(4)], extra="refresh_simulator() { FRESH_UDID=$1; }",
+                            FAKE_LATE_BOOT="SIM-2", FAKE_HOLD="SIM-1", FAKE_HOLD_FOR="SIM-2")
+        ran_on = {line.split()[1] for line in self.lines("runs")}
+        self.assertEqual(ran_on, {"SIM-1", "SIM-2"}, done.stderr)
+        self.assertIn("status 1", done.stdout, "the late worker's failure fails the gate")
+        self.assertEqual(len(self.rows()), 4)
+
+    def test_no_more_simulators_than_items_left_and_none_for_a_run_already_passed(self):
+        earlier = self.dir / "earlier"
+        earlier.mkdir()
+        header = "class\tbuild\tresult\tpassed\tfailed\tskipped\tseconds\tnote\n"
+        items = ["hooks|empty|AUITests|", "hooks|empty|BUITests|TEST_RUNNER_X=1", "hooks|-|WordsOfLifeHandwritingTests|"]
+        passed = ["AUITests\thooks\tPASS\t1\t0\t0\t9\t", "BUITests (TEST_RUNNER_X=1)\thooks\tPASS on rerun\t1\t0\t0\t9\tx; ",
+                  "WordsOfLifeHandwritingTests\tDebug\tPASS\t5\t0\t0\t4\tthe private benchmark left out by name"]
+        (earlier / "report.tsv").write_text(header + "\n".join(passed) + "\n")
+        done = self.section(items, simulators=4, WOL_GATE_RESUME=str(earlier))
+        self.assertIn("status 0", done.stdout, done.stdout + done.stderr)
+        self.assertEqual(self.lines("calls"), [], "nothing left to run: no simulator is asked for")
+        self.assertEqual(len(self.rows()), 3, "and every row is carried over, once")
+        self.assertTrue(all(row[7].endswith(" passed in earlier") for row in self.rows()))
+        self.setUp()
+        (earlier := self.dir / "earlier").mkdir()
+        (earlier / "report.tsv").write_text(header + "\n".join(passed[:2]) + "\n")
+        done = self.section(items, simulators=4, WOL_GATE_RESUME=str(earlier))
+        self.assertIn("status 0", done.stdout, done.stdout + done.stderr)
+        self.assertEqual(len([c for c in self.lines("calls") if c.startswith("create")]), 1, "one item left, one simulator")
+
+    def test_the_count_is_capped_and_the_speed_step_alone_still_gets_one(self):
+        def needed(items, steps, n, **env):
+            return self.bash(self.preamble(steps) + f"\nITEMS=({items}); simulators_needed {n}", **env).stdout.strip()
+        self.assertEqual(needed("'hooks|empty|A|' 'hooks|empty|B|'", "hooks", 4), "2")
+        self.assertEqual(needed("'hooks|empty|A|' 'hooks|empty|B|'", "hooks", 1), "1")
+        self.assertEqual(needed("", "timing", 1), "1", "SpeedUITests isn't in the queue")
+        self.assertEqual(needed("", "hooks", 4), "0")
+
+    def test_every_item_asked_for_has_one_row_or_the_gate_fails(self):
+        # With a queue that begins early and simulators that are replaced, an item nobody ran must not pass unseen.
+        self.assertIn("status 0", self.section(["hooks|empty|AUITests|", "hooks|empty|BUITests|"]).stdout)
+        self.setUp()
+        lost = 'next_index() { local n; n="$(cat "$OUT/queue.next")"; echo $((n + 1)) > "$OUT/queue.next"; [ "$n" != 0 ] || n=1; echo "$n"; }'
+        done = self.section(["hooks|empty|AUITests|", "hooks|empty|BUITests|"], simulators=1, extra=lost)
+        self.assertIn("status 1", done.stdout)
+        self.assertIn("rows in the report, not one", self.log())
+        self.setUp()
+        done = self.section(["hooks|empty|AUITests|"], steps="mac release hooks", extra="mac_suite() { :; }")
+        self.assertIn("status 1", done.stdout, "a Mac suite that was asked for and left no row")
+
+    def test_a_worker_with_no_simulator_left_leaves_the_queue_to_the_others(self):
+        self.plan("fail", udid="SIM-1")
+        self.plan("pass", udid="SIM-2")
+        done = self.section([f"hooks|empty|C{n}UITests|" for n in range(5)],
+                            extra='refresh_simulator() { SIM_FAILED="it was gone"; rm -f "$OUT/ready/$(letter_of "$1")"; return 1; }',
+                            FAKE_HOLD="SIM-2", FAKE_HOLD_FOR="SIM-1")
+        self.assertIn("status 1", done.stdout)
+        results = sorted(row[2] for row in self.rows())
+        self.assertEqual(results, ["FAIL", "PASS", "PASS", "PASS", "PASS"], "one item lost its simulator; the rest ran")
+        self.assertIn("has no simulator left", self.log())
+
+    def left_behind(self, made):
+        """The simulators still there once the processes a stopped run left have ended (5 s at most)."""
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and (len(list(self.state.glob("made.*"))) < made or list((self.state / "there").glob("*"))):
+            time.sleep(0.2)
+        return sorted(path.name for path in (self.state / "there").glob("*"))
+
+    def test_a_run_stopped_while_simulators_are_being_made_leaves_none(self):
+        # A and B are up, C and D still being created, when a landing stops the run before it (or Ctrl-C).
+        self.bash(self.preamble() + """
+trap cleanup EXIT
+boot_simulators 4 & booting=$!
+/bin/sleep 0.7
+exit 143""", FAKE_SLOW_CREATE="C D", FAKE_SLOW_DELETE="1")
+        self.assertEqual(self.left_behind(4), [])
+        self.assertEqual(len(list(self.state.glob("made.*"))), 4, "all four were made")
+        self.assertFalse((self.out / "sims").exists() or (self.out / "ready").exists())
+
+    def test_a_run_stopped_while_a_replacement_is_being_made_leaves_none(self):
+        self.bash(self.preamble() + """
+trap cleanup EXIT
+mkdir -p "$OUT/sims" "$OUT/ready"; echo SIM-0 > "$OUT/sims/A"; echo SIM-0 > "$OUT/ready/A"
+refresh_simulator SIM-0 &
+/bin/sleep 0.7
+exit 143""", FAKE_NO_ERASE="SIM-0", FAKE_SLOW_CREATE="A")
+        self.assertEqual(self.left_behind(1), [])
+        self.assertEqual(len(list(self.state.glob("made.*"))), 1, "the replacement was made")
+
+    def test_a_second_run_into_the_same_folder_starts_its_own_report(self):
+        row = "AUITests\thooks\tFAIL\t0\t1\t0\t9\tan earlier run's\n"
+        with (self.out / "report.tsv").open("a") as report:
+            report.write(row)
+        done = self.bash(self.preamble() + "\nfresh_report; cat \"$REPORT\"")
+        self.assertEqual(done.stdout, "class\tbuild\tresult\tpassed\tfailed\tskipped\tseconds\tnote\n", done.stderr)
+        kept = list(self.out.glob("report-before-*.tsv"))
+        self.assertEqual([path.read_text().endswith(row) for path in kept], [True], "set aside, never thrown away")
+        self.bash(self.preamble() + "\nfresh_report")
+        self.assertEqual(len(list(self.out.glob("report-before-*.tsv"))), 1, "nothing to set aside in a new folder")
+        run = self.text.split("# MARK: The run", 1)[1]
+        self.assertLess(run.index("\nfresh_report\n"), run.index('N="$(simulator_count)"'))
+        self.assertNotIn("\nfresh_report\n", self.text.split("# MARK: The run", 1)[0], "the nested build call passes through there")
+
+    def test_a_reason_cut_inside_a_character_is_kept_in_any_shell(self):
+        long = "e" * 299 + chr(0x201c) + "quoted" + chr(0x201d)
+        (self.dir / "said.txt").write_text(f"first\n{long}\nlast\n", encoding="utf-8")
+        for locale in ("en_US.UTF-8", "C"):
+            with self.subTest(locale):
+                self.bash(self.preamble() + f'\nquoted < "{self.dir}/said.txt" > "{self.dir}/out.txt"', LC_ALL=locale, LANG=locale)
+                got = (self.dir / "out.txt").read_bytes().splitlines()
+                self.assertEqual((len(got), got[0], got[-1]), (3, b'"first"', b'"last"'))
+
+    def test_no_bare_wait_and_no_shared_simulator_output(self):
+        for n, line in enumerate(self.text.splitlines(), 1):
+            self.assertNotRegex(line.split("#", 1)[0], r"(^|[;&{]\s*|\bthen\s+|\bdo\s+)wait\s*($|[;&}|])", f"line {n}: a bare wait takes in the Mac suite")
+        sim = function_source(self.text, "sim")
+        self.assertIn('timeout "$limit" xcrun simctl "$@" 2>> "$OUT/simctl.log"', sim)
+        for name in ("ready_simulator", "screen_up", "make_simulator", "refresh_simulator", "delete_simulator"):
+            self.assertNotIn("xcrun", function_source(self.text, name), f"{name}: every simctl call is bounded")
+
+    # MARK: What the timing verdict reads (condition 4)
+
+    def test_a_retry_that_recovered_never_hides_a_later_miss_from_the_timing_verdict(self):
+        end = self.text.split("if want timing; then\n    # The timing rows' verdict", 1)[1]
+        broken = re.search(r"timing_broken=\"\$\(awk -F'\\t' '(.*?)' \"\$REPORT\"", end).group(1)
+
+        def unmeasured():
+            return len(subprocess.run(["awk", "-F\t", broken, str(self.out / "report.tsv")], capture_output=True, text=True).stdout.splitlines())
+        go = lambda: self.preamble("timing").replace("load_now()", "prepare() { if [ -e \"$STATE/prepared\" ]; then return 0; fi; touch \"$STATE/prepared\"; SETUP_FAILED=\"the app didn't open the study\"; return 1; }; load_now()")
+        self.plan("fail")
+        self.bash(go() + '\nmkdir -p "$OUT/sims" "$OUT/ready"; echo SIM-0 > "$OUT/sims/A"; WORKER_UDID=SIM-0; run_class release populated SIM-0 PerformanceBaselineUITests')
+        self.assertEqual((self.rows()[0][2], unmeasured()), ("FAIL", 0), "its second try ran and missed: " + self.rows()[0][7])
+        self.setUp()
+        (self.dir / "speed").mkdir()
+        (self.dir / "speed/Study.store").write_text("x")
+        self.plan("fail")
+        self.bash(go() + '\nmkdir -p "$OUT/sims" "$OUT/ready"; echo SIM-0 > "$OUT/sims/A"; speed_checks SIM-0')
+        self.assertEqual((self.rows()[0][2], unmeasured()), ("FAIL", 0), "the same for SpeedUITests: " + self.rows()[0][7])
+        self.setUp()
+        (self.dir / "speed").mkdir()
+        (self.dir / "speed/Study.store").write_text("x")
+        self.bash(self.preamble("timing") + "\nprepare() { return 1; }; mkdir -p \"$OUT/sims\" \"$OUT/ready\"; echo SIM-0 > \"$OUT/sims/A\"; speed_checks SIM-0")
+        self.assertEqual((self.rows()[0][2], unmeasured()), ("FAIL", 1), "neither try ran: nothing was measured")
 
 
 if __name__ == "__main__":

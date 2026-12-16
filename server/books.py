@@ -21,17 +21,19 @@ import zlib
 from pathlib import Path
 
 from server import classic_books, classic_commentaries, harmony, htmlbooks, library, sword
+from server import sermonindex_commentaries, tcp_commentaries  # lane content-free-classics
 from server import nt_use_of_ot  # noqa: E402  (Beale and Carson, his copy)
 from server import sized_pdf  # noqa: E402  (e-books calibre printed in one face)
 from server import scanned_pdf  # noqa: E402  (printed books scanned and read by OCR)
 from server import piper_advent  # noqa: E402  (Piper's two Advent books, his copies)
 from server import thirdmill, tgcessays  # lane content-modern
 from server import bibleproject  # lane content-bibleproject
-from server.references import parse_reference
+from server.references import ALIAS_INDEX, find_book, parse_reference
+from server.references import key as ref_key
 from server.wordstudy import BOOKS as BIBLE
 
 # Bumped when the reading changes, so a database built by an older version is built again.
-PARSER = 6
+PARSER = 7
 # (id, module zip under SWORD/, title, author, written, group, licence). Each module's .conf says
 # "Public Domain" unless noted; the Training of the Twelve and the Fathers say "GPL", their texts
 # being public domain (1871; the 1885–1900 American edition).
@@ -758,7 +760,19 @@ PURITAN_SCANS = [
     ('mcheyne-remains', ('memoirsandremai00bonagoog',), 'The Remains of Robert Murray M’Cheyne (Letters, Sermons and Other Pieces)',
      'Robert Murray M’Cheyne', '1835–1843 (Bonar’s Memoir and Remains, 1894 edition)', 'The Christian life',
      'Bonar’s Memoir and Remains (Edinburgh: Oliphant, 1894), Google’s scan; the Memoir left out'),
+    # Lane content-free-classics (2026-12-07).
+    ('fairbairn-typology', ('thetypologyofscr01fairuoft', 'typologyscriptur02fairuoft'), 'The Typology of Scripture', 'Patrick Fairbairn',
+     '1845–1847 (the fourth edition, 1864)', 'Theology', 'Clark’s fourth edition (Edinburgh, 1864), two volumes'),
+    ('girdlestone-synonyms', ('synonymsofoldtes00gird',), 'Synonyms of the Old Testament: Their Bearing on Christian Faith and Practice',
+     'Robert Baker Girdlestone', '1871', BACKGROUND, 'Longmans, Green’s first edition (London, 1871)'),
+    ('hengstenberg-christology-3-4', ('christologyofold03heng', 'christologyofold04heng'),
+     'Christology of the Old Testament, Volumes 3–4 (Ezekiel, Daniel, Haggai, Zechariah and Malachi; the dissertations)',
+     'E. W. Hengstenberg', '1856–1857 (the second edition)', 'Christ and the Gospels',
+     'Clark’s Foreign Theological Library edition, James Martin’s translation (Edinburgh; archive.org dates both volumes 1861)'),
 ]
+# Cremer's Biblico-Theological Lexicon (biblicotheologic00cremuoft; classic_books.SCANS keeps its reader) is left out: the
+# review of 2026-12-07 found 80% of its index's Greek words with a section of their own and about 24 entries under another
+# word's title, so a word looked up could land on the wrong article.
 SCAN_RIGHTS = {  # an item whose metadata says something else than NOT_IN_COPYRIGHT
     'gospel-mystery-of-sanctification': 'Public domain (1859; archive.org: “The Library of Congress is unaware of any copyright '
                                         'restrictions for this item.”)',
@@ -899,7 +913,71 @@ GUTENBERG_VOLUMES = [
      'John G. Paton, Missionary to the New Hebrides: An Autobiography', 'John G. Paton',
      '1889–1898 (edited by his brother James Paton)', 'The Christian life',
      'Richard Tonsing, Brian Wilson, Chris Miceli and the Online Distributed Proofreading Team'),
+    # Lane content-free-classics (2026-12-07): volumes 3 and 4 are archive.org's scans (PURITAN_SCANS).
+    ('hengstenberg-christology-1-2', (30410, 30608), ('Volume I', 'Volume II'),
+     'Christology of the Old Testament, Volumes 1–2 (the Pentateuch to Micah; Isaiah, Zephaniah and Jeremiah)',
+     'E. W. Hengstenberg', '1854–1857 (the second edition; Theodore Meyer’s translation, Clark’s printings of 1868 and 1861)', 'Christ and the Gospels',
+     'Charles Bowen'),
 ]
+# Hengstenberg's sections are the e-text's numbered divisions (div1–div3), whatever heading size each was given; a
+# passage under a heading ("(Gen. ix. 18-27.)") goes into its title, and the other headings stay in the text.
+HENGSTENBERG_HTML = {'levels': {1: 0, 2: 1, 3: 2, 4: 3}, 'notes': r'ftn_\d+[a-z]?',
+                     'drop': r'^(?:the|\[blank page\]|works published by t\. & t\. clark, edinburgh\.)$',
+                     'subs': [(r'</a>\s*</h([1-6])>\s*<h[1-6]>\s*(\([^<]{3,40}\))\s*</h[1-6]>', r' \2</a></h\1>'),
+                              (r'<h[1-6]>(\s*(?:<span[^>]*>\s*)?<a href="#div(\d)Ref_\d+"[^>]*>.*?</a>\s*(?:</span>\s*)?)</h[1-6]>', r'<h\2>\1</h\2>'),
+                              (r'<h([1-4])>(?!\s*(?:<span[^>]*>\s*)?<a href="#div)(?!CHAP\. IV\. 9-14\.)(.*?)</h\1>', r'<h6>\2</h6>')]}
+
+
+def hengstenberg_division(anchor, level, title):
+    """A division of the contents that begins inside a paragraph (its anchor there, not on a heading):
+    a heading of its level put before that paragraph."""
+    return (rf'(<p\b[^>]*>)((?:(?!</p>).){{0,300}}?id="{anchor}")', rf'<h{level}> <a href="#{anchor.replace("_", "Ref_")}">{title}</a></h{level}>\1\2')
+
+
+HTML_BOOKS.update({
+    # The Messianic Psalms and Micah v. 2-14 begin inside paragraphs; the History of the Interpretation of Micah v. 1
+    # (which the contents put beside the prophets) goes under Micah, and Micah vi.-vii. beside it.
+    'pg30410': {**HENGSTENBERG_HTML, 'start': r'^translator.s preface', 'stop': r'^prospectus',
+                'subs': HENGSTENBERG_HTML['subs'] + [
+                    hengstenberg_division('div1_149', 1, 'MESSIANIC PSALMS.'), hengstenberg_division('div3_513', 3, 'CHAP. V. 2-14.'),
+                    (r'<h2>((?:(?!</h2>).)*?href="#div2Ref_490".*?)</h2>', r'<h3>\1</h3>'),
+                    (r'<h3>((?:(?!</h3>).)*?href="#div3Ref_(?:490|499|504)".*?)</h3>', r'<h4>\1</h4>')]},
+    # Isaiah xxviii.-xxxiii. and xxxv. begin inside paragraphs.
+    'pg30608': {**HENGSTENBERG_HTML, 'start': r'^the prophet isaiah', 'stop': r'^end of volume second',
+                'subs': HENGSTENBERG_HTML['subs'] + [hengstenberg_division('div2_154', 2, 'CHAPS. XXVIII.-XXXIII.'),
+                                                     hengstenberg_division('div2_158', 2, 'CHAP. XXXV.')]}})
+# The OCR's steady misreadings of books' names in the scans ("Eom. 12. 19", "Mai. 3. 1"): only for the books
+# named in REF_STYLES, since elsewhere "Mai" is Angelo Mai, the Fathers' editor.
+OCR_NAMES = {'eom': 'Rom', 'kom': 'Rom', 'eev': 'Rev', 'kev': 'Rev', 'pev': 'Rev', 'mai': 'Mal', 'dent': 'Deut', 'dau': 'Dan'}
+# How a book writes its references where it differs from the rest (a RefContext for each section, from
+# insert_book): `aliases`, its own abbreviations and the OCR's names; `hebrew`, verses numbered as the
+# Hebrew Bible numbers them (Hengstenberg's "Is. ix. 5" is NASB95's Isaiah 9:6); `expository`, an
+# exposition whose sections each expound the passage their titles name (section_passage), where a
+# "Ver. 5." lemma is in that passage, not in the last book cited. `passages` names a section's passage
+# where its title doesn't ('' for none; (title, False) when the section only discusses it, so it isn't
+# listed as citing it); `cues` move the chapter a section has reached, as (words opening a paragraph,
+# chapter); `whole`, whole chapters in Roman numerals ("Ps. xxii.") read as well.
+HENGSTENBERG_DISCUSSES = {title: ('Isa. lii. 13-liii. 12', False) for title in (
+    'I. History of the Interpretation', 'II. The Arguments Against the Messianic Interpretation',
+    'III. The Arguments in Favour of the Messianic Interpretation', 'IV. Examination of the Non-Messianic Interpretations')}
+REF_STYLES = {
+    'hengstenberg-christology-1-2': {
+        'aliases': {'jud': 'Judg'}, 'hebrew': True, 'expository': True, 'whole': True,
+        'passages': {'The Protevangelium': 'Gen. iii. 14-15', 'The Promise to the Patriarchs': 'Genesis',
+                     'The Angel of the Lord in the Pentateuch, and the Book of Joshua': '',
+                     'History of the Interpretation': ('Mic. v. 1', False), 'The Quotation in Matt. II. 6': ('Mic. v. 1', False),
+                     'The Twig of Jesse': 'Isa. xi.', 'On Matthew II. 23': ('Isa. xi.', False),
+                     'General Preliminary Remarks on Chapters XL.-LXVI': ('Isa. xl.-lxvi.', False),
+                     'The Prophet Zephaniah': ('Zeph. i.-iii.', False), **HENGSTENBERG_DISCUSSES},
+        'cues': {'Chap. I. and II': [(r'After the prophet has thus hitherto described', 2)],
+                 'Chap. III.-V': [(r'The intimate relation of the first part', 4)],
+                 'The Prophecy—Chap. II.-IV': [(r'It is with the third part only', 4)]}},
+    'girdlestone-synonyms': {'aliases': {'ez': 'Ezek', 'jud': 'Judg', 'lu': 'Luke', **OCR_NAMES}},
+    'fairbairn-typology': {'aliases': OCR_NAMES, 'whole': True},
+    # Volumes 3-4 number verses both ways (Ps. xlv. 8 and Joel iv. 4 as the Hebrew; Ps. xxxix. 5 and Joel iii. 14 as the
+    # English), so they are left as the English numbers them.
+    'hengstenberg-christology-3-4': {'aliases': {'jud': 'Judg', **OCR_NAMES}, 'whole': True},
+}
 BOOKS += [(bid, tuple(f'Gutenberg/pg{n}.html' for n in numbers), title, author, written, group,
            f'Public domain in the USA and Canada; Project Gutenberg’s e-texts #{", #".join(map(str, numbers))} (gutenberg.org), '
            f'made by {makers}')
@@ -1246,6 +1324,8 @@ DOWNLOADS = {'SWORD/Books/Summa.zip': SWORD_PACKAGES + 'Summa.zip', 'SWORD/Books
              **{f'KEE/{file}': KEE + file for _, file, *_ in KEE_BOOKS}}
 DOWNLOADS.update(PURITAN_DOWNLOADS)
 DOWNLOADS.update(classic_commentaries.DOWNLOADS)  # the classic commentaries' scans (lane content-puritans)
+DOWNLOADS.update(sermonindex_commentaries.DOWNLOADS)  # SermonIndex's commentary pages (lane content-free-classics)
+DOWNLOADS.update(tcp_commentaries.DOWNLOADS)  # the TCP's keyed Hutcheson
 DOWNLOADS.update(tgcessays.DOWNLOADS)  # lane content-modern
 DOWNLOADS.update(thirdmill.DOWNLOADS)
 DOWNLOADS.update(bibleproject.DOWNLOADS)
@@ -1281,23 +1361,49 @@ WRITTEN_REFS = {'bondage-of-the-will', 'training-of-the-twelve', 'early-church-f
 WRITTEN_REFS.discard('wesley-journal')  # CCEL marks its Scripture up (lane content-puritans)
 WRITTEN_REFS.discard(nt_use_of_ot.BOOK_ID)  # its references are resolved and marked up (server/nt_use_of_ot.py)
 # Verses after a chapter: "20", "1-5", "19 -25", "2, 3", "4–6, 8"; a number before a book's name
-# ("28, 1 John iv. 9") belongs to the next reference.
+# ("28, 1 John iv. 9") belongs to the next reference. After a chapter in figures, so does a number
+# before a full stop and a verse ("Gen. 30. 27, 31. 49": chapter 31's verse 49, not verse 31; but
+# "Rom. 8. 28, 29. 1 Cor." keeps its 29); after one in Roman numerals it stays a verse ("2 Pet. iii.
+# 3, 4. 2" is 3-4, a note's mark after it).
+_PAIR = r'\s*[.:]\s?\d{1,3}(?!\d)(?!\s+[A-Z])'
 _VERSES = r'\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?(?!\d)(?!\s+[A-Z]))*'
+_FIGURE_VERSES = rf'\d{{1,3}}(?:\s*[-–]\s*\d{{1,3}})?(?:\s*,\s*\d{{1,3}}(?:\s*[-–]\s*\d{{1,3}})?(?!\d)(?!\s+[A-Z])(?!{_PAIR}))*'
+# A chapter in Roman numerals, and as the OCR reads one with a capital I for an l ("Ps. Ixxxiv. 10").
+_ROMAN_CH = r'[ivxlc]{1,8}|[IVXLC]{1,8}|I[ivxlc]{1,7}'
 WRITTEN = re.compile(
-    # "Rom. iii. 20", "1 Pet. v. 1-5", "Matt. V. 1, 2", "II Cor. iv. 6": a chapter in Roman numerals.
-    rf'\b(?P<name>(?:[1-3]|I{{1,3}})\s?[A-Z][a-z]{{1,10}}|[A-Z][a-z]{{1,10}})\.?\s+(?P<ch>[ivxlc]{{1,8}}|[IVXLC]{{1,8}})\.?,?\s?'
+    # "Rom. iii. 20", "1 Pet. v. 1-5", "Matt. V. 1, 2", "II Cor. iv. 6": a chapter in Roman numerals;
+    # "Ps, xxxvi. 7", a comma the OCR read for the book's full stop.
+    rf'\b(?P<name>(?:[1-3]|I{{1,3}})\s?[A-Z][a-z]{{1,10}}|[A-Z][a-z]{{1,10}})(?P<sep>[.,])?\s+(?P<ch>{_ROMAN_CH})\.?,?\s?'
     rf'(?P<vs>{_VERSES})(?!\d)'
     # "John 1. 32-34", "Rom. 8: 9", "1 Cor. 12. 13": a chapter in figures, then a full stop or colon
     # and the verses, as the Brethren write them ("Mark 1:16" too, which passage_list also finds).
-    rf'|\b(?P<aname>(?:[1-3]|I{{1,3}})\s?[A-Z][a-z]{{1,10}}|[A-Z][a-z]{{1,10}})\.?\s+(?P<ach>\d{{1,3}})[.:]\s?(?P<avs>{_VERSES})(?!\d)'
-    # "Jude 4", "Philem. 10", "3 John 9": a book of one chapter.
-    rf'|\b(?P<one>Jude|Philem(?:on)?|Obad(?:iah)?|[23] John)\.?\s+(?P<ovs>{_VERSES})(?!\d)(?![:.]\d)'
-    # "(ver. 5)", "vv. 3-6": in the chapter cited just before, or the psalm a section expounds.
-    rf'|\b(?P<cont>[Vv]er|[Vv]erses?|vv)\.?\s+(?P<cvs>{_VERSES})(?!\d)'
+    rf'|\b(?P<aname>(?:[1-3]|I{{1,3}})\s?[A-Z][a-z]{{1,10}}|[A-Z][a-z]{{1,10}})\.?\s+(?P<ach>\d{{1,3}})[.:]\s?(?P<avs>{_FIGURE_VERSES})(?!\d)'
+    # "Jude 4", "Philem. 10", "3 John 9", "Obad. ver. 17": a book of one chapter.
+    rf'|\b(?P<one>Jude|Philem(?:on)?|Obad(?:iah)?|[23] John)\.?\s+(?:vers?\.\s*)?(?P<ovs>{_VERSES})(?!\d)(?![:.]\d)'
+    # "(ver. 5)", "vers. 7-10", "vv. 3-6": in the chapter cited just before, or the psalm a section expounds.
+    rf'|\b(?P<cont>[Vv]ers?|[Vv]erses?|vv)\.?\s+(?P<cvs>{_VERSES})(?!\d)'
     # "(Matt. 2)", "Luke 9 - 24": whole chapters, as expositions cite them (Kelly's on the Gospels).
     # After "(ver. 5)", so "Verses 1-5" isn't taken for a book.
     rf'|\b(?P<wname>(?:[1-3]|I{{1,3}})\s?[A-Z][a-z]{{1,10}}|[A-Z][a-z]{{1,10}})\.?\s+(?P<wch>\d{{1,3}})'
     rf'(?:\s*[-–]\s*(?P<wto>\d{{1,3}})(?!\s*[.:]\s?\d))?(?!\d)(?!\s*[.:]\s?\d)')
+# A list going on in the same book: "Gen. 30. 27, 31. 49" (chapters in figures) and "Rev. vii. 4-17,
+# xii. 14, and xv. 3" (in Roman numerals), each pair after a comma or semicolon; not "v. 3", which
+# older writers write for a verse, nor a pair before a book's name ("28; 2. 1 Cor.").
+NEXT_FIGURES = re.compile(rf'\s*[,;]\s*(?:and\s+)?(?P<ch>\d{{1,3}})[.:]\s?(?P<vs>{_FIGURE_VERSES})(?!\d)(?!\s+[A-Z])(?!\s*[.:]\s?\d)')
+NEXT_ROMAN = re.compile(rf'\s*[,;]\s*(?:and\s+)?(?P<ch>{_ROMAN_CH})\.\s?(?P<vs>{_VERSES})(?!\d)(?!\s*[.:]\s?\d)')
+STRICT_ROMAN = re.compile(r'(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})')
+# A chapter cited without its book ("chap. xi. 6-9", "chaps. vii.-xxvii.", "chap. i. and ii.", "Chap. liii. 1:"),
+# in a section expounding a passage: a chapter of the book it expounds (RefContext).
+CHAP = re.compile(rf'\b[Cc]hap(?:ter)?s?\.?\s+(?P<ch>{_ROMAN_CH})\b\.?(?:\s*[-–]\s*(?P<cto>{_ROMAN_CH})\b\.?'
+                  rf'|\s+and\s+(?P<cand>{_ROMAN_CH})\b(?=\.(?!\s?\d)))?(?:,?\s*(?:vers?\.\s*)?(?P<vs>{_VERSES})(?!\d))?')
+# A whole chapter in Roman numerals ("Ps. xxii.", "Is. Ixv.", "Ps. ii., xlv., cx."), for a book whose RefContext
+# reads them (`whole`): lower case only, so "Am I." isn't one, and only before a full stop.
+ROMAN_WHOLE = re.compile(r'\b(?P<name>(?:[1-3]|I{1,3})\s?[A-Z][a-z]{1,10}|[A-Z][a-z]{1,10})\.?,?\s+(?P<ch>[ivxlc]{1,8}|I[ivxlc]{1,7})(?=\.(?!\s?\d))')
+NEXT_WHOLE = re.compile(r'\.?(?:\s*[,;]\s*(?:and\s+)?|\s+and\s+)(?P<ch>[ivxlc]{2,8}|[ix]|I[ivxlc]{1,7})(?=\.(?!\s?\d))')
+# Words before a full stop that don't end a sentence, for a "ver. 5" after a citation in another
+# sentence (RefContext.near).
+NOT_A_STOP = {'comp', 'cf', 'ver', 'vers', 'chap', 'chaps', 'ch', 'vid', 'sq', 'sqq', 'seq', 'ff', 'p', 'pp', 'vol', 'al',
+              'ib', 'ibid', 'viz', 'e', 'i', 'g', 'etc', 'st', 'dr', 'mr', 'prof', 'comm', 'ps', 'is'}
 # A section expounding a psalm ("Psalm XXII", Augustine's), for its "(ver. 5)".
 PSALM_TITLE = re.compile(r'^Psalm\s+([IVXLC]+|\d{1,3})\b')
 ROMAN = {'i': 1, 'v': 5, 'x': 10, 'l': 50, 'c': 100}
@@ -1688,27 +1794,279 @@ def in_chapter(book, chapter, first, last, verses):
     return book, library.position(chapter, first), library.position(chapter, max(first, last))
 
 
-def written_refs(text, counts, verses=None, default=None, expounds=None):
+def chapter_number(numeral, strict=False):
+    """A chapter in Roman numerals as a number; the OCR's capital I for an l read as an l
+    ("Ixxxiv" is 84, which must be a well-formed numeral). With `strict`, None for any numeral
+    that isn't well formed."""
+    if len(numeral) > 1 and numeral[0] == 'I' and numeral[1:].islower():
+        numeral, strict = 'l' + numeral[1:], True
+    numeral = numeral.lower()
+    if strict and not STRICT_ROMAN.fullmatch(numeral):
+        return None
+    return roman(numeral)
+
+
+class HebrewNumbering:
+    """Verses numbered as the Hebrew Bible numbers them ("Is. ix. 5", "Mic. v. 1", Hengstenberg's),
+    placed as NASB95 numbers them: `mapping` is library.hebrew_numbering's {(book, chapter, verse):
+    (book, chapter, verse)}, for the verses whose numbers differ; `verses` the English chapters'
+    lengths (library.kjv_counts), for the Hebrew chapters' lengths."""
+
+    def __init__(self, mapping, verses=None):
+        self.mapping = mapping
+        self.lengths = {}
+        for book, chapter, verse in mapping:
+            self.lengths[(book, chapter)] = max(self.lengths.get((book, chapter), 0), verse)
+        moved = set(mapping.values())
+        for book, chapters in (verses or {}).items():
+            for chapter, count in enumerate(chapters, 1):
+                kept = next((v for v in range(count, 0, -1) if (book, chapter, v) not in moved and (book, chapter, v) not in mapping), 0)
+                if kept:
+                    self.lengths[(book, chapter)] = max(self.lengths.get((book, chapter), 0), kept)
+
+    def place(self, book, chapter, first, last, verses=None):
+        """(book, start, finish) for Hebrew-numbered verses of a chapter, as NASB95 numbers them;
+        None when the chapter hasn't the first verse (or the verses are a psalm's title)."""
+        count = self.lengths.get((book, chapter))
+        if count is None or first > count:
+            # A verse only the English chapter has ("Joel iii. 14", where the Hebrew's chapter iii. ends at 5)
+            # is numbered as the English Bible numbers it.
+            return in_chapter(book, chapter, first, last, verses)
+        if first < 1:
+            return None
+        last = min(max(first, last), count)
+
+        def at(v):
+            c, w = self.mapping.get((book, chapter, v), (book, chapter, v))[1:]
+            if w < 1 and (book, chapter, v + 1) not in self.mapping:
+                return chapter, v  # a title in verse 1 in both numberings (Ps. lxxiv. 1), the next verse unmoved
+            return c, w
+        while at(first)[1] < 1 and first < last:  # a psalm's title, verse 1 in Hebrew
+            first += 1
+        (c1, v1), (c2, v2) = at(first), at(last)
+        if v1 < 1 or v2 < 1:
+            return None
+        return book, library.position(c1, v1), library.position(c2, v2)
+
+
+class RefContext:
+    """How a book writes its references, for written_refs and blocks_of (REF_STYLES): its own
+    abbreviations and the OCR's steady misreadings of books' names (`aliases`, {'ez': 'Ezek'});
+    verses numbered as the Hebrew Bible numbers them (`hebrew`, a HebrewNumbering); and, with
+    `expository`, a "ver. 5" that is in the passage a section expounds unless it follows a
+    citation closely (in the same sentence, and not "ver. 9 here"). `passage` is that passage,
+    (book, first chapter, first verse, last chapter, last verse) or (book, None, …) for a book
+    alone, from the section's titles: a chapter cited without its book ("chap. xi. 6") is the
+    book's, and a "Ver. 5." the passage's. `chapter` is the chapter a section has reached (a
+    paragraph opening "Chap. liii. 1." moves it, and so do `cues`, [(words opening a paragraph,
+    chapter)]). With `whole`, a whole chapter in Roman numerals ("Ps. xxii.") is read too."""
+
+    def __init__(self, aliases=None, hebrew=None, expository=False, passage=None, cues=(), whole=False):
+        self.aliases, self.hebrew, self.expository, self.whole = aliases or {}, hebrew, expository, whole
+        self.passage, self.cues, self.chapter = passage, list(cues), None
+
+    def place(self, book, chapter, first, last, verses):
+        if self.hebrew is not None:
+            return self.hebrew.place(book, chapter, first, last, verses)
+        return in_chapter(book, chapter, first, last, verses)
+
+    def chapters(self, book, chapter, last, verses):
+        """Whole chapters (a book's chapter `chapter` to `last`), numbered as the book numbers them."""
+        a, b = self.place(book, chapter, 1, 999, verses), self.place(book, last, 1, 999, verses)
+        return (book, a[1], b[2]) if a and b else None
+
+    def verse_chapter(self, verse):
+        """(book, chapter) of the passage a "Ver. 5." is in: the chapter reached, or the one a passage
+        over two chapters ("lii. 13-liii. 12") has that verse in; None without a chapter."""
+        if not self.passage or not self.passage[0] or self.passage[1] is None:
+            return None
+        book, c1, v1, c2, v2 = self.passage
+        if self.chapter is not None:
+            return book, self.chapter
+        if c2 == c1 + 1 and v1 > 1:
+            return (book, c1) if verse >= v1 else (book, c2) if verse <= v2 else None
+        return (book, c1) if c2 - c1 < 4 else None  # not "Chapters XL.-LXVI"'s, till a chapter is reached
+
+    def own(self, verses):
+        """The passage itself, (book, start, finish), when it is a few chapters at most; else None."""
+        if not self.passage or self.passage[1] is None:
+            return None
+        book, c1, v1, c2, v2 = self.passage
+        if c2 - c1 > 2:
+            return None
+        a, b = self.place(book, c1, v1, 999 if c2 > c1 else v2, verses), self.place(book, c2, 1 if c2 > c1 else v1, v2, verses)
+        return (book, a[1], b[2]) if a and b else None
+
+    def moved(self, words):
+        """A paragraph or heading opening with its chapter ("Chap. liii. 1.") or a cue moves the
+        chapter the section has reached (within its passage's chapters)."""
+        if not self.passage or self.passage[1] is None:
+            return
+        for cue, chapter in self.cues:
+            if re.match(cue, words):
+                self.chapter = chapter
+                return
+        m = re.match(r'\s*(?:(?:On|In)\s+)?' + CHAP.pattern, words)
+        if m:
+            chapter = chapter_number(m['ch'], strict=True)
+            if chapter and self.passage[1] <= chapter <= self.passage[3]:
+                self.chapter = chapter
+
+    def near(self, text, end, start, after):
+        """Whether a "ver. 5" (text[start:after]) follows the citation ending at `end` closely."""
+        # A citation in brackets closed before the "ver." ("(Ps. li. 9) … ver. 14") is left behind; the
+        # English verse put after one ("Mic. v. 1 (2), comp. ver. 3") isn't a bracket.
+        if start - end > 60 or re.match(r'\s*here\b', text[after:]) or \
+                ')' in re.sub(r'[(\[]\s*\d{1,3}\s*[)\]]', '', text[end:start]):
+            return False
+        gap = text[end:start + 1]
+        for m in re.finditer(r'([A-Za-z]*|\d*)[.!?]["”’)\]]*\s*(?:--|—)?\s*["“‘(]?(?=[A-Z])', gap):
+            word = m[1].lower()
+            if word in NOT_A_STOP or (word and not word.isdigit() and STRICT_ROMAN.fullmatch(word)):
+                continue
+            return False
+        return True
+
+    def named_book(self, text, start, counts):
+        """A book named just before a book-less "chap. xii." ("Zechariah, chap. xii.", "Zechariah (in
+        chap. ix."), else None: "chap." alone is a chapter of the book expounded."""
+        named = re.search(r'((?:[1-3]\s?)?[A-Z][a-z]{2,})\.?[\s,(]*(?:in\s+|at\s+)?$', text[max(0, start - 30):start])
+        if not named:
+            return None
+        name = named[1]
+        book = find_book(name, counts, exact=True) or (find_book(name, counts) if ref_key(name) in ALIAS_INDEX else None)
+        return book[0] if book else None
+
+
+def written_refs(text, counts, verses=None, default=None, expounds=None, context=None):
     """References written out: "Rom. iii. 20" and "1 Pet. v. 1-5" (a chapter in Roman numerals),
     "Jude 4", "Mark 1:16", and "(ver. 3)": in `expounds` (book, chapter), the psalm a section
     expounds, else in the chapter cited just before, else in `default`. Neighbouring verses of a
-    list are one reference ("Mal. iv. 2, 3" is 2–3); with `verses`, a verse the chapter hasn't is
-    dropped."""
-    found, previous, pos = [], None, 0
-    while (m := WRITTEN.search(text, pos)):
+    list are one reference ("Mal. iv. 2, 3" is 2–3), and a list goes on in the same book ("Gen. 30.
+    27, 31. 49", "Rev. vii. 4-17, xii. 14"); with `verses`, a verse the chapter hasn't is dropped.
+    `context` (a RefContext) is how the book writes them: its abbreviations, verses numbered as
+    the Hebrew Bible numbers them, the passage a section expounds."""
+    found, previous, pos, end = [], None, 0, 0
+    seen = []  # the chapters cited, in order
+    ctx = context
+    place_in = ctx.place if ctx else in_chapter
+    chapters_here = bool(ctx and ctx.passage)
+
+    def go_on(m, book, figures):
+        """The pairs after a citation in the same book ("…, 31. 49", "…, xii. 14"); where they end."""
+        nonlocal previous
+        at = m.end()
+        pattern = NEXT_FIGURES if figures else NEXT_ROMAN
+        while (n := pattern.match(text, at)):
+            if figures:
+                chapter = int(n['ch'])
+            else:
+                chapter = None if n['ch'].lower() in ('v', 'c', 'l') else chapter_number(n['ch'], strict=True)
+            if not chapter:
+                break
+            previous, at = (book, chapter), n.end()
+            for a, b in verse_runs(n['vs']):
+                r = place_in(book, chapter, a, b, verses)
+                if r:
+                    found.append(r)
+        return at
+
+    while True:
+        if previous and (not seen or seen[-1] != previous):
+            seen.append(previous)
+        m = WRITTEN.search(text, pos)
+        c = CHAP.search(text, pos) if chapters_here else None
+        w = ROMAN_WHOLE.search(text, pos) if ctx and ctx.whole else None
+        if w and (not m or w.start() < m.start()) and (not c or w.start() < c.start()):
+            # "Ps. xxii.", "Ps. ii., xlv., cx.": whole chapters.
+            pos = w.start() + 1
+            name = re.sub(r'^(I{1,3})\s?(?=[A-Z])', lambda r: f'{len(r[1])} ', w['name'])
+            name = ctx.aliases.get(name.lower(), name)
+            parsed = parse_reference(f'{name} 1:1', counts)
+            if not parsed or 'ref' not in parsed:
+                continue
+            book, at, n, took = parsed['ref']['book'], w.end(), w, False
+            while n:
+                chapter = chapter_number(n['ch'], strict=True)
+                known = chapter and (verses is None or 1 <= chapter <= len(verses.get(book) or []) or
+                                     ctx.hebrew is not None and (book, chapter) in ctx.hebrew.lengths)
+                if not known:
+                    break
+                r = ctx.chapters(book, chapter, chapter, verses)
+                if r:
+                    found.append(r)
+                if ctx.expository:
+                    # Elsewhere a "ver. 36" after it stays in the chapter cited before ("John v. 37 … as well
+                    # as Is. vi. … ver. 36"); an exposition places its verses itself (seen, below).
+                    previous = (book, chapter)
+                at, took = n.end(), True
+                n = NEXT_WHOLE.match(text, at)
+            if took:
+                pos = end = at
+            continue
+        if c and (not m or c.start() <= m.start()):
+            # "chap. xi. 6-9", "chaps. i.-iii.": in the book named just before, else the passage's.
+            pos = c.start() + 1
+            chapter = chapter_number(c['ch'], strict=True)
+            last = chapter_number(c['cto'] or c['cand'], strict=True) if c['cto'] or c['cand'] else chapter
+            book = ctx.named_book(text, c.start(), counts) or ctx.passage[0]
+            if not chapter or not last or not book:
+                continue
+            if c['vs']:
+                for a, b in verse_runs(c['vs']):
+                    r = place_in(book, chapter, a, b, verses)
+                    if r:
+                        found.append(r)
+                previous, end = (book, chapter), c.end()
+                before = re.sub(r'(?:--|—|["”’)\]])+$', '', text[max(0, c.start() - 12):c.start()].rstrip()).rstrip()
+                if book == ctx.passage[0] and ctx.passage[1] is not None and ctx.passage[1] <= chapter <= ctx.passage[3] and \
+                        (c.start() < 12 and not before or before[-1:] in ('.', ':', ';', '!', '?') and
+                         not (re.search(r'\b([A-Za-z]+)\.$', before) or [0, ''])[1].lower() in NOT_A_STOP):
+                    ctx.chapter = chapter  # a lemma opening a sentence ("… at hand. Chap. lii. 1-6: As the Lord")
+                pos = end = go_on(c, book, False)
+            elif not text.startswith('.', c.end('cto') if c['cto'] else c.end('cand') if c['cand'] else c.end('ch')):
+                continue  # a whole chapter only as "chap. iv." ("this chapter I" isn't one)
+            else:
+                r = ctx.chapters(book, chapter, max(chapter, last), verses)
+                if r:
+                    found.append(r)
+                previous, pos, end = (book, chapter), c.end(), c.end()
+            continue
+        if not m:
+            break
         # A match that isn't a reference ("Comp. 1" before "1 Tim. v. 21") gives up only its first
         # character, so a reference starting inside it is still read.
         pos = m.start() + 1
         if m['name'] or m['aname']:
             name = re.sub(r'^(I{1,3})\s?(?=[A-Z])', lambda r: f'{len(r[1])} ', m['name'] or m['aname'])  # "II Cor.", not "Isa."
+            if ctx and ctx.aliases:
+                name = ctx.aliases.get(name.lower(), name)
             spans = m['vs'] or m['avs']
-            chapter = roman(m['ch'].lower()) if m['name'] else int(m['ach'])
-            parsed = parse_reference(f'{name} {chapter}:{verse_runs(spans)[0][0]}', counts)
-            if not parsed or 'verse' not in parsed.get('ref', {}):
-                continue
-            place = (parsed['ref']['book'], parsed['ref']['chapter'])
+            if m['name']:
+                if m['sep'] == ',' and not text.startswith('.', m.end('ch')):
+                    continue  # "Ps, xxxvi. 7" only with the chapter's full stop
+                chapter = chapter_number(m['ch'])
+                if chapter is None:
+                    continue
+            else:
+                chapter = int(m['ach'])
+            if ctx and ctx.hebrew is not None:
+                # Its chapters may be more than NASB95's (Joel iv. 18 is Joel 3:18), so only the book is checked here.
+                parsed = parse_reference(f'{name} 1:1', counts)
+                if not parsed or 'ref' not in parsed:
+                    continue
+                place = (parsed['ref']['book'], chapter)
+                if verses is not None and not (1 <= chapter <= len(verses.get(place[0]) or []) or place in ctx.hebrew.lengths):
+                    continue
+            else:
+                parsed = parse_reference(f'{name} {chapter}:{verse_runs(spans)[0][0]}', counts)
+                if not parsed or 'verse' not in parsed.get('ref', {}):
+                    continue
+                place = (parsed['ref']['book'], parsed['ref']['chapter'])
         elif m['wname']:
             name = re.sub(r'^(I{1,3})\s?(?=[A-Z])', lambda r: f'{len(r[1])} ', m['wname'])
+            if ctx and ctx.aliases:
+                name = ctx.aliases.get(name.lower(), name)
             parsed = parse_reference(f'{name} {m["wch"]}', counts)
             if not parsed or 'ref' not in parsed or 'verse' in parsed['ref']:
                 continue
@@ -1718,8 +2076,11 @@ def written_refs(text, counts, verses=None, default=None, expounds=None):
             if chapters is not None and not 1 <= chapter <= chapters:
                 continue
             last = min(last, chapters) if chapters else last
-            previous, pos = (book, chapter), m.end()
-            found.append((book, library.position(chapter, 1), library.position(last, 999)))
+            previous, pos, end = (book, chapter), m.end(), m.end()
+            r = ctx.chapters(book, chapter, last, verses) if ctx and ctx.hebrew is not None else \
+                (book, library.position(chapter, 1), library.position(last, 999))
+            if r:
+                found.append(r)
             continue
         elif m['one']:
             parsed = parse_reference(f'{m["one"]} 1:1', counts)
@@ -1727,17 +2088,42 @@ def written_refs(text, counts, verses=None, default=None, expounds=None):
                 continue
             place, spans = (parsed['ref']['book'], 1), m['ovs']
         else:
-            place, spans = expounds or previous or default, m['cvs']
+            spans = m['cvs']
+            if expounds:
+                place = expounds
+            elif ctx and ctx.expository and ctx.passage:
+                # Close after a citation, or after its book is named again ("It is the passage in Proverbs
+                # only … Ver. 18."), in its chapter; else in the passage the section expounds (its chapter
+                # unknown, in the chapter cited just before, as elsewhere).
+                first = verse_runs(spans)[0][0]
+                close = previous and (ctx.near(text, end, m.start(), m.end()) or
+                                      re.search(r'\bib(?:id)?\.,?\s*$', text[max(0, m.start() - 8):m.start()]) or
+                                      previous[0] != ctx.passage[0] and re.search(rf'\b{re.escape(previous[0])}\b', text[end:m.start()]))
+                place = previous if close else ctx.verse_chapter(first)
+                if place is None:
+                    place = previous
+                elif not place_in(*place, first, first, verses):
+                    # Not a verse of that chapter: the chapter cited latest that has it ("… Gen. xlix. … Ver. 38—" John v.'s).
+                    place = next((p for p in reversed(seen) if p != place and place_in(*p, first, first, verses)), None)
+            elif m['cont'].lower() == 'vers':
+                # "(vers. 9, 10)" only where the section's passage is known (above). Read from the citation before
+                # it, 4 in 20 were wrong in the older books (Kelly quoting James 1 after citing Luke 18), and half of
+                # those from the heading's chapter (his notes on a whole epistle under "1 Corinthians 1").
+                place = None
+            else:
+                place = previous or default
             if not place:
                 continue
-        previous, pos = place, m.end()
+        previous, pos, end = place, m.end(), m.end()
         for a, b in verse_runs(spans):
-            r = in_chapter(*place, a, b, verses)
+            r = place_in(*place, a, b, verses)
             if r:
                 found.append(r)
+        if m['name'] or m['aname']:
+            pos = end = go_on(m, place[0], bool(m['aname']))
     for book, start, finish in library.passage_list(text, counts):
         chapter, first = library.unposition(start)
-        r = in_chapter(book, chapter, first, library.unposition(finish)[1], verses)
+        r = place_in(book, chapter, first, library.unposition(finish)[1], verses)
         if r:
             found.append(r)
     return found
@@ -1751,6 +2137,67 @@ def expounded(titles):
             n = int(m[1]) if m[1].isdigit() else roman(m[1].lower())
             return ('Psalms', n) if 1 <= n <= 150 else None
     return None
+
+
+TITLE_NAME = re.compile(r'((?:[1-3]\.?\s?)?[A-Z][a-z]+)\.?')
+TITLE_CHAPTERS = re.compile(r'[\s.,]*(?:(?:on\s+)?chap(?:ter)?s?\.?\s*)?(?P<c1>[ivxlc]+)\b\.?(?:\s*(?P<v1>\d{1,3})\.?)?'
+                            r'(?:\s*(?:[-–]|,|\band\b|(?<=\.)(?=\s))\s*(?:(?P<c2>[ivxlc]+)\b\.?)?(?:\s*(?P<v2>\d{1,3}))?)?', re.I)
+
+
+def title_passage(title, counts):
+    """(book, chapters) a title names, either None: "(Gen. ix. 18-27.)" is ('Genesis', (9, 18, 9, 27)),
+    "The Prophet Hosea" ('Hosea', None), "Chapters LII. 13-LIII. 12" (None, (52, 13, 53, 12)), "Chap.
+    I.-II. 3 (II. 1)" (None, (1, 1, 2, 3)): its first chapters only, a whole chapter to verse 999."""
+    title = re.sub(r'(?<=[\s\-–])l(?=[.\d])', '1', title)  # the e-text's "XIII. l.-XIV." and "14-l7"
+    title = re.sub(r'(?<=[IVXLCivxlc]),\s*(?=\d)', '. ', title)  # "Chap. III, 14-17"
+    book, at = None, None
+    for m in TITLE_NAME.finditer(title):
+        name = re.sub(r'^([1-3])\.?\s?', r'\1 ', m[1])
+        bare = re.sub(r'^\d ', '', name)
+        found = find_book(name, counts, exact=True) or (find_book(name, counts) if ref_key(name) in ALIAS_INDEX or len(bare) >= 4 else None)
+        if found and len(bare) >= 3:
+            book, at = found, m.end()
+            break
+    if book is None:
+        keyword = re.search(r'\bchap(?:ter)?s?\b\.?\s*(?=[ivxlc]+\b)', title, re.I)
+        at = keyword.start() if keyword else None
+    m = TITLE_CHAPTERS.match(title, at) if at is not None else None
+    chapters = None
+    if m and STRICT_ROMAN.fullmatch(m['c1'].lower()) and (not m['c2'] or STRICT_ROMAN.fullmatch(m['c2'].lower())):
+        c1 = roman(m['c1'].lower())
+        c2 = roman(m['c2'].lower()) if m['c2'] else c1
+        v1 = int(m['v1']) if m['v1'] else 1
+        v2 = int(m['v2']) if m['v2'] else (999 if m['c2'] or not m['v1'] else v1)
+        chapters = (c1, v1, c2, v2) if (c2, v2) >= (c1, v1) else (c1, v1, c1, 999)
+    elif book and book[1] == 1:
+        chapters = (1, 1, 1, 999)  # "The Prophecy of Obadiah"
+    return (book[0] if book else None), chapters
+
+
+def section_passage(titles, counts, style):
+    """The passage a section of an exposition expounds (RefContext.passage), its cues, and whether its own
+    title names it: the book of the innermost title naming one, the chapters of the innermost giving
+    them (a book's `passages` naming it in their place: a title, or (a title, False) when the section
+    only discusses it), and the book's `cues` for its title."""
+    overrides, book, chapters, own = style.get('passages', {}), None, None, False
+    for depth, title in enumerate(reversed(titles)):
+        named = overrides.get(title, title)
+        if named == '':
+            break  # a section about no one passage, nor anything under it
+        mine = not isinstance(named, tuple) or named[1]
+        b, c = title_passage(named[0] if isinstance(named, tuple) else named, counts)
+        if c and chapters is None:
+            chapters, own = c, depth == 0 and mine
+            if b:
+                book = book or b
+        if b and book is None:
+            book = b
+        if book and chapters:
+            break
+    if not book:
+        return None, (), False
+    cues = style.get('cues', {}).get(titles[-1], ()) if titles else ()
+    return (book, *(chapters or (None, None, None, None))), cues, own
 
 
 def father_of(titles):
@@ -1910,7 +2357,7 @@ def reference(attrs, label, counts):
     return found[0] if found else None
 
 
-def blocks_of(markup, counts, written=False, verses=None, expounds=None, notes=False):
+def blocks_of(markup, counts, written=False, verses=None, expounds=None, notes=False, context=None):
     """A section's markup as (blocks, refs): blocks {'t': 'p'|'q'|'h', 's': spans} with spans as
     the sermons have them (text, {'i': italics}, {'r': label, 'b': book, 's': start, 'f':
     finish}); refs (book, start, finish, paragraph, in_a_note) for every reference, those in
@@ -1920,7 +2367,9 @@ def blocks_of(markup, counts, written=False, verses=None, expounds=None, notes=F
     heading's first reference ("Homily XV. Matt. V. 1, 2."), else the one cited just before it.
     With `notes`, the footnotes are kept: "[1]" where each is, and the note itself, "[1] …", as an
     'n' block after the paragraph (its references still the paragraph's); and a table's rows
-    are paragraphs, their cells parted by " | "."""
+    are paragraphs, their cells parted by " | ". `context` (a RefContext) is how the book writes
+    its references; a paragraph or heading opening with a chapter ("Chap. liii. 1.") moves the
+    chapter its "Ver. 5." are in."""
     found = []
     shown = []  # with `notes`, each note's spans, by the number in its \x04 marker
     default = None
@@ -1937,12 +2386,16 @@ def blocks_of(markup, counts, written=False, verses=None, expounds=None, notes=F
         found.append((label, r, in_note))
         return f'\x03{len(found) - 1}\x03'
 
+    reached = []  # with a context's passage: (where a block starts, the chapter reached there), for the notes
+
     def note(m):
         tokens = ''.join(re.findall(r'\x03\d+\x03', REF.sub(lambda r: mark(r, True), m[0])))
+        if reached:
+            context.chapter = next((chapter for at, chapter in reversed(reached) if at <= m.start()), None)
         if written:
             # The note's written references, besides those marked up (counted already).
             words = html.unescape(re.sub(r'<[^>]+>', ' ', REF.sub(' ', m[0])))
-            for r in written_refs(words, counts, verses, default, expounds):
+            for r in written_refs(words, counts, verses, default, expounds, context):
                 found.append(('', r, True))
                 tokens += f'\x03{len(found) - 1}\x03'
         if notes:
@@ -1953,7 +2406,17 @@ def blocks_of(markup, counts, written=False, verses=None, expounds=None, notes=F
     if notes:
         markup = table_rows(markup)
     text = re.sub(r'<note\b[^>]*/>', '', markup)
+    if written and context is not None and context.passage and '<note' in text.lower():
+        # The notes are read before the blocks: the chapter each block opening moves to, first.
+        starts = [0] + [b.end() for b in BLOCK.finditer(text)]
+        for at in starts:
+            words = re.sub(r'<note\b.*?(?:</note>|$)', '', text[at:at + 400], flags=re.S | re.I)
+            context.moved(html.unescape(re.sub(r'<[^>]+>', '', words)))
+            reached.append((at, context.chapter))
+        context.chapter = None
     text = re.sub(r'<note\b.*?</note>', note, text, flags=re.S | re.I)
+    if reached:
+        context.chapter = None
     text = REF.sub(lambda m: mark(m, False), text)
     # Blocks: the markup between block-level tags, each kept with the kind it opened as.
     pieces, kind, pos = [], 'p', 0
@@ -1997,7 +2460,9 @@ def blocks_of(markup, counts, written=False, verses=None, expounds=None, notes=F
             if i is not None and found[i][1]:
                 refs.append((*found[i][1], len(blocks), int(found[i][2])))
         if written:
-            refs.extend((*r, len(blocks), 0) for r in written_refs(visible, counts, verses, default, expounds))
+            if context is not None:
+                context.moved(visible)
+            refs.extend((*r, len(blocks), 0) for r in written_refs(visible, counts, verses, default, expounds, context))
         spans = [strip_private(s) for s in spans if not isinstance(s, int)]
         if notes:
             spans = joined(spans)
@@ -2151,8 +2616,9 @@ def build(home, folder, log=print):
     try:
         db.execute('PRAGMA page_size = 16384')
         db.executescript(SCHEMA)
+        hebrew = hebrew_for(folder, verses, [entry for entry, _ in found])
         for order, (entry, path) in enumerate(found):
-            added = insert_book(db, order, entry, path, counts, verses, log)
+            added = insert_book(db, order, entry, path, counts, verses, log, hebrew=hebrew)
             for key in total:
                 total[key] += added[key]
         db.executescript(INDEXES)
@@ -2175,19 +2641,40 @@ def build(home, folder, log=print):
     return total
 
 
-def insert_book(db, order, entry, path, counts, verses, log=print):
-    """One book's sections, references and words into an open books database; its totals."""
+def hebrew_for(folder, verses, entries):
+    """A HebrewNumbering when one of these books' REF_STYLES numbers verses as the Hebrew Bible does, else None."""
+    if not any(REF_STYLES.get(entry[0], {}).get('hebrew') for entry in entries):
+        return None
+    return HebrewNumbering(library.hebrew_numbering(Path(folder)), verses)
+
+
+def section_context(style, titles, counts, hebrew):
+    """A RefContext for a section of a book with REF_STYLES `style`, and whether it lists its own passage."""
+    passage, cues, own = section_passage(titles, counts, style) if style.get('expository') else (None, (), False)
+    context = RefContext(aliases=style.get('aliases'), hebrew=hebrew if style.get('hebrew') else None,
+                         expository=bool(style.get('expository')), passage=passage, cues=cues, whole=bool(style.get('whole')))
+    return context, own
+
+
+def insert_book(db, order, entry, path, counts, verses, log=print, hebrew=None):
+    """One book's sections, references and words into an open books database; its totals. `hebrew` is
+    a HebrewNumbering (hebrew_for), for a book whose REF_STYLES numbers verses as the Hebrew Bible does."""
     bid, zip_name, title, author, written, group, licence = entry
     module_name = Path(zip_name).name if isinstance(zip_name, str) else ''
     sections = shape(read_module(path), module_name)
     parents, titles = [], []
     words = refs = 0
+    style = REF_STYLES.get(bid) if bid in WRITTEN_REFS else None
     for i, (depth, name, markup) in enumerate(sections):
         if 'Auto-modernized' in markup:
             markup = restore_wording(markup)
         titles = titles[:depth] + [name]
+        context, own = section_context(style, titles, counts, hebrew) if style else (None, False)
         blocks, cited = blocks_of(markup, counts, written=bid in WRITTEN_REFS, verses=verses, expounds=expounded(titles),
-                                  notes=bid in NOTED)
+                                  notes=bid in NOTED, context=context)
+        passage = context.own(verses) if own else None
+        if passage and blocks:
+            cited = [(*passage, 0, 0)] + cited  # the passage its title names
         name = coded_title(name, blocks) if bid in CODED_TITLES else better_title(name, blocks)
         parents = parents[:depth]
         parent = parents[-1] if parents else None
@@ -2241,7 +2728,9 @@ def add_one(home, folder, bid, log=print):
                     needs_rebuild = True
                 else:
                     order = db.execute('SELECT COALESCE(MAX(ord), -1) + 1 FROM books').fetchone()[0]
-                    added = insert_book(db, order, entry, path, counts_for(folder), library.kjv_counts(folder), log)
+                    verses = library.kjv_counts(folder)
+                    added = insert_book(db, order, entry, path, counts_for(folder), verses, log,
+                                        hebrew=hebrew_for(folder, verses, [entry]))
                     counts = json.loads((db.execute("SELECT value FROM meta WHERE key='counts'").fetchone() or ['{}'])[0])
                     for key, value in added.items():
                         counts[key] = counts.get(key, 0) + value

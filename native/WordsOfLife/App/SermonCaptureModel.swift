@@ -262,7 +262,7 @@ extension AppModel {
     struct PassageProblem: Error, Equatable { var words: String }
 
     /// A typed passage checked against the Bible on this device, as the box's field and the passage
-    /// editor check it: the book and chapter there, the verse within the chapter ("Jude 30" isn't).
+    /// editor check it: the book and chapter there, the verses within the chapter ("Jude 30" isn't).
     func checkedPassage(_ text: String) -> Result<PassageRef, PassageProblem> {
         let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return .failure(.init(words: "Type a passage: John 3:16")) }
@@ -272,10 +272,10 @@ extension AppModel {
         case .problem(let words)?: return .failure(.init(words: words))
         case nil: return .failure(.init(words: "“\(typed)” isn't a passage: try John 3:16"))
         }
-        guard let chapter = library.chapter(ref.book, ref.chapter) else { return .failure(.init(words: "\(ref.book) \(ref.chapter) isn't on this device yet")) }
-        let last = chapter.verses.last?.number ?? 0
-        if let verse = ref.verse, ref.endChapter == nil ? verse > last : verse > last || library.chapter(ref.book, ref.endChapter ?? ref.chapter) == nil {
-            return .failure(.init(words: "\(ref.book) \(ref.chapter) has \(last) verses"))
+        // The one verse check (Model/BoardAddVerses.swift), as the study board's Pin field checks it: each chapter here,
+        // the first and the last verse within theirs.
+        if let words = PassageCheck.problem(ref, lastVerse: { [library] in library.chapter($0, $1)?.verses.last?.number }) {
+            return .failure(.init(words: words))
         }
         return .success(ref)
     }

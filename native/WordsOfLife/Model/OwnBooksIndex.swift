@@ -56,7 +56,10 @@ enum OwnBooksIndex {
             sqlite3_close(db)
             throw OwnBookReader.Failure.unreadable
         }
-        defer { sqlite3_close(db) }
+        // Closed once: by hand before the rename on success, or here when a step throws. A second close on a freed
+        // handle can land on a connection another thread opened at the same address (SwiftData's) and abort the app.
+        var closed = false
+        defer { if !closed { sqlite3_close(db) } }
         func exec(_ sql: String) throws {
             guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
                 throw NSError(domain: "OwnBooksIndex", code: 1, userInfo: [NSLocalizedDescriptionKey: String(cString: sqlite3_errmsg(db))])
@@ -137,6 +140,7 @@ enum OwnBooksIndex {
             COMMIT;
             """)
         sqlite3_close(db)
+        closed = true
         // Into place by rename: an open reader moves to the new file on its next query.
         if fm.fileExists(atPath: url.path) {
             _ = try fm.replaceItemAt(url, withItemAt: temp)

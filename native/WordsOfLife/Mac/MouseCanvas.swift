@@ -348,6 +348,28 @@ final class StrokeStore: DrawingSurface {
         controller?.pasted?(boxes.map(\.text).joined(separator: "\n\n"))
     }
 
+    /// A FASTER stage's behaviour, tapped in its list, under its stage (lane journal, `FasterScale.added`):
+    /// one step to undo, and not chosen, so the list stays open for the next one.
+    @discardableResult
+    func addBehaviour(_ words: String, stage: Int) -> Bool { addBehaviour(words, stage: stage, stages: FasterScale.stages) }
+
+    /// `stages`: the behaviours' file's (a test gives its own).
+    @discardableResult
+    func addBehaviour(_ words: String, stage: Int, stages: [FasterScale.Stage]) -> Bool {
+        extras.commitEditing()
+        guard controller?.journalPage == true, textList.count < DrawingFormat.maxTexts,
+              let under = FasterScale.placed(texts(), stages: stages).first(where: { $0.id == stage }) else { return false }
+        let ink = strokesList.compactMap { HandwritingColumn.bounds($0) } + shapeList.map { DrawingShapes.bounds($0) }
+            + tapeList.map { DrawingTape.bounds($0) }
+        guard let box = FasterScale.added(words, under: under, texts: textList, ink: ink, pageWidth: Double(pageWidth)) else { return false }
+        var next = page
+        next.texts.append(box)
+        commit(next)
+        growToFit(next)
+        controller?.changes += 1
+        return true
+    }
+
     /// Photos under everything on the page (the Mac's paste can't tell what's in view either),
     /// fanned out, all chosen so a drag moves them (PagePhotos.swift).
     func addPhotos(_ photos: [PagePhotos.Placed]) {
@@ -653,6 +675,38 @@ struct DrawingCanvas: View {
             frame.closeSubpath()
             context.stroke(frame, with: .color(blue), style: StrokeStyle(lineWidth: 1, dash: t.locked ? [5, 4] : []))
             guard tools.editing == nil, !t.locked, !tools.pressing else { return }
+            if t.isPhoto {
+                // A photo: Goodnotes' white corner squares, blue side circles and Rotate on its stem
+                // under the bottom edge (lane photo-handles).
+                let (from, to) = TextBoxes.rotateStem(t, lift: tools.lift)
+                var stem = Path()
+                stem.move(to: s(from))
+                let a = s(from), b = s(to), d = max(hypot(a.x - b.x, a.y - b.y), 1)
+                stem.addLine(to: CGPoint(x: b.x + (a.x - b.x) * 11 / d, y: b.y + (a.y - b.y) * 11 / d))
+                context.stroke(stem, with: .color(blue), lineWidth: 1)
+                for (h, c) in TextBoxes.handles(t, lift: tools.lift, sides: tools.showsSides(t)) {
+                    let q = s(c)
+                    switch h {
+                    case .corner:
+                        let square = Path(CGRect(x: -5, y: -5, width: 10, height: 10))
+                            .applying(CGAffineTransform(rotationAngle: t.angle * .pi / 180)).applying(CGAffineTransform(translationX: q.x, y: q.y))
+                        context.fill(square, with: .color(.white))
+                        context.stroke(square, with: .color(blue), lineWidth: 1.5)
+                    case .rotate:
+                        let ring = Path(ellipseIn: CGRect(x: q.x - 11, y: q.y - 11, width: 22, height: 22))
+                        context.fill(ring, with: .color(.white))
+                        context.stroke(ring, with: .color(blue), lineWidth: 1.5)
+                        var arrow = Path()
+                        arrow.addArc(center: q, radius: 6, startAngle: .radians(-.pi * 0.35), endAngle: .radians(.pi * 1.35), clockwise: false)
+                        context.stroke(arrow, with: .color(blue), lineWidth: 1.5)
+                    default:
+                        let dot = Path(ellipseIn: CGRect(x: q.x - 6, y: q.y - 6, width: 12, height: 12))
+                        context.fill(dot, with: .color(blue))
+                        context.stroke(dot, with: .color(.white), lineWidth: 1.5)
+                    }
+                }
+                return
+            }
             for (_, c) in TextBoxes.pills(t) {
                 let q = s(c)
                 let pill = Path(roundedRect: CGRect(x: -4.5, y: -13, width: 9, height: 26), cornerRadius: 4.5)

@@ -37,6 +37,41 @@ import XCTest
         LeafMigrationCache.beforeCountingForTests = nil
     }
 
+    // MARK: The speed test's own seed
+
+    /// The seed's full days are the seed's: in the speed test's copy the page he wrote that day comes out whole, one
+    /// that holds just the day's strokes is kept, and his other days and sermons stay.
+    func testTheSpeedTestsSeedTakesOutOnlyTheDayItFills() throws {
+        let uids = try seedJournal(days: 3, pieces: 4, from: "2026-12-11")
+        context.insert(SermonPassage(sermonUID: uids[1], passage: PassageRef(book: "Example", chapter: 1, verse: 1), position: 1))
+        let sermon = try sermonWithWriting(on: nil)
+        try context.save()
+
+        XCTAssertFalse(try JournalSeed.clears(uids[1], unless: 4, in: context), "the page the seed made is kept")
+        XCTAssertEqual(try JournalSeed.strokes(uids[1], in: context), 4)
+        XCTAssertTrue(try JournalSeed.clears(uids[1], unless: 5, in: context))
+        try context.save()
+        XCTAssertEqual(try JournalSeed.strokes(uids[1], in: context), 0)
+        XCTAssertEqual(Set(try context.fetch(FetchDescriptor<SermonSession>()).map(\.uid)), [uids[0], uids[2], sermon.uid])
+        XCTAssertFalse(try context.fetch(FetchDescriptor<WritingLeaf>()).contains { $0.sessionUID == uids[1] })
+        XCTAssertTrue(try context.fetch(FetchDescriptor<SermonPassage>()).isEmpty)
+        for uid in [uids[0], uids[2]] { XCTAssertEqual(try JournalSeed.strokes(uid, in: context), 4, uid) }
+        XCTAssertEqual(try JournalSeed.strokes(sermon.uid, in: context), 1)
+    }
+
+    /// No other study ever loses a day to it, however its folder is reached.
+    func testTheSpeedTestsSeedTakesADayOutOnlyInItsOwnCopy() throws {
+        let files = FileManager.default, home = files.temporaryDirectory.appending(path: "journal-seed-" + UUID().uuidString)
+        defer { try? files.removeItem(at: home) }
+        let copy = home.appending(path: "study-journal"), study = home.appending(path: "Native"), link = home.appending(path: "link-journal")
+        for folder in [copy, study] { try files.createDirectory(at: folder, withIntermediateDirectories: true) }
+        try files.createSymbolicLink(at: link, withDestinationURL: study)
+        XCTAssertTrue(JournalSeed.replaces(folder: copy, isScratch: true))
+        XCTAssertFalse(JournalSeed.replaces(folder: copy, isScratch: false), "never outside a scratch run")
+        XCTAssertFalse(JournalSeed.replaces(folder: study, isScratch: true))
+        XCTAssertFalse(JournalSeed.replaces(folder: link, isScratch: true), "nor through a link that only has the copy's name")
+    }
+
     // MARK: A study to read
 
     private func count(_ name: String) -> Int { ReaderWork.count(of: name) }
@@ -179,6 +214,140 @@ import XCTest
         let study = Set(actions.studyWritingPieces().map(\.uid))
         XCTAssertFalse(study.contains(own.uid), "the day's unsaved piece is not the study's")
         XCTAssertTrue(study.contains(heard.uid), "the sermon's unsaved piece is")
+    }
+
+    /// The study's pieces, read by identifier past the journal's, still come in the order they were saved, as the
+    /// single read gave them (where the first of a uid is kept, `WritingRule.shown`, the same copy is kept), and
+    /// with no sort by when made: that cost the plain launch 0.8 s of freeze in the five-year timing's round 3.
+    /// The launch's move of older writing reads every piece and change once, and again only after the writing
+    /// changed: at the next launch, with every record already moved, the old pass read them once per twenty records
+    /// (14 reads, 2.7 s in one freeze on five years of journal).
+    func testTheLaunchsMoveReadsTheWritingAgainOnlyWhenItChanged() async throws {
+        let previous = Store.n2Backup
+        defer { Store.n2Backup = previous }
+        Store.n2Backup = true
+        var sections: [PageWriting] = []
+        for verse in 1...60 {
+            let section = PageWriting(book: "Example", chapter: 1, start: verse, end: verse, place: .margin, height: 40)
+            section.drawing = try PageWritings.encoded([DrawingData.Stroke(tool: "pen", color: "ink", size: 2, points: [[10, 8, 0.5], [160, 12, 0.5]])])
+            context.insert(section)
+            sections.append(section)
+        }
+        try context.save()
+
+        // The first move: each twenty records it moves are saved, and the next twenty read the writing again.
+        var reads = ReaderWork.count(of: "writingMoveReads")
+        model.moveWritingInBackground()
+        for _ in 0..<200 where sections.contains(where: { model.actions.writingPieces(place: $0.uid).isEmpty }) {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        XCTAssertFalse(sections.contains { model.actions.writingPieces(place: $0.uid).isEmpty }, "every record moved")
+        try await settle { ReaderWork.count(of: "writingMoveReads") }
+        XCTAssertEqual(ReaderWork.count(of: "writingMoveReads") - reads, 3, "read again after each save of what it moved")
+
+        // The next launch: every record is looked at again and none has anything to move.
+        let next = AppModel(library: library, context: container.mainContext,
+                            defaults: UserDefaults(suiteName: "wol-journal-speed-next-" + UUID().uuidString)!, keepsArchive: false)
+        reads = ReaderWork.count(of: "writingMoveReads")
+        next.moveWritingInBackground()
+        try await settle { ReaderWork.count(of: "writingMoveReads") }
+        XCTAssertEqual(ReaderWork.count(of: "writingMoveReads") - reads, 1, "nothing changed between its pauses: one read")
+        XCTAssertEqual(sections.map { model.actions.writingPieces(place: $0.uid).count }, Array(repeating: 1, count: 60), "nothing moved twice")
+    }
+
+    /// Waits until a count has stayed the same for half a second (the move's pauses are turns of the main actor).
+    private func settle(_ count: () -> Int) async throws {
+        var last = count(), still = 0
+        for _ in 0..<200 where still < 20 {
+            try await Task.sleep(for: .milliseconds(25))
+            let now = count()
+            still = now == last ? still + 1 : 0
+            last = now
+        }
+    }
+
+    /// The Journal page's two lists come from one read of the journal's records, kept until a record is saved: the
+    /// Trash was read again each time the page came forward.
+    func testTheJournalsListsAreOneReadKeptUntilARecordIsSaved() throws {
+        let written = try journalDay("2026-12-01"), trashed = try journalDay("2026-11-30")
+        try actions.trash(trashed.record)
+        try context.save()
+        let reads = ReaderWork.count(of: "journalRecordReads")
+        XCTAssertEqual(model.journalRows().map(\.day), ["2026-12-01"])
+        XCTAssertEqual(model.journalTrash().map(\.day), ["2026-11-30"])
+        XCTAssertEqual(model.journalRows().map(\.day), ["2026-12-01"])
+        XCTAssertEqual(ReaderWork.count(of: "journalRecordReads") - reads, 1, "one read for both lists")
+
+        try actions.trash(trashed.record, restore: true)
+        try context.save()
+        XCTAssertEqual(model.journalTrash().map(\.day), [], "a record saved: read again")
+        XCTAssertEqual(Set(model.journalRows().map(\.day)), ["2026-12-01", "2026-11-30"])
+        XCTAssertEqual(ReaderWork.count(of: "journalRecordReads") - reads, 2)
+        _ = written
+    }
+
+    /// An import from another device reads the lists again: a day trashed or restored there moves no save count here,
+    /// and the kept Trash list showed it as before (the re-check's P2; old code: no read after the import).
+    func testAnImportFromAnotherDeviceReadsTheJournalsListsAgain() throws {
+        _ = try journalDay("2026-12-01")
+        try context.save()
+        model.isAppActiveForSync = { true }
+        XCTAssertEqual(model.journalTrash().map(\.day), [])
+        let reads = ReaderWork.count(of: "journalRecordReads")
+        _ = model.journalRows()
+        XCTAssertEqual(ReaderWork.count(of: "journalRecordReads") - reads, 0, "kept")
+        model.handleSuccessfulSyncImport()
+        _ = model.journalTrash()
+        XCTAssertEqual(ReaderWork.count(of: "journalRecordReads") - reads, 1, "read again after the import")
+    }
+
+    /// The quiet moment reads the Journal page's lists, so the page coming forward reads none (old code: the warm-up
+    /// left them, and the first `journalRows` after it read the records).
+    func testTheQuietMomentReadsTheJournalsListsBeforeThePageComesForward() async throws {
+        _ = try journalDay("2026-12-01")
+        try context.save()
+        UserActivity.demoInput = .distantPast
+        defer { UserActivity.demoInput = nil }
+        XCTAssertTrue(model.mayWarm, "a quiet moment")
+        await model.warmReads()
+        let reads = ReaderWork.count(of: "journalRecordReads")
+        XCTAssertEqual(model.journalRows().map(\.day), ["2026-12-01"])
+        XCTAssertEqual(model.journalTrash().map(\.day), [])
+        XCTAssertEqual(ReaderWork.count(of: "journalRecordReads") - reads, 0, "read in the quiet moment, kept for the page")
+    }
+
+    /// A day's heading names the same day in any time zone the device is in (its date is local midnight, and the
+    /// formatters are kept).
+    func testADaysHeadingNamesTheSameDayInEachTimeZone() {
+        let previous = NSTimeZone.default
+        defer { NSTimeZone.default = previous }
+        for zone in ["America/Edmonton", "America/Los_Angeles", "Pacific/Auckland", "America/Edmonton"] {
+            NSTimeZone.default = TimeZone(identifier: zone)!
+            XCTAssertEqual(JournalDays.heading("2026-12-02", today: "2026-12-06"), "Wednesday, 2 December", zone)
+            XCTAssertEqual(JournalDays.title("2026-12-02"), "Journal, 2 December 2026", zone)
+        }
+    }
+
+    func testTheStudysPiecesComeInTheOrderTheyWereSaved() throws {
+        let anchor = Anchor(book: "Example", chapter: 1, start: 3, end: 3, sourceHash: "", quote: "", startOffset: 0, endOffset: 0)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let day = try journalDay("2026-12-02")
+        // Saved newest first, one save each, sessions and journal rows between them; two share a uid.
+        var saved: [String] = []
+        for (offset, uid, session) in [(30.0, "c", "sermon-z"), (20.0, "b", nil), (10.0, "z", "sermon-a"), (10.0, "a", "sermon-m"), (5.0, "b", nil)] as [(Double, String, String?)] {
+            let piece = WritingPiece(placeKind: "room", placeUID: "room-" + uid, anchor: anchor, space: "page-ref18",
+                                     elements: [.make(stroke, kind: "stroke")], device: "test")
+            piece.uid = uid
+            piece.sessionUID = session
+            piece.createdAt = start.addingTimeInterval(offset)
+            context.insert(piece)
+            context.insert(leafPiece(on: day.leaf.uid, at: day.leaf.anchor, sermon: day.record.uid, page: day.page))
+            try context.save()
+            saved.append(String(describing: piece.persistentModelID))
+        }
+        let read = actions.studyWritingPieces()
+        XCTAssertEqual(read.map(\.uid), ["c", "b", "z", "a", "b"])
+        XCTAssertEqual(read.map { String(describing: $0.persistentModelID) }, saved, "each copy where it was saved")
     }
 
     // MARK: The index, when a journal day's piece comes

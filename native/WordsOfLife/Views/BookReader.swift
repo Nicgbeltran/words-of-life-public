@@ -347,7 +347,7 @@ struct BookReader: View {
             let here = model.notes(onPage: page, paragraph: n)
             if here.count == 1 { model.open(here[0].note) } else { session.notesAt = n }
         case .web(let url):
-            openURL(url)
+            model.openWebLink(url) { openURL($0) }
         default: break
         }
     }

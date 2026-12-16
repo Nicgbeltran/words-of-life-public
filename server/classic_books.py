@@ -11,9 +11,14 @@ gives it, [(depth, title, markup)] in reading order.
 - Offor's Works of Bunyan, whose footnotes are "[12]" in the text and "12. …" after each treatise:
   joined up so each note goes where it's cited.
 """
+import bisect
+import difflib
+import functools
 import html
 import re
+import statistics
 import tempfile
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -191,18 +196,32 @@ LIGATURES = str.maketrans({'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬀ': 'ff', 'ﬃ': 'ffi', 
 PAGE_TOKEN = r'[\dIiVvXxLlCc.,\'’^*]{1,8}'
 
 
-def running_head(line):
+# A page's number as the OCR misread it ("4G5", "3ti4", "2C1", "Gl"), for the books whose spec asks (`ocr`).
+OCR_PAGE = r'(?=\S*\d)[\dGOoIilLSsJjtbBCcZz>о<"\'’()!.,:;^*-]{1,5}|[GOI][lio]\.?'
+# A printer's signature at a sheet's foot: "VOL. I. B", "VOL. III. 2 A", "VOL, IV. D".
+SIGNATURE = re.compile(r'(?i)^vol[.,]?\s+[ivxl1]{1,4}[.,]?(?:\s+\S{1,2}){0,3}$')
+
+
+def running_head(line, ocr=False, keep=()):
     """A printed page's running head as the OCR read it ("lii APPENDIX TO MEMOIR.", "PRECIOUS
-    REMEDIES. 17", "CONTENTS. XI"), its page's number alone ("23", "xiv"), or a library's stamp."""
-    line = line.strip()
-    if re.fullmatch(PAGE_TOKEN, line) or re.fullmatch(r'[A-Z]{1,2}\d?|[a-z]', line) or \
-            re.match(r'(?i)digitized by|google$|vol\. [ivxl]+\.?\s*\S{0,2}$', line):
+    REMEDIES. 17", "CONTENTS. XI"), its page's number alone ("23", "xiv"), or a library's stamp.
+    With `ocr` (ocr_blocks), its spaces made single first ("VOL.  I.  B"), a page number the OCR
+    misread taken for one ("4G5 THE TYPOLOGY OF SCRIPTURE."), and never a heading: a line one of
+    `keep` (patterns) finds, a heading naming its page ("ON SACRIFICIAL WORSHIP.— P. 299.") or
+    "APPENDIX C."."""
+    line = ' '.join(line.split()) if ocr else line.strip()
+    if ocr and (any(pattern.search(line) for pattern in keep) or re.search(r'—\s?P\.\s?\d|\bP\.\s?\d{1,4}\.?$', line)):
+        return False
+    token = rf'(?:{PAGE_TOKEN}|{OCR_PAGE})' if ocr else PAGE_TOKEN
+    if re.fullmatch(token, line) or re.fullmatch(r'[A-Z]{1,2}\d?|[a-z]', line) or \
+            re.match(r'(?i)digitized by|google$|vol\. [ivxl]+\.?\s*\S{0,2}$', line) or ocr and SIGNATURE.match(line):
         return True
     if len(line) > 75:
         return False
-    m = re.fullmatch(rf'(?:({PAGE_TOKEN})\s+)?(.+?)(?:\s+({PAGE_TOKEN}))?', line)
+    m = re.fullmatch(rf'(?:({token})\s+)?(.+?)(?:\s+({token}))?', line)
     if not m or not (m[1] or m[3]) or re.fullmatch(r'(?i)(?:chap(?:ter)?|sermon|lecture|direction"?|section|discourse|part|book|'
-                                                    r'letter|head|psalm|article|use|motive|reason)\.?', m[2]):
+                                                    r'letter|head|psalm|article|use|motive|reason)\.?', m[2]) or \
+            ocr and re.fullmatch(r'(?i)appendix\.?', m[2]) and not (m[1] and m[3]):  # but "360 APPENDIX IV."
         return False  # a numbered heading ("DIRECTION IV", "LECTURE I."), not a page's head
     letters = re.sub(r'[^A-Za-z]', '', m[2])
     return len(letters) >= 5 and sum(c.isupper() for c in letters) >= 0.75 * len(letters)
@@ -214,11 +233,22 @@ BRACKET_HEAD = re.compile(r"^(?:[\dIlO]{1,4}\s+[A-Za-z’'.,;: &-]{3,60}\[[^\]]{
 FOOTNOTE = re.compile(r'^(?:\d\s+(?=[A-Z])|[*\'’‘»«^•"“>†‡§]\s*(?=\S))')
 
 
-def scan_blocks(text):
+class Note(str):
+    """A footnote's text, its mark taken off; `raw`, the block as the OCR read it, for when it turns out
+    not to be a note (read_scan keeps one read under a heading as a paragraph: "1 Cor. 3:5-9:— …")."""
+    def __new__(cls, text, raw):
+        note = super().__new__(cls, text)
+        note.raw = raw
+        return note
+
+
+def scan_blocks(text, bracket_head=BRACKET_HEAD, footnote=FOOTNOTE):
     """The OCR's text as blocks [paragraph, [its notes]], running heads and page numbers left
     out, a word broken at a line's end joined, a paragraph a page broke (it ends without a stop
     and the next begins in lower case) made whole again, and a note from the foot of a page (it
-    begins with a mark: "* Which occasioned …", "' Careful.— G.") kept with the paragraph before it."""
+    begins with a mark: "* Which occasioned …", "' Careful.— G.") kept with the paragraph before it.
+    A scan whose own paragraphs look like those heads or notes passes its own patterns (None for none):
+    Lightfoot's notes open "word] English …", Burroughs's paragraphs with a quoted phrase of the verse."""
     text = text.translate(LIGATURES).replace('\r', '')
     blocks = []
     for raw in re.split(r'\n\s*\n', text):
@@ -234,13 +264,13 @@ def scan_blocks(text):
             else:
                 joined = f'{joined} {line}' if joined else line
         joined = re.sub(r'\s+', ' ', joined).strip()
-        head = BRACKET_HEAD.match(joined)
+        head = bracket_head.match(joined) if bracket_head else None
         if head:
             joined = joined[head.end():].strip()
             if not joined:
                 continue
-        if FOOTNOTE.match(joined) and len(joined) < 600 and blocks:
-            blocks[-1][1].append(FOOTNOTE.sub('', joined))
+        if footnote and footnote.match(joined) and len(joined) < 600 and blocks:
+            blocks[-1][1].append(Note(footnote.sub('', joined), joined))
             continue
         if blocks and re.match(r'[a-z]', joined) and not re.search(r'[.!?:"”’)]$', blocks[-1][0]):
             last = blocks[-1][0]
@@ -248,6 +278,305 @@ def scan_blocks(text):
             continue
         blocks.append([joined, []])
     return blocks
+
+
+# A footnote the OCR ran onto a paragraph's last line ("…in the name and" / "1 Obs. Sac., i., p. 292."), not a line of
+# Scripture opening with a numbered book ("1 Cor. ii. 5").
+TAIL_NOTE = re.compile(r'^(?:\d{1,2}|[*†‡])\s+(?!(?:Cor|Kings?|Kin|Ki|Sam|Chron|Thess|Tim|Pet|John|Jn|Esd|Macc)\b)[A-Z(“"‘]')
+# Endings a broken word's second half may be although they're words of their own ("govern" "ment", "be" "ing").
+SUFFIXES = {'ing', 'ings', 'ment', 'ments', 'ed', 'ly', 'ness', 'tion', 'tions', 'sion', 'ance', 'ence', 'ity', 'ous', 'ful',
+            'ive', 'able', 'ible', 'ure', 'ures', 'age'}
+STOPPED = re.compile(r'[.!?:)]["”’]?$')  # a paragraph's end (not '…," he says': a quotation the sentence goes on after)
+OPENS_LOWER = re.compile(r'^[^\w"“‘(\[]{0,2}[a-z]')  # a block going on from the last ("\vriters": a stray mark first)
+
+
+def lone_head(text):
+    """Whether a block of one short line is a running head that lost its page number, or the OCR's
+    garbling of one ("THE JEWISH THEOCRACY.", "TIIK .H:\\YISII THEOCRACY.", "/ C? c"?"): mostly capitals or
+    mostly not letters."""
+    letters = re.sub(r'[^A-Za-z]', '', text)
+    marks = re.sub(r'\s', '', text)
+    return len(text) <= 60 and (len(letters) < 0.5 * len(marks) or sum(c.isupper() for c in letters) >= 0.6 * len(letters))
+
+
+@functools.lru_cache(maxsize=1)
+def dictionary():
+    """The system's word list (macOS's /usr/share/dict/words), in lower case; empty where there's none."""
+    try:
+        return frozenset(Path('/usr/share/dict/words').read_text(encoding='utf-8', errors='replace').lower().split())
+    except OSError:
+        return frozenset()
+
+
+def vocabulary(pages):
+    """The words a book's line-broken words are checked against, (wholes, halves): a broken word's whole
+    may be in the system's word list or found whole (inside a line, not at its ends) twice or more in the
+    book itself; a half is taken for a word of its own only if it's in the list or found ten times (the
+    OCR breaks some words inside a line too: "trans actions")."""
+    counts = Counter(w.lower() for lines in pages for line in lines for w in re.findall(r'[A-Za-z]+', line)[1:-1])
+    return dictionary() | {w for w, n in counts.items() if n >= 2}, dictionary() | {w for w, n in counts.items() if n >= 10}
+
+
+def broken(first, second, words):
+    """Whether a line's last word and the next line's first are one word the OCR broke without its
+    hyphen ("adapta" "tion", "Scrip" "ture"): the whole is a word and one half isn't (or the second is an
+    ending such as "ment"). `words`: vocabulary's."""
+    wholes, halves = words
+    return (first + second).lower() in wholes and \
+        (first.lower() not in halves or second.lower() not in halves or second.lower() in SUFFIXES)
+
+
+def join_ocr(left, right, words=None):
+    """Two lines, or a paragraph and its rest over the page, as one text: a word broken at the end of
+    the first joined (with `words`, its hyphen kept when both halves are words and the whole isn't:
+    "well-known"), else a space between."""
+    if left.endswith('-') and right[:1].islower():
+        first, second = re.search(r'(\w*)-$', left)[1], re.match(r'\w*', right)[0]
+        if words and first and second and (first + second).lower() not in words[0] and \
+                first.lower() in words[1] and second.lower() in words[1]:
+            return left + right
+        return left[:-1] + right
+    if words:
+        first, second = re.search(r'(?<![\w\'’-])([A-Za-z]+)$', left), re.match(r'([a-z]+|[A-Z]+)\b', right)
+        if first and second and (second[1].islower() or first[1].isupper()) and broken(first[1], second[1], words):
+            return left + right  # (a heading's in capitals too: "TRANS" "ACTIONS")
+    return f'{left} {right}'
+
+
+def ocr_blocks(text, spec):
+    """scan_blocks for a book whose spec gives `ocr` (the lane content-free-classics' scans), reading
+    more of the printed page from the OCR's lines:
+    - `note_width`: a footnote is told by its smaller type too (its lines wider than this, the text's
+      narrower): one of any length is lifted; a lower-case block in that type after it (the note going
+      on over the page), or a block in it right after a note (its next paragraph), joins that note,
+      while a paragraph broken by a note or a running head is joined whole again; a note the OCR ran
+      onto a paragraph's last line is taken off it;
+    - running heads with their spaces made single, their page numbers misread ("4G5"), never a line
+      one of `keep` (patterns) finds (running_head with `ocr`); a printer's signature ("VOL. I. B")
+      left out wherever it falls, and so are lines `drop_lines` matches;
+    - `drop`: blocks left out before a paragraph a page broke is joined (a running head that has lost its
+      page number), once the book's `start` has been passed;
+    - `footnote`, the marks a footnote begins with (FOOTNOTE's otherwise), `note_most` how long a note
+      not told by its type may be (600), and where type tells, `note_short` how long one in the text's
+      type may be (250: a note of a line or two, too short for its type to show);
+    - `words`: a word the OCR broke at a line's end without its hyphen ("adapta" "tion") is joined
+      when the whole is a word (vocabulary) and one half isn't;
+    - `marks`: a page's running head that names its words (a lexicon's "᾿Αγαπάω 10 ᾿Αγαπαὼ"), taken out
+      of the text like any running head but kept as a block of its own after the paragraph it fell in,
+      for read_scan's `headwords`."""
+    ocr = spec['ocr']
+    text = text.translate(LIGATURES).replace('\r', '')
+    pages = [[' '.join(line.split()) for line in raw.split('\n') if line.strip()] for raw in re.split(r'\n\s*\n', text)]
+    pages = [lines for lines in pages if lines]
+    footnote = re.compile(ocr['footnote']) if ocr.get('footnote') else FOOTNOTE
+    most, short = ocr.get('note_most', 600), ocr.get('note_short', 250)
+    keep = [re.compile(pattern) for pattern in ocr.get('keep', [])]
+    drop = re.compile(ocr['drop']) if ocr.get('drop') else None
+    start, starts = re.compile(spec['start']), spec.get('nth', 1)
+    drop_lines = re.compile(ocr['drop_lines']) if ocr.get('drop_lines') else None
+    wide = ocr.get('note_width')
+    words = vocabulary(pages) if ocr.get('words') else None
+    marks, marked = re.compile(ocr['marks']) if ocr.get('marks') else None, []
+    body = statistics.median([len(line) for lines in pages for line in lines if len(line.split()) > 3] or [60])
+    blocks = []  # [text, notes, in the notes' type, its last line's length, a lone line like a running head]
+    page, last_note, after_note = 0, None, False
+
+    def add_note(text):
+        nonlocal last_note, after_note
+        blocks[-1][1].append(Note(footnote.sub('', text), text))
+        last_note, after_note = (len(blocks) - 1, len(blocks[-1][1]) - 1, page), True
+
+    for lines in pages:
+        lines = [line for line in lines if not SIGNATURE.match(line) and not (drop_lines and drop_lines.search(line))]
+        if not lines:
+            continue
+        if len(lines) == 1 and (running_head(lines[0], ocr=True, keep=keep) or marks and marks.fullmatch(lines[0])):
+            page, after_note = page + 1, False
+            if marks and marks.fullmatch(lines[0]):
+                marked.append(lines[0])
+            continue
+        small = bool(wide) and len(lines) > 1 and statistics.median(map(len, lines[:-1])) >= wide
+        tail = []
+        if wide and not small and len(lines) > 1:
+            for k in range(1, len(lines)):
+                if TAIL_NOTE.match(lines[k]) and len(lines[k - 1]) >= 0.85 * body and all(len(line) >= wide for line in lines[k:-1]):
+                    lines, tail = lines[:k], lines[k:]
+                    break
+        elif small and len(lines) > 2:  # in the notes' type (an appendix), a short note on the page's last line or two
+            full = statistics.median(map(len, lines))
+            for k in range(max(2, len(lines) - 2), len(lines)):
+                if TAIL_NOTE.match(lines[k]) and len(lines[k - 1]) >= 0.85 * full and not lines[k - 1].endswith('-') and \
+                        sum(map(len, lines[k:])) <= 160:
+                    lines, tail = lines[:k], lines[k:]
+                    break
+        joined = ''
+        for line in lines:
+            joined = join_ocr(joined, line, words) if joined else line
+        if starts and start.search(joined):
+            starts -= 1
+        elif drop and not starts and drop.search(joined):
+            continue
+        # A note: by its mark, and where type tells, by its type (a note of a line or two can't be told by it).
+        noted = (small or len(joined) < short) if wide else len(joined) < most
+        if blocks and noted and footnote.match(joined):
+            add_note(joined)
+            continue
+        if wide and blocks and small and not blocks[-1][2] and last_note and last_note[2] >= page - 1 and \
+                (OPENS_LOWER.match(joined) or after_note):
+            b, n, _ = last_note
+            blocks[b][1][n] = Note(join_ocr(blocks[b][1][n], joined, words), join_ocr(blocks[b][1][n].raw, joined, words))
+            last_note = (b, n, page)  # a note can run over two pages
+            continue
+        after_note = False
+        if len(blocks) > 1 and joined[:1].islower() and blocks[-1][4] and not blocks[-1][1]:
+            head = blocks.pop()[0]  # a running head that lost its page number, between a paragraph and its next page
+            if re.search(r'[A-Z][a-z]{1,5}\.?\s[ivxlc]{1,6}\.\s?\d', head):  # or a note whose mark the OCR garbled ('" Rom. vi. 14.')
+                blocks[-1][1].append(Note(head.strip(' "\'“”‘’'), head))
+        # Going on from the last paragraph: in lower case after no full stop, or after a full last line that ends
+        # mid-sentence (a word, no stop) whatever its case ("… the Messiah" | "Messiah that his death …").
+        if blocks and (joined[:1].islower() and not STOPPED.search(blocks[-1][0]) or
+                       re.match(r'[A-Z]', joined) and re.search(r'[a-z]$', blocks[-1][0]) and not blocks[-1][4] and
+                       blocks[-1][3] >= 0.85 * body and blocks[-1][2] == small and len(lines) > 1):
+            blocks[-1][0] = join_ocr(blocks[-1][0], joined, words)
+            blocks[-1][3] = len(lines[-1])
+        else:
+            blocks.extend([mark, [], False, 0, False] for mark in marked)
+            marked.clear()
+            blocks.append([joined, [], small, len(lines[-1]),
+                           len(lines) == 1 and lone_head(joined) and not any(pattern.search(joined) for pattern in keep)])
+        if tail:
+            note = ''
+            for line in tail:
+                note = join_ocr(note, line, words) if note else line
+            add_note(note)
+    return [[text, notes] for text, notes, *_ in blocks]
+
+
+GREEK_LOOKALIKE = str.maketrans('αβγδεζηθικλμνξοπρσςτυφχψω', 'abydezn0ikauvzorpcctvdxyw')
+
+
+def lookalike(word):
+    """A Greek or Latin-lettered word as the Latin letters an OCR takes Greek ones for ("ἀγαπάω" and
+    "Ayan da" both "ayara…"/"ayanda"; σ, ς and s all "c"), to compare a headword the OCR garbled with real ones."""
+    word = unicodedata.normalize('NFD', word.lower())
+    word = ''.join(c for c in word if not unicodedata.combining(c))
+    return re.sub(r'[^a-z0-9]', '', word.translate(GREEK_LOOKALIKE)).replace('s', 'c')
+
+
+def greek_key(word):
+    """A Greek word without its accents and breathings, in small letters (ξ as ζ, which the OCR takes it for)."""
+    word = unicodedata.normalize('NFD', word.lower())
+    return ''.join(c for c in word if not unicodedata.combining(c) and '\u0370' <= c <= '\u03ff').replace('ς', 'σ').replace('ξ', 'ζ')
+
+
+GREEK = r'\u0370-\u03ff\u1f00-\u1fff'
+# The capitals the OCR takes for one another (in Greek letters, or as lookalike() has them: "T" may be Γ, "M" is Μ but
+# lookalike() has μ as "u", "H" is Η, "n").
+FIRSTS = {'α': 'αδλ', 'δ': 'αδλ', 'λ': 'αδλ', 'a': 'adl', 'd': 'adl', 't': 'ty', 'm': 'mu', 'h': 'hn', 'n': 'nv', 'y': 'yv'}
+
+
+# Letters this OCR reads for one another inside a Greek word (Cremer's ί read as έ: "Δέκη" for δίκη), a half slip.
+CONFUSED = {frozenset(pair) for pair in ('ει', 'νυ', 'οσ', 'οω')}
+
+
+def slips(a, b, most):
+    """How many letters one word must have changed, added or lost to be the other (Levenshtein; a change between
+    letters the OCR confuses, CONFUSED, half a slip), or `most` + 1 once it's more than `most`."""
+    if abs(len(a) - len(b)) > most:
+        return most + 1
+    previous = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        current = [i] + [0] * len(b)
+        for j, y in enumerate(b, 1):
+            change = 0 if x == y else 0.5 if frozenset((x, y)) in CONFUSED else 1
+            current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + change)
+        if min(current) > most:
+            return most + 1
+        previous = current
+    return previous[-1]
+
+
+def headwords(blocks, begin, marks, index, end=r'^INDEX OF'):
+    """A lexicon's headword as the OCR read it (with a slip: "Δέκη" for δίκη, or in Latin letters: "‘Ayan da" for
+    ἀγαπάω) made right from its index of words (`index` matches its first block, among the blocks after `begin`; up
+    to the next block `end` matches) and its pages' running heads (`marks`, each naming its page's first and last
+    words: "᾿Αγαπάω 10 ᾿Αγαπαὼ"; the last head's two words and the next head's first are about it). A word in Greek
+    letters: the index's when it's there; itself when the book has it twice or more (a word, not a slip); else the
+    index's or the heads' word it is with the fewest slips (one for a word of up to twelve letters, two for a longer;
+    its length within one; slips()), when no other is as near; else its own. A word in Latin letters: the index's
+    heads' or the index's word likest it in lookalike() letters (within one letter of its length; a capital the OCR
+    takes for another, FIRSTS, allowed; a head's like enough at half its letters, a little ahead, the index's at
+    seven tenths), when no other is as like; else its own. Returns a function (word, i) → title."""
+    marks = re.compile(marks)
+    heads = [(k, m.group(1), m.group(2)) for k, b in enumerate(blocks) if (m := marks.fullmatch(b))]
+    at = next((k for k, b in enumerate(blocks) if k > begin and re.search(index, b)), len(blocks))
+    to = next((k for k, b in enumerate(blocks) if k > at and re.search(end, b)), len(blocks))
+    words = {}
+    for b in blocks[at:to]:
+        for w in re.findall(rf'(?<![{GREEK}])([{GREEK}]{{3,}})\s?[,.]', b):
+            words.setdefault(greek_key(w), w)
+    # The book's own Greek: a word found twice or more is a word, not the OCR's slip, even when the index lacks it.
+    found = Counter(greek_key(w) for b in blocks[begin:at] if not marks.fullmatch(b) for w in re.findall(f'[{GREEK}]+', b))
+    starts = [k for k, *_ in heads]
+
+    def greek(key, around=(), most=None):
+        """The index's (or a head's) word for a word in Greek letters (greek_key's), or None."""
+        if not key:
+            return None
+        if key in words:
+            return words[key]
+        most = min(most or 2, 1 if len(key) <= 12 else 2)
+        firsts = FIRSTS.get(key[:1], key[:1])
+        scored = {}
+        for form, word, ahead in [(k, w, 0) for k, w in words.items()] + [(greek_key(h), h, 1) for h in around]:
+            if not form or abs(len(form) - len(key)) > 1:
+                continue
+            swapped = form[:1] != key[:1] and form[:1] in firsts  # a capital taken for another: half a slip
+            n = slips(form[:1] + key[1:] if swapped else key, form, most) + 0.5 * swapped
+            if n <= most:
+                word = as_indexed(word) if ahead else word
+                score = n - 0.1 * ahead  # a head on its page a little nearer
+                scored[word] = min(score, scored.get(word, score))
+        best = sorted((score, word) for word, score in scored.items())
+        return best[0][1] if best and (len(best) == 1 or best[1][0] > best[0][0]) else None
+
+    def as_indexed(head):
+        """A running head's word as the index has it (accents and breathings aside, and a capital the OCR took for
+        another: "Δειτουργία" for λειτουργία), else as the head has it."""
+        form = greek_key(head)
+        return next((words[f + form[1:]] for f in form[:1] + FIRSTS.get(form[:1], '') if f + form[1:] in words), head)
+
+    def latin(key, around):
+        """A head's or the index's word for a word in Latin letters (lookalike's), or None: a head's (a few words, on
+        its page) like enough, a little ahead; the index's only liker."""
+        firsts = FIRSTS.get(key[:1], key[:1])
+
+        def like(other):  # a little more when the first letters are the same
+            return difflib.SequenceMatcher(None, other[:1] + key[1:], other).ratio() + 0.01 * (other[:1] == key[:1])
+        scored = sorted([(like(form) + 0.1, word) for form, word in ((lookalike(h), as_indexed(h)) for h in around)
+                         if form[:1] and form[:1] in firsts and abs(len(form) - len(key)) <= 1 and like(form) >= 0.5] +
+                        [(like(form), word) for form, word in ((lookalike(w), w) for w in words.values())
+                         if form[:1] and form[:1] in firsts and abs(len(form) - len(key)) <= 1 and like(form) >= 0.7],
+                        reverse=True)
+        scored = [x for k, x in enumerate(scored) if x[1] not in {y[1] for y in scored[:k]}]
+        return scored[0][1] if scored and (len(scored) == 1 or scored[1][0] < scored[0][0]) else None
+
+    def title(word, i):
+        word = word.strip('"“”‘’\'*«᾿῾ ')
+        word = re.sub(r'^[ν\-–]\s|^᾿ς\s', '', word)  # a speck before it
+        word = re.sub(rf'^II\s?(?=[{GREEK}])', 'Π', word)
+        n = bisect.bisect_left(starts, i)
+        around = ([heads[n - 1][1], heads[n - 1][2]] if n else []) + ([heads[n][1]] if n < len(heads) else [])
+        around = [h.strip('"“”‘’\'*«᾿῾ ') for h in around if re.search(f'[{GREEK}]', h)]
+        if re.fullmatch(rf'4?\s?[{GREEK}᾿῾\s]+', word):  # in Greek letters, maybe in pieces ("Ἐ κλογή", "Ἁρπαγή ἡ")
+            pieces = word.split()
+            tries = [''.join(pieces)] + ([pieces[0]] if len(pieces) > 1 and len(pieces[-1]) < 3 else [])
+            tries = [t for w in tries for t in ([w] if w[0] != '4' else ['Δ' + w[1:].lstrip(), 'Α' + w[1:].lstrip()])]
+            if greek_key(tries[0]) not in words and found[greek_key(tries[0])] >= 2:
+                return tries[0]
+            return next((made for made in (greek(greek_key(t), around) for t in tries) if made), None) or tries[0]
+        return latin(lookalike(word), around) or word
+    return title
 
 
 def scan_title(text):
@@ -261,12 +590,24 @@ def read_scan(paths, spec):
     its text from the block `start` matches (its `nth` match) up to the one `stop` matches; its
     sections where a block matches one of `heads` ([(pattern, depth)]) or, for a volume of several
     works, the next of `sequence` ([(pattern, title)], each a top-level section, in order), a heading that is only a
-    number ("SERMON IV.", "CHAPTER II.") taking the next short block as its title; blocks `drop`
+    number ("SERMON IV.", "CHAPTER II.") taking the next short block as its title; for a lexicon, each
+    paragraph that opens with a word `entry` matches (the word its first group) a section of its own; blocks `drop`
     matches left out; and a section still over `most` words parted at its paragraphs' own
-    divisions (`part`) or else every `most` words, each part titled by its first sentence."""
+    divisions (`part`) or else every `most` words, each part titled by its first sentence.
+
+    A `sequence` entry may give its depth third ((pattern, title, depth)). A note the OCR read under a
+    heading or a block left out (a chapter's outline after its title, "§ 1. …") is kept as a paragraph.
+    `ocr` reads the OCR with ocr_blocks; `bare_most`, how long a heading's title in capitals under a bare
+    number may be (120 otherwise: "CHAPTER SECOND." and "THE PROPER NATURE AND PROVINCE OF TYPOLOGY. —
+    1. SCRIPTURAL USE …", the title cut at its first dash and the whole kept as its first paragraph);
+    `titles`, [(pattern, replacement)] made on the sections' titles; `clean_parts`, a part never begins
+    with a paragraph a page broke, a footnote's or a stray mark (part_every); `headwords`, for a lexicon
+    read with `ocr` `marks`, where its index of words begins and ends (two patterns), its entries' words made right
+    (headwords)."""
     blocks, notes = [], []
+    scan = (lambda text: ocr_blocks(text, spec)) if spec.get('ocr') else scan_blocks
     for path in paths:
-        for block, its_notes in scan_blocks(Path(path).read_text(encoding='utf-8', errors='replace')):
+        for block, its_notes in scan(Path(path).read_text(encoding='utf-8', errors='replace')):
             blocks.append(block)
             notes.append(its_notes)
     start = re.compile(spec['start'])
@@ -281,7 +622,9 @@ def read_scan(paths, spec):
     drop = re.compile(spec.get('drop') or htmlbooks.NEVER)
     heads = [(re.compile(pattern), depth) for pattern, depth in spec.get('heads', [])]
     bare = re.compile(spec.get('bare') or r'(?i)^(?:chapter|chap\.|sermon|lecture|section|discourse|part|book|letter)\s+[IVXLC\d]+\.?$')
-    sequence = [(re.compile(pattern), title) for pattern, title in spec.get('sequence', [])]
+    sequence = [(re.compile(pattern), title, *depth) for pattern, title, *depth in spec.get('sequence', [])]
+    entry = re.compile(spec['entry']) if spec.get('entry') else None
+    lexicon = headwords(blocks, begin, spec['ocr']['marks'], *spec['headwords']) if spec.get('headwords') else None
     heads_run, seen_run, book_run = running_heads(blocks[begin:]) if spec.get('running') else (set(), set(), set())
     if spec.get('book_head'):
         book_run |= {key for key in heads_run if re.search(spec['book_head'], key)}
@@ -290,6 +633,12 @@ def read_scan(paths, spec):
     if begin < len(blocks):
         seen_run.add(running_key(blocks[begin]))
     book = htmlbooks.Book()
+
+    def spill(its_notes):  # notes read under a heading or a block left out: kept, as paragraphs (but a stray mark)
+        for note in its_notes:
+            if len(re.findall(r'[^\W\d_]{3,}', note)) >= 2:
+                book.add(f'<p>{html.escape(getattr(note, "raw", note), quote=False)}</p>')
+
     book.open(0, spec.get('start_title') or scan_title(blocks[begin]) if begin < len(blocks) else 'Title page')
     i = begin + (0 if begin < len(blocks) and spec.get('start_title') and running_key(blocks[begin]) not in heads_run else 1)
     while i < len(blocks):
@@ -302,6 +651,7 @@ def read_scan(paths, spec):
                 continue
             cutting = None
         if drop.search(block):
+            spill(notes[i - 1])
             continue
         cut = next((end for begin_cut, end in cuts if len(block) < 120 and begin_cut.search(block)), None)
         if cut is not None:
@@ -312,12 +662,30 @@ def read_scan(paths, spec):
             if key not in seen_run and key not in book_run:
                 book.open(spec.get('running_depth', 0), scan_title(block))
             seen_run.add(key)
+            spill(notes[i - 1])
             continue
-        ahead = next((j for j, (pattern, _) in enumerate(sequence[:5]) if len(block) < 200 and pattern.search(block)), None)
+        ahead = next((j for j, (pattern, *_) in enumerate(sequence[:5]) if len(block) < 200 and pattern.search(block)), None)
         if ahead is not None:  # the next work in the volume (or one of the four after it, if the OCR lost titles)
-            title = sequence[ahead][1]
+            _, title, *depth = sequence[ahead]
             del sequence[:ahead + 1]
-            book.open(spec.get('sequence_depth', 0), title)
+            book.open(depth[0] if depth else spec.get('sequence_depth', 0), title)
+            spill(notes[i - 1])
+            continue
+        found = entry.match(block) if entry else None
+        word = found[1].lstrip('"“‘’\'῾ ') if found else None
+        word = lexicon(word, i - 1) if found and lexicon else word
+        if found and lexicon and not re.search(f'[{GREEK}]', found[1]):  # read in Latin letters
+            latin = [re.sub(r'[^a-z]', '', w.lower()) for w in found[1].split()]
+            if len(latin[0]) > 1 and latin[0] in dictionary() or all(w in dictionary() for w in latin) or \
+                    re.fullmatch(r'[IVXL]+', found[1].split()[0]) or \
+                    found[1][:1] not in '"“‘’*«᾿῾' and not re.search(f'[{GREEK}]', word):
+                # an English word, a numeral or (with no mark for a breathing) a name opening a paragraph ("Aristotle,
+                # Pol. v. 10, …"), not a headword: the index and the heads have nothing like it
+                found = None
+        if found:  # a lexicon's word: its own section, titled by the word, the paragraph that opens with it its first
+            book.open(spec.get('entry_depth', 1), word)
+            marks = ''.join(f'<note>{html.escape(note, quote=False)}</note>' for note in notes[i - 1])
+            book.add(f'<p>{html.escape(block, quote=False)}{marks}</p>')
             continue
         depth = next((d for pattern, d in heads if len(block) < 160 and pattern.search(block)), None)
         long_head = None if depth is not None else next(((pattern.match(block), d) for pattern, d in heads
@@ -333,30 +701,50 @@ def read_scan(paths, spec):
         if depth is not None:
             heard = None if running_key(block) is None and bare.match(scan_title(block)) else \
                 re.sub(r'[^A-Z]', '', re.sub(r'\s+\S{1,4}$', '', block.upper()))[:12]
-            if heard and heard == last_head:  # the heading again, as its pages' running head (not "CHAPTER II." after "CHAPTER I.")
+            # The heading again, as its pages' running head (not "CHAPTER II." after "CHAPTER I."); with `every_head`, a
+            # scan whose headings begin alike ("THE SECTION.-CHAP. XVI.", "THE SECTION-CHAP. XVII.") opens each.
+            if heard and heard == last_head and not spec.get('every_head'):
+                spill(notes[i - 1])
                 continue
             last_head = heard
-            title = scan_title(block)
-            if bare.match(title) and i < len(blocks) and len(blocks[i]) < 120 and not stop.search(blocks[i]):
-                title = htmlbooks.join_titles(title, scan_title(blocks[i]))
-                i += 1
+            title, its_notes = scan_title(block), notes[i - 1]
+            if bare.match(title) and i < len(blocks) and not stop.search(blocks[i]):
+                below = blocks[i]
+                letters = re.sub(r'[^A-Za-z]', '', below)
+                if len(below) < 120:
+                    title = htmlbooks.join_titles(title, scan_title(below))
+                    its_notes = its_notes + notes[i]
+                    i += 1
+                elif len(below) < spec.get('bare_most', 0) and sum(c.isupper() for c in letters) >= 0.75 * len(letters):
+                    # A long title cut at its first dash, but for the numbered part of a subject that runs over
+                    # chapters ("THE PROPER NATURE AND PROVINCE OF TYPOLOGY — 2. THE HISTORICAL CHARACTERS …").
+                    pieces = re.split(r'\s*—\s*', below)
+                    keep = 1 + next((k for k, piece in enumerate(pieces[1:]) if not re.match(r'\d{1,2}\.\s', piece)), len(pieces) - 1)
+                    short = below if keep == len(pieces) else ' — '.join(pieces[:keep]).rstrip(' .,;')
+                    title = htmlbooks.join_titles(title, scan_title(short))
+                    if short == below:
+                        its_notes = its_notes + notes[i]
+                        i += 1
             book.open(depth, title)
+            spill(its_notes)
             continue
         marks = ''.join(f'<note>{html.escape(note, quote=False)}</note>' for note in notes[i - 1])
         book.add(f'<p>{html.escape(block, quote=False)}{marks}</p>')
     nodes = book.result()
+    for pattern, replacement in spec.get('titles', []):
+        nodes = [(d, re.sub(pattern, replacement, t), m) for d, t, m in nodes]
     most = spec.get('most', 6000)
     if spec.get('part'):
         nodes = part_long(nodes, spec['part'], most)
-    return part_every(nodes, most)
+    return part_every(nodes, most, clean=spec.get('clean_parts', False))
 
 
 def running_key(block):
     """A short block in capitals as a running head is compared: its page's number or the OCR's
     reading of it ("SELF-RIGHTEOUSNESS IOT", "IX THE CHARACTER …") and all but its letters left out."""
     if len(block) > 70 or re.search(r'[a-z]', block) or \
-            re.match(r'(?:CHAP(?:TER)?|SERMON|LECTURE|DIRECTION|SECTION|DISCOURSE|PART|BOOK|LETTER|HEAD)\.?\s+\S{1,6}$', block):
-        return None  # a numbered heading ("CHAPTER II."), never a running head
+            re.match(r'(?:CHAP(?:TER)?|SERMON|LECTURE|DIRECTION|SECTION|DISCOURSE|PART|BOOK|LETTER|HEAD|APPENDIX)\.?\s+\S{1,6}$', block):
+        return None  # a numbered heading ("CHAPTER II.", "APPENDIX B."), never a running head
     bare = re.sub(r'^\S{1,4}\s+(?=[A-Z]{2})|\s+\S{1,4}$', '', block) if re.search(r'^\S{1,4}\s|\s\S{1,4}$', block) else block
     key = re.sub(r'[^A-Z]', '', bare)
     return key if len(key) >= 4 else None
@@ -372,9 +760,20 @@ def running_heads(blocks):
     return heads, set(), book
 
 
-def part_every(nodes, most):
+def opens_well(paragraph):
+    """Whether a paragraph can begin a part and title it: it opens a sentence (not the rest of one a page
+    broke, "liar service, in connection with …"), and isn't a footnote's ("1 Compare …"), a running head
+    the OCR garbled or a stray mark ("XlfiM")."""
+    text = htmlbooks.words(re.sub(r'<note\b.*?</note>', '', paragraph, flags=re.S)).strip()
+    letters = re.sub(r'[^A-Za-z]', '', text[:80])
+    return bool(re.match(r'[A-Z“"‘(]|(?:[IVXLC]+|\d{1,2})\.\s', text)) and not re.match(r'[\d\-■^•*]{1,3}\s', text) and \
+        len(re.findall(r'[A-Za-z]{3,}', text[:120])) >= 4 and sum(c.isupper() for c in letters) < 0.6 * max(len(letters), 1)
+
+
+def part_every(nodes, most, clean=False):
     """A section still over `most` words parted at paragraphs every `most` words or so, each part
-    under it titled by its first sentence."""
+    under it titled by its first sentence; with `clean`, a part begun only at a paragraph that opens
+    well (opens_well)."""
     out = []
     for depth, title, markup in nodes:
         paragraphs = re.findall(r'<p\b[^>]*>.*?</p>|<h4\b[^>]*>.*?</h4>', markup, re.S)
@@ -382,12 +781,14 @@ def part_every(nodes, most):
             out.append((depth, title, markup))
             continue
         parts, current, count = [], [], 0
+        left = len(htmlbooks.words(markup).split())
         for p in paragraphs:
-            current.append(p)
-            count += len(htmlbooks.words(p).split())
-            if count >= most:
+            if count >= most and (not clean or opens_well(p) and left >= most / 4):  # (and not a scrap of a part at the end)
                 parts.append(current)
                 current, count = [], 0
+            current.append(p)
+            n = len(htmlbooks.words(p).split())
+            count, left = count + n, left - n
         if current:
             parts.append(current)
         out.append((depth, title, ''.join(parts[0])))
@@ -747,4 +1148,189 @@ SCANS.update({
                                              r"SOME NOTES ON THE TYPES|THE ACTIONS O[PF] THE COMMUNICANT|THE ACCEPTABLE YEAR|REASONS WHY CHILDREN|"
                                              r"SERIOUS QUESTIONS)", 1)],
                                   'bare': r'(?i)^sermon\s+[IVXLY]+\.?$'},
+})
+# ---- lane content-free-classics (2026-12-07): reference and theology from archive.org's scans.
+ORDINAL_WORDS = r'(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|SIXTH|SEVENTH|EIGHTH|NINTH|TENTH)'
+# A footnote's mark in these scans: its number ("1 The following critique …", not "1 Cor. ii. 5") or a sign.
+SCAN_FOOTNOTE = (r'^(?:\d{1,2}\s+(?!(?:Cor|Kings?|Kin|Ki|Sam|Chron|Thess|Tim|Pet|John|Jn|Esd|Macc)\b)(?=\S)|[*†‡^•■»-]+\s*(?=\S)|[il]\s(?=[A-Z])|'
+                 r'[\'’‘]\s?(?=[-^A-Z]))')
+# Fairbairn's footnotes and appendices are set in smaller type, their lines 70–78 letters to the text's 57–67.
+TYPOLOGY = {'heads': [(rf'^BOOK {ORDINAL_WORDS}[.,]?$', 0), (r'^PRELIMINARY REMARKS\.?$', 1),
+                      (r'^APPENDIX [A-E]\.?(?:\s?—\s?P\.\s?\d{1,3}\.?)?$', 0),  # an appendix under its volume, not the book before
+                      (rf'^CHAPTER {ORDINAL_WORDS}\.?$', 1), (rf'^SECTION (?:{ORDINAL_WORDS}|[IVX]{{1,4}})\.?$', 2),
+                      (r"^[IVX]{1,4}\. ?— ?(?:[A-Z][A-Za-z’']*[ ,.;—]*){2,}$", 1)],  # Appendix A's parts ("II. — PROPHECIES …")
+            'bare': r'(?i)^(?:book|chapter|section|appendix)\s+(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|'
+                    r'[IVX]{1,4}|[A-E])\.?(?:\s?—?\s?P\.\s?\d{1,3})?$',
+            'bare_most': 420, 'clean_parts': True,
+            'ocr': {'note_width': 69, 'footnote': SCAN_FOOTNOTE, 'words': True, 'keep': [r'^[IVX]{1,4}\. ?— ?[A-Z]']},
+            # A heading's page in the text ("ON SACRIFICIAL WORSHIP.— P. 299."), and the OCR's slips in the titles.
+            'titles': [(r'\.?\s?(?:—\s?)?\bP\.\s?\d{1,3}\.?(?=$|:\s)', ''), (r'^(Appendix [A-E]): ', r'\1. '), (r'\.\s—\s', '. '),
+                       (r'\bPkoper\b', 'Proper'), (r'\bAbeaham\b', 'Abraham'),
+                       (r'\bSheav-Bread\b', 'Shew-Bread'), (r'\bRefepvred\b', 'Referred'), (r'\bREFEPvRED\b', 'Referred')]}
+# The book's title as a running head whose page number the OCR lost ("THE TYPOLOGY OF SCEIPTURE.").
+TYPOLOGY_HEAD = r'^(?:\S{1,3} )?THE \^?TYPOLOGY OF SC[A-Z ]{4,9}[.,]{0,2}$'
+# Girdlestone's chapters by their titles, since the OCR lost half the "CHAPTER V." lines above them.
+GIRDLESTONE_CHAPTERS = [
+    (r'^ON.? THE STUDY AND THE TRANSLATION', 'On the Study and the Translation of the Scriptures'), (r'^THE NAMES O[FP] GOD', 'The Names of God'),
+    (r'^THE NAMES O[FP] MAN', 'The Names of Man'), (r'^THE SOUL AND THE SPIRIT', 'The Soul and the Spirit'),
+    (r'^HEA[RE]T, .?WILL', 'Heart, Will, Conscience, Wisdom, Understanding'), (r'^SIN, WICKEDNESS', 'Sin, Wickedness, Trespass, and Guilt'),
+    (r'^[ER]E?PENTANCE, CONVERSION', 'Repentance, Conversion, and Amendment'), (r'^PERFECTION AND PEACE', 'Perfection and Peace'),
+    (r'^UP\S{0,3}GHTNESS, FAITH', 'Uprightness, Faith, and Hope'), (r'^GRACE, PIT', 'Grace, Pity, Love, and Mercy'),
+    (r'^[ER]E?DEMPTION AND SALVATION', 'Redemption and Salvation'), (r'^ATONEMENT, F', 'Atonement, Forgiveness, and Acceptance'),
+    (r'^CLEANSING, WASHING', 'Cleansing, Washing, Sprinkling, and Baptism'), (r'^J\S{0,3}STIFICATIO', 'Justification, Innocence, and Imputation'),
+    (r'^SANCTI.ICATION', 'Sanctification, Holiness, Consecration, Anointing'), (r'^OFF\S{2,4}NGS, SAC', 'Offerings, Sacrifices, and Altar'),
+    (r'^WO[RB]D, LAW', 'Word, Law, Commandment, Charge, Covenant'), (r'^\W?WORSHIP, PRA|^CHAPTE\S XVI(?:II|U)\.$', 'Worship, Pray, Praise, Preach, Teach'),
+    (r'^TEMPLE, TAB', 'Temple, Tabernacle, Congregation, Church'), (r'^PROPHET, P', 'Prophet, Priest, Elder, Minister'),
+    (r'^KING, JUDGE', 'King, Judge, Condemn, Punish, Revenge'), (r'^HEATHEN, NATION', 'Heathen, Nation, People, Tribe, Family'),
+    (r'^LAND, EARTH', 'Land, Earth, World'), (r'^HEAVEN, HOST', 'Heaven, Host of Heaven, Firmament'), (r'^DESTROY, PERISH', 'Destroy, Perish'),
+    (r'^THE G.AVE, HELL', 'The Grave, Hell, Death'), (r'^SATAN, TEMPT', 'Satan, Tempter, Serpent'),
+    (r'^WITCH, DIVINER', 'Witch, Diviner, Familiar Spirit, Magician'), (r'^IDOL, TE', 'Idol, Teraphim, Grove, High Place'),
+    (r'^ETERNAL, EVERLASTING', 'Eternal, Everlasting, the Age to Come')]
+GREEK_CAPITALS = (r'\u0391-\u03a9\u1f08-\u1f0f\u1f18-\u1f1d\u1f28-\u1f2f\u1f38-\u1f3f\u1f48-\u1f4d\u1f59-\u1f5f\u1f68-\u1f6f'
+                  r'\u1fb8-\u1fbc\u1fc8-\u1fcc\u1fd8-\u1fdb\u1fe8-\u1fec\u1ff8-\u1ffc')  # a capital, with or without its breathing
+ROMAN_30 = 'I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI XXII XXIII XXIV XXV XXVI XXVII XXVIII XXIX XXX'.split()
+# Hengstenberg's Christology, volumes 3 and 4 (Clark, 1861–1865): each prophet's part, its passages and the dissertations,
+# found by their headings in the order of each volume's contents and titled from it (the OCR garbles many: "PKELIMIMKY
+# EEMAEKS.", "CHAPTEE XL", "iTIIK SIsOTlON.-ClIAP. XXXIY."): (pattern, title, depth).
+HENG_CHAP = r'C\S{1,3}P\S{0,3}'  # "CHAP.", "CHAPTEE", "ClIAP."
+HENGSTENBERG_3 = [
+    (r'^P\S{4,10} [ER]\S{1,3}A\S{1,2}KS\.$', 'Preliminary Remarks', 1),
+    (rf'^THE SECTION\S{{0,3}}\s?{HENG_CHAP} XI\. 14', 'Ezekiel 11:14–21', 1),
+    (rf'{HENG_CHAP} XVI\. 5', 'Ezekiel 16:53–63', 1),
+    (rf'{HENG_CHAP} XVII\. 22', 'Ezekiel 17:22–24', 1),
+    (rf'^{HENG_CHAP} XXI\. 25', 'Ezekiel 21:25–27', 1),
+    (rf'S\S{{1,6}}ON\S{{0,3}}\s?{HENG_CHAP} XXXI[YV]\.', 'Ezekiel 34:23–31', 1),
+    (rf'{HENG_CHAP} XXXVI\. 22', 'Ezekiel 36:22–32', 1),
+    (rf'{HENG_CHAP} XXXVII\. 22', 'Ezekiel 37:22–28', 1),
+    (r'^THE NEW TEMPLE\.', 'The New Temple (Ezekiel 40–48)', 1),
+    (rf'{HENG_CHAP} XLVII\. 1', 'Ezekiel 47:1–12', 1),
+    (r'^DANIEL\.$', 'Daniel', 0),
+    (rf'^{HENG_CHAP} VII\. 13', 'Daniel 7:13–14', 1),
+    (rf'WEEKS\. ?-{HENG_CHAP}', 'The Seventy Weeks (Daniel 9:24–27)', 1),
+    (r'^GENERAL SURVEY\.$', 'General Survey', 2),
+    (r'^EXPOSITION\.$', 'Exposition', 2),
+    (r'^P\S{1,2}ECISION OF THE DATES\.$', 'Precision of the Dates', 2),
+    (r'^COMMENCEMENT OF THE SEVENTY WEEKS\.$', 'Commencement of the Seventy Weeks', 2),
+    (r'^TE\S{3,5}ATION OF THE SEVENTY WEEKS\.$', 'Termination of the Seventy Weeks', 2),
+    (r'^HA\S{2,4}O\S{1,2} BETWEEN THE', 'Harmony between the Prophecy and Its Fulfilment as to the Interval between the '
+                                       'Commencement and Termination of the Seventy Weeks', 2),
+    (r'^THE LAST WEEK ; AND THE HALF-WEEK\.$', 'The Last Week; and the Half-Week', 2),
+    (r'^MOD\S{2,3}N NON-MESSIAN\S{2} EXPOSIT\S{2,3}\.$', 'Modern Non-Messianic Expositors', 2),
+    (r'^THE PROPHET HAGGAI\.$', 'The Prophet Haggai', 0),
+    (rf'^{HENG_CHAP} \S{{1,3}}\.?,? VER\.? 6', 'Haggai 2:6–9', 1),
+    (r'^THE PROPHET ZECHARIAH\.$', 'The Prophet Zechariah', 0),
+    (rf'^I ?-{HENG_CHAP} I, 1', 'Zechariah 1:1–6', 1),
+    (rf'^II ?-{HENG_CHAP}', 'Zechariah 1:7–6:15', 1),
+    (r'^1\. THE VISION OF THE RIDER', '1. The Vision of the Rider under the Myrtle-Trees (1:7–17)', 2),
+    (r'^2\. THE FOUR HORNS', '2. The Four Horns and the Four Smiths (1:18–21)', 2),
+    (r'^3\. THE ANGEL WITH THE MEASURING', '3. The Angel with the Measuring Line (2)', 2),
+    (r'^4\. JOSHUA, THE HIGH PRIEST', '4. Joshua, the High Priest, before the Angel of the Lord (3)', 2),
+    (r'^5\. THE CANDLESTICK', '5. The Candlestick and the Two Olive Trees (4)', 2),
+    (r'^6\. THE FLYING ROLL', '6. The Flying Roll (5:1–4)', 2),
+    (r'^7\. THE EPHAH', '7. The Ephah and the Woman Sitting in the Midst of It (5:5–11)', 2),
+    (r'^8\. THE FOUR CHARIOTS', '8. The Four Chariots (6:1–8)', 2),
+    (r'^9\. THE CROWN ON JOSHUA', '9. The Crown on Joshua’s Head (6:9–15)', 2),
+    (r'^CHAPTERS VI\S{1,2} AND VIII\.$', 'Zechariah 7–8', 1),
+    (rf'^{HENG_CHAP} IX\. [l1I]-', 'Zechariah 9:1–10', 1),
+    (r'^ON THE LAND OF HADRACH\.$', 'On the Land of Hadrach', 2),
+    (rf'^{HENG_CHAP}S\S{{0,2}} IX\. 11', 'Zechariah 9:11–10:12', 1),
+    (rf'^{HENG_CHAP} X[,.]?$', 'Zechariah 10', 1)]
+HENGSTENBERG_4 = [
+    (rf'^{HENG_CHAP} X[IL]\.?$', 'Zechariah 11', 1),
+    (rf'^{HENG_CHAP} XI\S{{1,2}} 1-', 'Zechariah 12:1–13:6', 1),
+    (r'^HIST\S{2,3}Y OF THE INT\S{5,6}ATION\.$', 'History of the Interpretation', 2),
+    (r'^1\. AMONG THE JEWS\.$', '1. Among the Jews', 3),
+    (r'^2\. AMONG THE CHRISTIANS\.$', '2. Among the Christians', 3),
+    (rf'^{HENG_CHAP} XIII\.', 'Zechariah 13:7–9', 1),
+    (rf'^{HENG_CHAP} XI[YV]\.$', 'Zechariah 14', 1),
+    (r'^THE PROPHET MALACHI\.$', 'The Prophet Malachi', 0),
+    (rf'^{HENG_CHAP} I[LI1]\.? I[T7]', 'Malachi 2:17–3:6', 1),
+    (r'^PRELIMINARY EXPOSITION OF ISAIAH', 'Preliminary Exposition of Isaiah 40:3–5', 2),
+    (rf'^THE SECTION\S{{0,3}}\s?{HENG_CHAP} III\.', 'Malachi 3:13–4:6', 1),
+    (r'EW TESTAMENT AND THE P\S{1,3}PHECIES OF MALACH', 'The New Testament and the Prophecies of Malachi', 1),
+    (r'^MATTHEW XI\. 1', 'Matthew 11:1–14', 2),
+    (r'^MATTHEW XVII\.$', 'Matthew 17', 2),
+    (r'^IMPORTANCE OF THE MESSIANIC PROPHECIES', 'Appendix I. Importance of the Messianic Prophecies', 0),
+    (r'^MESSIANIC EXPECTATIONS AMONG THE HEATHEN', 'Appendix II. Messianic Expectations among the Heathen', 0),
+    (r'^THE DIVINITY OF THE MESSIAH IN THE OLD', 'Appendix III. The Divinity of the Messiah in the Old Testament', 0),
+    (r'^THE SUF\S{2,3}ING AND ATONING', 'Appendix IV. The Suffering and Atoning Christ in the Old Testament', 0),
+    (r'^HISTORY OF THE INT\S{5,7}ATION OF THE MESSIANIC', 'Appendix V. History of the Interpretation of the Messianic Prophecies', 0),
+    (r'^THE NATU\S{1,2}E OF P\S{1,2}OPHECY\.$', 'Appendix VI. The Nature of Prophecy', 0)]
+HENGSTENBERG = {'heads': [], 'clean_parts': True,
+                # Headings' own marks, and "APPENDIX I." and the lone "THE" above titles the contents gives.
+                'drop': r'^\(\s?\S{1,4}\s?\)$|^APPENDIX\s+\S{1,4}[.,]?$|^THE$',
+                'ocr': {'note_width': 69, 'footnote': SCAN_FOOTNOTE, 'words': True,
+                        # Headings like a running head with a page number ("THE SECTION-CHAP. XLVII. 1-11", "CHAPTEE XL").
+                        # ("1. THE VISION OF THE RIDER …" like "12 THE TYPOLOGY OF SCRIPTURE.").
+                        'keep': [rf'^(?:\S{{1,5}} )?(?:THE )?S\S{{1,6}}ON\S{{0,3}}\s?{HENG_CHAP} [IVXLY]', rf'^{HENG_CHAP}S?[.,]? ',
+                                 rf'^I{{1,2}} ?-{HENG_CHAP}', r'^\d\. [A-Z]', r'^PRELIMINARY EXPOSITION', r'^MATTHEW X'],
+                        # Running heads the OCR read without their page numbers.
+                        'drop': r'^PRELIMINARY REMARKS\.$|^\S{0,4} ?MESSIANIC P\S{1,2}EDICTIONS IN THE P\S{1,2}OPHETS[.,]?$'}}
+SCANS.update({
+    # Fairbairn, The Typology of Scripture (Edinburgh: Clark, 1864, the fourth edition), two volumes.
+    'thetypologyofscr01fairuoft': {'volumes': [
+        ('Volume 1', {**TYPOLOGY, 'start': r'^PREFACE TO THE FOURTH EDITION\.$', 'start_title': 'Preface to the Fourth Edition',
+                      # The contents to its last line (the book's title after it is left out with the running heads).
+                      'cut': [(r'^CONTENTS OF VOLUME', r'^E\. The relation of Canaan to the state of final rest')], 'stop': r'^MURRAY AND GIB',
+                      'drop': r'^PREFACE TO THE FOURTH EDITION\.$|^THE TYPOLOGY OF SCRIPTURE\.$|^E\. The relation of Canaan to the state of final rest',
+                      'ocr': {**TYPOLOGY['ocr'], 'drop': rf'^(?:\S{{1,3}} )?PREFACE TO THE FOURTH EDITION\.(?: \S{{1,4}})?$|{TYPOLOGY_HEAD}'}}),
+        ('Volume 2', {**TYPOLOGY, 'start': r'^THE TYPOLOGY OF SCRIPTURE\.$', 'start_title': 'Book Third: The Dispensation with and under the Law',
+                      'stop': r'^INDEX OF CONTENTS\.$',
+                      'drop': r'^THE TYPOLOGY OF SCRIPTURE\.$|^BOOK THIRD\.$|^THE DISPENSATION WITH AND UNDER THE LAW\.$',
+                      'ocr': {**TYPOLOGY['ocr'], 'drop': TYPOLOGY_HEAD},
+                      # The altar's picture has a note, but no heading but its letter: its name from the contents.
+                      'titles': TYPOLOGY['titles'] + [(r'^Appendix B$', 'Appendix B. The Altar of Burnt-Offering (with Illustration)')]})]},
+    # Girdlestone, Synonyms of the Old Testament (London: Longmans, Green, 1871, the first edition).
+    'synonymsofoldtes00gird': {'start': r'^PREFACE\.$', 'start_title': 'Preface', 'stop': r'^INDEX OF SUBJECTS\.$',
+                               'cut': [(r'^CONTENTS\.$', r'^OLD TESTAMENT\.$')],
+                               'sequence': [(rf'^(?:CHAP\S{{0,3}} \S{{1,7}}\s+)?{pattern[1:]}', f'Chapter {ROMAN_30[n]}. {title}')
+                                            for n, (pattern, title) in enumerate(GIRDLESTONE_CHAPTERS)],
+                               'drop': r'^(?:PREFACE\.|SYNONYMS|OF THE|OLD TESTAMENT\.|CHAP\S{0,3}\s+[IVXLHYnmiuTl1]{1,7}[.,]?|[IVXLivxl]{1,6}\.?)$',
+                               # Notes in smaller type (their lines 72 letters and more, the text's 50–66, a quotation's up to
+                               # 72); marked ', *, ^, •, ■, -, > or a figure, never §, which begins a chapter's outline. A
+                               # paragraph quoted whole begins with ' too, so a short block in the text's type is a note only
+                               # under 120 letters.
+                               'ocr': {'note_width': 72, 'note_short': 120, 'words': True,
+                                       'footnote': r'^(?:\d{1,2}\s+(?!(?:Cor|Kings?|Kin|Ki|Sam|Chron|Thess|Tim|Pet|John|Jn|Esd|Macc)\b)(?=\S)|'
+                                                   r'[*†‡^•■»>-]+\s*(?=\S)|[\'’‘]\s?(?=[-^A-Z])|\'"■\s)',
+                                       # The running heads in small letters ("§ 2.] The title Elohim. 35", "36 The Names of God.
+                                       # [Ch. n."), and the printer's signatures ("D 2"), wherever the OCR put them.
+                                       # Their section numbers garbled ("§§ 12. 13.]", "§ i\\]", "9.]") or their page's lost.
+                                       'drop_lines': r'^(?:Ch\. [IVXL]+\. )?§{0,2}\s?[\dIilLOoSsGgCa\]\\.,;:\s]{1,12}\]\s?[\'‘’A-Za-z].{2,70}$|'
+                                                     r'^(?:\S{1,6}\s)?.{3,70}\s\[[CO][hHn]\S{0,2}\s?\S{0,5}$|^\[[CO][hHn]\S{0,2}\s?\S{0,6}$|'
+                                                     r'^[ivxl]{1,5}\s?Preface\.?$|^Preface\.?\s?[ivxl]{1,5}$|'
+                                                     r'^[A-Za-z]{1,2}\s?2(?:\s\S{1,3})?$|^([A-Z])\s?\1(?:\s?2)?$'}},
+    'christologyofold03heng': {'volumes': [
+        ('Volume 3', {**HENGSTENBERG, 'start': r'^THE PROPHET EZEKIEL\.$', 'stop': r'^END OF VOLUME THIRD', 'sequence': HENGSTENBERG_3}),
+        # Its indices left out (their first page's heading read "I.— I NDEX OF PASSAGES").
+        ('Volume 4', {**HENGSTENBERG, 'start': r'^THE PROPHET ZECHARIAH\.$', 'stop': r'^INDICES\.$|NDEX OF PASSAGES',
+                      'sequence': HENGSTENBERG_4})]},
+    # Cremer, Biblico-Theological Lexicon of New Testament Greek (Clark and Scribner, 1895, the fourth English edition):
+    # each word a section, the pages' running heads ("Μισθός 908 Μισθός") left out.
+    'biblicotheologic00cremuoft': {'start': r'^TRANSLATORS PREFACE\.$', 'start_title': 'Translator’s Preface',
+                                   # The text to its index of words ("a, ἄβυσσος, ἀγαθοεργέω, …"), whose part I (up to "II.
+                                   # SYNONYMS COMPARED") names the entries' words right.
+                                   'stop': r'ἄβυσσος,\s?ἀγαθοεργέω,', 'headwords': (r'ἄβυσσος,\s?ἀγαθοεργέω,', r'SYNONYMS COMPARED|^INDEX OF'),
+                                   'heads': [(r"^AUTHOR'S PREFACE TO THE (?:FIRST|SECOND) EDITION", 0), (r'^LIST OF AUTHORS', 0),
+                                             (r'^LEXICON$', 0), (r'^SUPPLEMENT\.$', 0)],
+                                   # A word in Greek letters, even with its capital apart or misread ("Ἐ κλογή", "4 ὀξα", "II σόγνωσις",
+                                   # "Ἁρπαγή ἡ", a speck before it: "ν Ἔλεγχος") or its capital lost ("“ρπάζω"); or one whose
+                                   # breathing the OCR read as a mark and the rest in Latin letters ("“Aystos", "*Ayarn"), even in
+                                   # pieces ("‘Ayan da, f. -ἤσω", "\"Arn Ors, ἐς"), or with no mark ("Karavoéw", "Téveccs, ews")
+                                   # where an accent or Greek or a word's endings follow. read_scan leaves out English words and
+                                   # names among the last ("Aristotle, Pol. v. 10, …").
+                                   'entry': rf'^((?:[ν\-–]\s|᾿ς\s)?(?:[᾿῾"“‘’*«]\s?)?(?:[{GREEK_CAPITALS}]\s?|4\s?|II\s?)[\u0370-\u03ff\u1f00-\u1fff]{{1,20}}'
+                                            rf'(?:\s[\u0370-\u03ff\u1f00-\u1fff]{{1,3}}){{0,2}}(?=[,.]\s)|'
+                                            rf'[᾿῾"“‘’]\s?[\u03b1-\u03c9\u1f00-\u1fff]{{3,20}}(?=,\s)|'
+                                            rf'[“"‘’*]\s?[A-Z][A-Za-zé\u0370-\u03ff\u1f00-\u1fff]{{1,15}}(?=[,.]\s)|'
+                                            rf'[A-Z][^\s,.;:()]{{0,15}}[éáíóúàèìòù][^\s,.;:()]{{0,10}}(?=,\s)|'
+                                            rf'(?:[“"‘’*«]\s?)?[A-Z][^\s,.;:()]{{0,15}}(?:\s[^\s,.;:()]{{1,6}}){{0,2}}'
+                                            rf'(?=,\s(?:.{{0,14}}[\u0370-\u03ff\u1f00-\u1fff]|f\.|gen\.|ov\b|a,|as\b|dv\b|to\s|ews\b|%|6\b|[a-z]{{1,4}}os,)))',
+                                   'every_head': True,
+                                   'drop': r'^(?:TRANSLATORS PREFACE\.|NEW TESTAMENT GREEK\.|\S{1,25}\s+[\dOoδΔ]{1,4}\s+(?:[.:;,]\s+)?\S{1,25})$',
+                                   # Read with ocr_blocks for its pages' running heads ("᾿Αγαπάω 10 ᾿Αγαπαὼ", the page's first and
+                                   # last words): lifted out of the paragraphs they broke, and kept to name the entries by. A
+                                   # footnote is marked by a figure only (a headword may begin with *, ‘ or ").
+                                   'ocr': {'marks': r'(?=.*[\u0370-\u03ff\u1f00-\u1fff])([^\s\d]{2,25})\s+[\dOoδΔ]{1,4}\s+(?:[.:;,]\s+)?([^\s\d]{2,25})',
+                                           'footnote': r'^\d{1,2}\s+(?!(?:Cor|Kings?|Kin|Ki|Sam|Chron|Thess|Tim|Pet|John|Jn|Esd|Macc)\b)(?=[A-Z])'}},
 })

@@ -8,7 +8,8 @@ import SwiftData
 /// rows sync cleanly and union-merge per card and per arrow with tombstone-only soft deletion.
 @Model
 final class StudyBoard {
-    var uid: String = ""
+    #Index<StudyBoard>([\.uid])
+    @Attribute(hashModifier: "app-2x-speed-indexes") var uid: String = ""
     /// Unique identifier for this immutable CloudKit-synced version row of `uid`.
     var versionUID: String = ""
     @Attribute(.allowsCloudEncryption) var title: String = ""
@@ -86,8 +87,26 @@ struct StudyBoardCard: Identifiable, Codable, Hashable, Sendable {
     /// reference only; "card" shown full; "" as before. Never cleared back to "" once set, and kept
     /// as the newest non-empty value across rows (`mergeCards`), since an older build drops the key.
     var style: String = ""
+    /// A text card's least height, in board units (lane board-text-boxes); 0 as tall as its words. Never cleared once
+    /// set, and kept across an older build's row as `style` is.
+    var height: Double = 0
+    /// When its title and words were last typed, apart from `updatedAt` (its place, size, colour and removal), so a
+    /// card moved on one device never takes back words typed on the other (`mergeCards`). Nil until it's edited.
+    var wordsAt: Date? = nil
+    /// The `wordsAt` of the words these were typed over (the last few): two copies neither of which was typed over the
+    /// other were typed apart, and both are shown (`keepingBoth`).
+    var wordsPast: [Date]? = nil
     var updatedAt: Date = Date.now
     var deletedAt: Date? = nil
+
+    /// What to call it where a name is needed (Restore, VoiceOver): its title, else its first words.
+    var name: String {
+        if !title.isEmpty { return title }
+        let first = body.split(whereSeparator: \.isNewline).first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
+        // Without its Markdown marks: "# Who we **are**" is called "Who we are".
+        let line = first.replacing(#/^(\#{1,3} |> |\d+\. |[-*] (\[[ xX]\] )?)/#, with: "").replacing("**", with: "").replacing("==", with: "")
+        return line.isEmpty ? "Card" : line.count > 40 ? line.prefix(40).trimmingCharacters(in: .whitespaces) + "…" : line
+    }
 
     var dailyPassage: Daily.Passage? {
         guard kind == .passage, let book, !book.isEmpty, let chapter, chapter > 0, let start, start > 0 else { return nil }
@@ -100,7 +119,7 @@ struct StudyBoardCard: Identifiable, Codable, Hashable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, title, body, book, chapter, start, end, noteUID, clippingUID, x, y, width, color, style, updatedAt, deletedAt
+        case id, kind, title, body, book, chapter, start, end, noteUID, clippingUID, x, y, width, color, style, height, wordsAt, wordsPast, updatedAt, deletedAt
     }
 
     init(
@@ -119,11 +138,15 @@ struct StudyBoardCard: Identifiable, Codable, Hashable, Sendable {
         width: Double = 240,
         color: String = "gold",
         style: String = "",
+        height: Double = 0,
+        wordsAt: Date? = nil,
         updatedAt: Date = .now,
         deletedAt: Date? = nil
     ) {
         self.id = id
         self.style = style
+        self.height = height
+        self.wordsAt = wordsAt
         self.kind = kind
         self.title = title
         self.body = body
@@ -158,12 +181,15 @@ struct StudyBoardCard: Identifiable, Codable, Hashable, Sendable {
         width = try c.decodeIfPresent(Double.self, forKey: .width) ?? 240
         color = try c.decodeIfPresent(String.self, forKey: .color) ?? "gold"
         style = try c.decodeIfPresent(String.self, forKey: .style) ?? ""
+        height = try c.decodeIfPresent(Double.self, forKey: .height) ?? 0
+        wordsAt = try c.decodeIfPresent(Date.self, forKey: .wordsAt)
+        wordsPast = try c.decodeIfPresent([Date].self, forKey: .wordsPast)
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 
-    /// As the synthesized encoder, with `style` only when it is set: a card without one is stored
-    /// exactly as before the lane.
+    /// As the synthesized encoder, with `style`, `height`, `wordsAt` and `wordsPast` only when set: a card without them is
+    /// stored exactly as before their lanes.
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id); try c.encode(kind, forKey: .kind); try c.encode(title, forKey: .title); try c.encode(body, forKey: .body)
@@ -172,6 +198,9 @@ struct StudyBoardCard: Identifiable, Codable, Hashable, Sendable {
         try c.encodeIfPresent(noteUID, forKey: .noteUID); try c.encodeIfPresent(clippingUID, forKey: .clippingUID)
         try c.encode(x, forKey: .x); try c.encode(y, forKey: .y); try c.encode(width, forKey: .width); try c.encode(color, forKey: .color)
         if !style.isEmpty { try c.encode(style, forKey: .style) }
+        // A number JSON can't hold would fail the whole board's encoding (`StudyBoards.encode` gives "[]").
+        if height.isFinite, height > 0 { try c.encode(height, forKey: .height) }
+        try c.encodeIfPresent(wordsAt, forKey: .wordsAt); try c.encodeIfPresent(wordsPast, forKey: .wordsPast)
         try c.encode(updatedAt, forKey: .updatedAt); try c.encodeIfPresent(deletedAt, forKey: .deletedAt)
     }
 }
@@ -235,6 +264,41 @@ enum StudyBoards {
     static let maxCardsPerBoard = 250
     static let maxArrowsPerBoard = 400
 
+    /// A card's usual width, in board units: a card is laid out at this width and drawn at `width / cardBase` of
+    /// it, type and all, so its corner grip sizes it like a photo (lane board-card-grip; the author, 2026-12-07:
+    /// "let me size it and it stays that way"). The size is kept in `width`, which every build keeps.
+    static let cardBase: Double = 240
+    /// The widths the corner grip and Claude's op give: half to two and a half times the usual.
+    static let cardWidths: ClosedRange<Double> = 120...600
+
+    /// How big a card draws, its width over the usual, held in the grip's range: a width from elsewhere (an
+    /// import, an older store) that is zero, negative or huge still draws a card he can reach and remove.
+    static func cardScale(_ width: Double) -> Double {
+        guard width.isFinite else { return 1 }
+        return min(max(width, cardWidths.lowerBound), cardWidths.upperBound) / cardBase
+    }
+
+    /// A card's frame on the board, about 120 tall at the usual width, both scaled with it.
+    static func cardRect(_ card: StudyBoardCard) -> CGRect {
+        // A text card wraps to its width and is as tall as its words, drawn down from 60 above its `y`.
+        if card.kind == .text {
+            return CGRect(x: card.x - textWidth(card.width) / 2, y: card.y - 60, width: textWidth(card.width), height: max(120, aboutTall(card)))
+        }
+        let s = cardScale(card.width)
+        let w = cardBase * s, h = 120 * s
+        return CGRect(x: card.x - w / 2, y: card.y - h / 2, width: w, height: h)
+    }
+
+    /// The width a corner-grip drag gives, scaling about the card's centre so the grip follows the finger along
+    /// the card's diagonal. `half`: the card's half size on the screen when the drag began; `drag`: the finger's
+    /// move on the screen. Whole units, in the grip's range.
+    static func gripWidth(from width: Double, half: CGSize, drag: CGSize) -> Double {
+        let hw = max(1, Double(half.width)), hh = max(1, Double(half.height))
+        let k = ((hw + Double(drag.width)) * hw + (hh + Double(drag.height)) * hh) / (hw * hw + hh * hh)
+        let w = (cardBase * cardScale(width) * k).rounded()
+        return min(max(w, cardWidths.lowerBound), cardWidths.upperBound)
+    }
+
     static func decodeCards(_ json: String) -> [StudyBoardCard] {
         guard let data = json.data(using: .utf8),
               let decoded = try? JSONDecoder().decode([StudyBoardCard].self, from: data) else { return [] }
@@ -279,13 +343,11 @@ enum StudyBoards {
         }
         for c in incoming {
             if let existing = byID[c.id] {
-                if !additiveOnly && (c.updatedAt > existing.updatedAt || (c.updatedAt == existing.updatedAt && (c.deletedAt != nil && existing.deletedAt == nil))) {
-                    var winner = c
-                    // An older build's row drops `style`: the newest non-empty one stands (data-safety item 6).
-                    if winner.style.isEmpty { winner.style = existing.style }
-                    byID[c.id] = winner
-                } else if existing.style.isEmpty, !c.style.isEmpty {
-                    byID[c.id]?.style = c.style
+                if additiveOnly {
+                    if existing.style.isEmpty, !c.style.isEmpty { byID[c.id]?.style = c.style }
+                } else {
+                    let newer = c.updatedAt > existing.updatedAt || (c.updatedAt == existing.updatedAt && (c.deletedAt != nil && existing.deletedAt == nil))
+                    byID[c.id] = newer ? oneCard(c, over: existing) : oneCard(existing, over: c)
                 }
             } else {
                 order.append(c.id)
@@ -293,6 +355,66 @@ enum StudyBoards {
             }
         }
         return order.compactMap { byID[$0] }
+    }
+
+    /// One card from two copies: `card`'s place, size, colour and removal (it has the newer `updatedAt`), and the words
+    /// typed last (lane board-text-boxes). An older build can't edit words and drops `wordsAt`, so a copy without one
+    /// never beats a copy with one, whenever it was written; two typed at the same moment go by the words themselves.
+    nonisolated private static func oneCard(_ card: StudyBoardCard, over other: StudyBoardCard) -> StudyBoardCard {
+        var one = card
+        // An older build's row drops `style` and `height`: the newest one set stands (data-safety item 6).
+        if one.style.isEmpty { one.style = other.style }
+        if one.height <= 0 { one.height = other.height }
+        let theirs: Bool
+        switch (other.wordsAt, card.wordsAt) {
+        case (nil, _): theirs = false
+        case (_, nil): theirs = true
+        case let (a?, b?): theirs = a > b || (a == b && (other.title, other.body) > (card.title, card.body))
+        }
+        if theirs { one.title = other.title; one.body = other.body; one.wordsAt = other.wordsAt; one.wordsPast = other.wordsPast }
+        return one
+    }
+
+    /// Now, or just after `date` on a clock that runs behind the other device's: a change made after another is newer.
+    nonisolated static func later(than date: Date) -> Date { max(.now, date.addingTimeInterval(0.001)) }
+
+    /// The card that shows words typed apart from a card's own: the same id on every device, so it's one card however
+    /// often the rows are merged, and once he removes it, it stays removed.
+    nonisolated static func apartID(_ cardID: String, _ stamp: Date) -> String {
+        cardID + "-" + String(stamp.timeIntervalSinceReferenceDate.bitPattern, radix: 16)
+    }
+
+    /// Words typed in one card on two devices before either had the other's: `mergeCards` keeps the newer ones in the
+    /// card, and here the others go in a card of their own beside it, so nothing typed leaves the board. `typed` is
+    /// every row's copy that has a `wordsAt`; words another copy was typed over are old, not apart.
+    nonisolated static func keepingBoth(_ merged: [StudyBoardCard], typed: [StudyBoardCard]) -> [StudyBoardCard] {
+        guard typed.count > 1 else { return merged }
+        let copies = Dictionary(grouping: typed, by: \.id)
+        let here = Set(merged.map(\.id))
+        var out: [StudyBoardCard] = []
+        for card in merged {
+            out.append(card)
+            guard let all = copies[card.id], all.count > 1, let newest = card.wordsAt else { continue }
+            let over = Set(all.flatMap { $0.wordsPast ?? [] })
+            var seen: Set<Date> = [newest], step = 1.0
+            for copy in all.sorted(by: { $0.wordsAt ?? .distantPast < $1.wordsAt ?? .distantPast }) {
+                guard let at = copy.wordsAt, !over.contains(at), seen.insert(at).inserted,
+                      copy.title != card.title || copy.body != card.body else { continue }
+                let id = apartID(card.id, at)
+                guard !here.contains(id) else { continue }
+                var apart = card
+                apart.id = id
+                apart.title = copy.title; apart.body = copy.body
+                apart.wordsAt = at; apart.wordsPast = copy.wordsPast; apart.updatedAt = at
+                // Removed only where those words were: ones he hasn't seen stay on the board.
+                apart.deletedAt = all.contains { $0.wordsAt == at && $0.deletedAt != nil } ? card.deletedAt : nil
+                // The first place beside it that no card has.
+                repeat { apart.x = card.x + step * (textWidth(card.width) + 24); step += 1 }
+                while merged.contains { $0.deletedAt == nil && abs($0.x - apart.x) < 20 && abs($0.y - apart.y) < 20 }
+                out.append(apart)
+            }
+        }
+        return out
     }
 
     /// Merges two arrow arrays by `arrow.id` (preserving concurrent additions across devices).
@@ -321,6 +443,16 @@ enum StudyBoards {
         return order.compactMap { byID[$0] }
     }
 
+    /// Fast winner selection without decoding cards/arrows/zones JSON.
+    static func winnerRow(for copies: [StudyBoard]) -> StudyBoard? {
+        copies.max { versionRank($0) < versionRank($1) }
+    }
+
+    /// Fast newest non-empty book across all version rows without decoding cards/arrows/zones JSON.
+    static func book(for copies: [StudyBoard]) -> String? {
+        copies.filter { !$0.book.isEmpty }.max { versionRank($0) < versionRank($1) }?.book
+    }
+
     /// Deterministically reconciles all immutable CloudKit version rows of the same `uid` by merging
     /// cards and arrows per ID across every version row (never discarding concurrent offline additions).
     static func mergedRow(for copies: [StudyBoard]) -> Merged? {
@@ -333,17 +465,21 @@ enum StudyBoards {
                           zones: decodeZones(newest.zonesJSON), book: newest.book)
         }
         var mergedCards: [StudyBoardCard] = []
+        var typed: [StudyBoardCard] = []
         var mergedArrows: [StudyBoardArrow] = []
         var mergedZones: [StudyBoardZone] = []
         var book = ""
         for copy in ordered {
-            mergedCards = mergeCards(local: mergedCards, incoming: decodeCards(copy.cardsJSON))
+            let cards = decodeCards(copy.cardsJSON)
+            mergedCards = mergeCards(local: mergedCards, incoming: cards)
+            typed += cards.filter { $0.wordsAt != nil }
             mergedArrows = mergeArrows(local: mergedArrows, incoming: decodeArrows(copy.arrowsJSON))
             mergedZones = mergeZones(local: mergedZones, incoming: decodeZones(copy.zonesJSON))
             // The newest non-empty book across every row, never the winner's alone: an older build's
             // row carries none (data-safety item 3).
             if !copy.book.isEmpty { book = copy.book }
         }
+        mergedCards = keepingBoth(mergedCards, typed: typed)
         return Merged(winner: newest, cards: mergedCards, arrows: mergedArrows, cardsJSON: encode(mergedCards), arrowsJSON: encode(mergedArrows),
                       zones: mergedZones, book: book)
     }
@@ -477,23 +613,25 @@ enum StudyBoards {
 
 extension StudyActions {
     private func boardCopies(_ uid: String) -> [StudyBoard] {
-        fetch(StudyBoard.self).filter { $0.uid == uid }
+        fetch(StudyBoard.self, #Predicate { $0.uid == uid })
     }
 
     func studyBoards(includeDeleted: Bool = false) -> [StudyBoard] {
         let grouped = Dictionary(grouping: fetch(StudyBoard.self).filter { !$0.uid.isEmpty }, by: \.uid)
         var winners: [StudyBoard] = []
         for (_, copies) in grouped {
-            guard let merged = StudyBoards.mergedRow(for: copies) else { continue }
-            if includeDeleted || merged.winner.deletedAt == nil {
-                winners.append(merged.winner)
+            guard let winner = StudyBoards.winnerRow(for: copies) else { continue }
+            if includeDeleted || winner.deletedAt == nil {
+                winners.append(winner)
             }
         }
         return winners.sorted { ($0.updatedAt, $0.uid) > ($1.updatedAt, $1.uid) }
     }
 
     func studyBoard(_ uid: String) -> StudyBoard? {
-        studyBoards(includeDeleted: true).first { $0.uid == uid }
+        guard !uid.isEmpty else { return nil }
+        let copies = boardCopies(uid)
+        return StudyBoards.winnerRow(for: copies)
     }
 
     /// Returns the deterministically merged cards across all immutable CloudKit version rows for `board.uid`.
@@ -551,12 +689,14 @@ extension StudyActions {
 
         let baseLiveCards = (current?.cards ?? StudyBoards.decodeCards(base.cardsJSON)).filter { $0.deletedAt == nil }.count
         let liveCards = resolvedCards.filter { $0.deletedAt == nil }.count
-        guard liveCards <= StudyBoards.maxCardsPerBoard || liveCards < baseLiveCards else {
+        // Two devices that each add near a cap can merge past it: an edit that adds nothing (a move, a size) still
+        // goes through, so the board never sticks (lane board-add-verses, the data-safety review).
+        guard liveCards <= StudyBoards.maxCardsPerBoard || liveCards <= baseLiveCards else {
             throw Problem.message("A study board holds at most \(StudyBoards.maxCardsPerBoard) live cards")
         }
         let baseLiveArrows = (current?.arrows ?? StudyBoards.decodeArrows(base.arrowsJSON)).filter { $0.deletedAt == nil }.count
         let liveArrows = resolvedArrows.filter { $0.deletedAt == nil }.count
-        guard liveArrows <= StudyBoards.maxArrowsPerBoard || liveArrows < baseLiveArrows else {
+        guard liveArrows <= StudyBoards.maxArrowsPerBoard || liveArrows <= baseLiveArrows else {
             throw Problem.message("A study board holds at most \(StudyBoards.maxArrowsPerBoard) live arrows")
         }
 
@@ -604,6 +744,23 @@ extension StudyActions {
         return stamped
     }
 
+    /// Sizes a card by its corner grip or Claude's op (lane board-card-grip): its width only, about its centre, so
+    /// it stays in its zone (zones carry the cards whose centre they hold) and its place is untouched. One version
+    /// row; nothing written when the width is already that (a tap on the grip writes nothing).
+    func resizeStudyBoardCard(_ board: StudyBoard, cardID: String, width: Double) throws {
+        guard width.isFinite, StudyBoards.cardWidths.contains(width) else {
+            throw Problem.message("A card is \(Int(StudyBoards.cardWidths.lowerBound)) to \(Int(StudyBoards.cardWidths.upperBound)) wide; \(Int(StudyBoards.cardBase)) is the usual size")
+        }
+        var allCards = boardCards(board, includeDeleted: true)
+        guard let idx = allCards.firstIndex(where: { $0.id == cardID && $0.deletedAt == nil }) else {
+            throw Problem.message("That card isn’t on this study board")
+        }
+        guard allCards[idx].width != width else { return }
+        allCards[idx].width = width
+        allCards[idx].updatedAt = StudyBoards.later(than: allCards[idx].updatedAt)
+        try updateStudyBoard(board, cards: allCards)
+    }
+
     func moveStudyBoardCard(_ board: StudyBoard, cardID: String, x: Double, y: Double) throws {
         var allCards = boardCards(board, includeDeleted: true)
         guard let idx = allCards.firstIndex(where: { $0.id == cardID && $0.deletedAt == nil }) else {
@@ -611,7 +768,7 @@ extension StudyActions {
         }
         allCards[idx].x = x
         allCards[idx].y = y
-        allCards[idx].updatedAt = .now
+        allCards[idx].updatedAt = StudyBoards.later(than: allCards[idx].updatedAt)
         try updateStudyBoard(board, cards: allCards)
     }
 
@@ -678,7 +835,7 @@ extension StudyActions {
         guard let idx = allCards.firstIndex(where: { $0.id == cardID }) else {
             throw Problem.message("Card not found on this board")
         }
-        let now = Date.now
+        let now = StudyBoards.later(than: allCards[idx].updatedAt)
         allCards[idx].deletedAt = now
         allCards[idx].updatedAt = now
         var allArrows = boardArrows(board, includeDeleted: true)
@@ -702,7 +859,7 @@ extension StudyActions {
                 throw Problem.message("A study board holds at most \(StudyBoards.maxCardsPerBoard) live cards")
             }
         }
-        let now = Date.now
+        let now = StudyBoards.later(than: allCards[idx].updatedAt)
         allCards[idx].deletedAt = nil
         allCards[idx].updatedAt = now
         // A live zone is an arrow's end as a live card is (lane study-board-zones, review item 5).

@@ -22,11 +22,18 @@ enum StudyExport {
         }
     }
 
-    nonisolated static func iso(_ date: Date?) -> Any {
-        guard let date else { return NSNull() }
+    private static let isoLock = NSLock()
+    nonisolated(unsafe) private static let isoFormatter: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.string(from: date)
+        return f
+    }()
+
+    nonisolated static func iso(_ date: Date?) -> Any {
+        guard let date else { return NSNull() }
+        isoLock.lock()
+        defer { isoLock.unlock() }
+        return isoFormatter.string(from: date)
     }
 
     static func anchorRow(_ a: Anchor) -> [String: Any] {
@@ -217,8 +224,11 @@ enum StudyExport {
         // Every place's pieces and changes read once for the whole snapshot (lane speed-audit): what each
         // ink group, section and unmoved record shows was two or three fetches per record before.
         let writingRows = read?.rows ?? actions.writingRows()
-        func inkShown(_ ink: ScriptureInk) -> Data { (try? JSONEncoder().encode(actions.drawnStrokes(ink, rows: writingRows))) ?? ink.strokes }
-        func writingShown(_ w: PageWriting) -> Data { actions.drawnDrawing(w, rows: writingRows) }
+        func inkShown(_ ink: ScriptureInk) -> Data {
+            guard actions.hasPieces(ink.uid, rows: writingRows) else { return ink.strokes }
+            return (try? JSONEncoder().encode(actions.drawnStrokes(ink, rows: writingRows))) ?? ink.strokes
+        }
+        func writingShown(_ w: PageWriting) -> Data { actions.drawnDrawing(w, rows: writingRows, fromLiveStore: true) }
         let bookInk = everyInk.filter { !$0.anchor.isScripture }
         // And writing beside and under books' paragraphs (lane Pen on books), with its earlier versions.
         let everyWriting = try read?.writing ?? all(PageWriting.self)
@@ -559,8 +569,19 @@ enum StudyExport {
     /// a study before reading a byte; the steps would read the missing bytes first, a trap), it's the
     /// snapshot at once, as before. At once, his study's snapshot held the Mac 0.44–0.58 s (1.5–2 s after
     /// a gate) after every change.
+    ///
+    /// A journal day's own pieces (lane journal-speed) are read on a worker (`journal`, `journalPieces`), between
+    /// the study's other pieces and the writing changes: the journal soon holds most of the study's pieces, and one
+    /// main-actor fetch of them all held the iPad seconds after every change on a journal of five years. They draw
+    /// nothing of the older ink and page writing the body reads through `rows`, so `rows` is built from the others.
+    /// Read before the changes, so a change in the archive can only be newer than its pieces (an erase of a stroke
+    /// not in it yet), never older (a stroke without its erase). A worker read that gives nothing back spoils the
+    /// try, as a save does: the archive never takes it for a journal with no pieces.
     static func snapshotPaced(_ context: ModelContext, tries: Int = 3, chunk: Int = 1_500,
-                              pause: @MainActor () async -> Void = { try? await Task.sleep(for: .milliseconds(8)) }) async throws -> Snapshot {
+                              pause: @MainActor () async -> Void = { try? await Task.sleep(for: .milliseconds(8)) },
+                              journal: @escaping @Sendable (ModelContainer, Set<String>) async -> [WritingArchive.Capture.Piece]? = {
+                                  await StudyExport.journalPieces($0, lost: $1)
+                              }) async throws -> Snapshot {
         struct Spoiled: Error {}
         let actions = StudyActions(context: context)
         // A study with a writing file missing reads at once, which refuses it cleanly (the data-safety review).
@@ -579,8 +600,22 @@ enum StudyExport {
             }
             do {
                 let lost = DrawingFiles.missingPieces(in: context)
-                let every = actions.fetch(WritingPiece.self)
+                // (a) Every piece but a journal day's own, here, as the body's rows need them.
+                let every = actions.studyWritingPieces()
                 try await step()
+                // (b) A journal day's own, on a worker, as values; nothing back is a spoiled try, never none.
+                guard let journalPieces = await journal(context.container, lost) else {
+                    ReaderWork.count("snapshotJournalUnread")
+                    throw Spoiled()
+                }
+                // A journal day's piece on anything but its own leaf (ink on a verse's words) is left out of the rows
+                // the older ink and page-writing sections draw from: the snapshot at once, which reads every piece.
+                guard journalPieces.allSatisfy({ $0.placeKind == "leaf" }) else {
+                    ReaderWork.count("snapshotJournalNotLeaf")
+                    break
+                }
+                try await step()
+                // (c) Only then the changes: none older than the pieces read.
                 let changes = actions.fetch(WritingChange.self)
                 try await step()
                 let rows = StudyActions.writingRows(every: every, changes: changes, lost: lost)
@@ -590,6 +625,7 @@ enum StudyExport {
                     try await step()
                     capture.pieces += every[start..<min(start + chunk, every.count)].map { WritingArchive.capturePiece($0, readable: readable) }
                 }
+                capture.pieces += journalPieces
                 let grouped = rows.changes.values.flatMap { $0 }
                 for start in stride(from: 0, to: grouped.count, by: chunk) {
                     try await step()
@@ -600,13 +636,16 @@ enum StudyExport {
                 try await step()
                 let inks = try context.fetch(FetchDescriptor<ScriptureInk>())
                 read.inks = inks
-                let inkShown: (ScriptureInk) -> Data = { (try? JSONEncoder().encode(actions.drawnStrokes($0, rows: rows))) ?? $0.strokes }
+                let inkShown: (ScriptureInk) -> Data = {
+                    guard actions.hasPieces($0.uid, rows: rows) else { return $0.strokes }
+                    return (try? JSONEncoder().encode(actions.drawnStrokes($0, rows: rows))) ?? $0.strokes
+                }
                 read.scriptureInk = ScriptureInks.exportRows(inks.filter { $0.anchor.isScripture }, strokes: inkShown)
                 read.bookInk = ScriptureInks.exportRows(inks.filter { !$0.anchor.isScripture }, strokes: inkShown)["inks"] as? [[String: Any]] ?? []
                 try await step()
                 let writing = try context.fetch(FetchDescriptor<PageWriting>())
                 read.writing = writing
-                let writingShown: (PageWriting) -> Data = { actions.drawnDrawing($0, rows: rows) }
+                let writingShown: (PageWriting) -> Data = { actions.drawnDrawing($0, rows: rows, fromLiveStore: true) }
                 read.pageWriting = PageWritings.exportRows(writing.filter { !$0.resource.contains(":") }, drawing: writingShown)
                 read.bookWriting = PageWritings.exportRows(writing.filter { $0.resource.contains(":") }, drawing: writingShown)["writing"] as? [[String: Any]] ?? []
                 try await step()
@@ -624,6 +663,26 @@ enum StudyExport {
         }
         ReaderWork.count("snapshotAtOnce")
         return try snapshot(context)
+    }
+
+    /// A journal day's own pieces as the archive captures them, read on a worker through a context of its own that
+    /// only reads (nothing is inserted, saved or deleted through it, and no row leaves the worker). A store that
+    /// refuses the scoped read is read whole here and the journal's taken from it. Nil when the read failed: never
+    /// "no pieces". `lost`: the pieces whose file is missing, read on the main actor first.
+    nonisolated static func journalPieces(_ container: ModelContainer, lost: Set<String>) async -> [WritingArchive.Capture.Piece]? {
+        await WritingRule.onDeepStack {
+            let reading = ModelContext(container)
+            reading.autosaveEnabled = false
+            let rows: [WritingPiece]
+            if let scoped = try? reading.fetch(FetchDescriptor<WritingPiece>(predicate: JournalWriting.inside())) {
+                rows = scoped
+            } else {
+                JournalWriting.readWhole()
+                guard let all = try? reading.fetch(FetchDescriptor<WritingPiece>()) else { return nil }
+                rows = all.filter(\.isJournalDays)
+            }
+            return rows.map { WritingArchive.capturePiece($0, lost: lost.contains($0.uid)) }
+        }
     }
 
     /// Explicit exports and ops still have a synchronous path. Automatic backups finish their

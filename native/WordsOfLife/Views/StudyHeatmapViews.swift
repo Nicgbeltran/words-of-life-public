@@ -68,7 +68,8 @@ struct StudyHeatmapPage: View {
             highlightChapters["\(m.anchor.book)|\(m.anchor.chapter)", default: 0] += 1
         }
         let inks = (try? model.context.fetch(FetchDescriptor<ScriptureInk>())) ?? []
-        for i in inks where i.removedAt == nil && i.resource == StudyBible.id && !i.book.isEmpty && !i.inkStrokes.isEmpty {
+        let brace = UInt8(ascii: "{")
+        for i in inks where i.removedAt == nil && i.resource == StudyBible.id && !i.book.isEmpty && i.strokes.contains(brace) {
             inkChapters["\(i.book)|\(i.chapter)", default: 0] += 1
         }
         let entries = (try? model.context.fetch(FetchDescriptor<ReadingEntry>())) ?? []

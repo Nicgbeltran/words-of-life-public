@@ -9,6 +9,7 @@ import XCTest
 final class LessonUITests: XCTestCase {
     override func setUp() {
         super.setUp()
+        letKeyboardPromptPass()
         XCUIDevice.shared.turnToPortrait()
     }
 

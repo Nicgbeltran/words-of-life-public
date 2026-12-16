@@ -29,6 +29,7 @@
  "authors": {
   "A. B. Bruce": "c18-19",
   "A. C. Gaebelein": "brethren",
+  "A. E. Brooke": "modern",
   "A. T. Robertson": "modern",
   "A. W. Pink": "modern",
   "A. W. Tozer": "modern",
@@ -48,6 +49,7 @@
   "Augustine": "fathers",
   "Augustus Hopkins Strong": "c18-19",
   "B. B. Warfield": "c18-19",
+  "B. F. Westcott": "c18-19",
   "B. W. Johnson": "c18-19",
   "Benjamin Keach": "puritans",
   "Biblica": "modern",
@@ -63,17 +65,23 @@
   "Charles Simeon": "c18-19",
   "Craig S. Keener; John H. Walton, Victor H. Matthews and Mark W. Chavalas": "modern",
   "D. L. Moody": "c18-19",
+  "David Baron": "modern",
   "E. H. Broadbent": "brethren",
   "E. M. Bounds": "c18-19",
   "E. S. Elliott": "c18-19",
   "E. W. Bullinger": "brethren",
+  "E. W. Hengstenberg": "c18-19",
+  "Earl D. Radmacher (ed.)": "modern",
   "Edward Dennett": "brethren",
   "F. B. Hole": "brethren",
   "F. B. Meyer": "c18-19",
   "F. W. Grant": "brethren",
   "Frédéric Godet": "c18-19",
   "G. Campbell Morgan": "modern",
+  "G. K. Beale and D. A. Carson (eds.)": "modern",
   "G. K. Chesterton": "modern",
+  "George Hutcheson": "puritans",
+  "George Lawson": "c18-19",
   "George Morrish": "brethren",
   "George Müller": "brethren",
   "George Smith": "c18-19",
@@ -96,6 +104,7 @@
   "Irenaeus": "fathers",
   "Isaac Watts": "c18-19",
   "J. B. Lightfoot": "c18-19",
+  "J. B. Mayor": "modern",
   "J. C. Ryle": "c18-19",
   "J. G. Bellett": "brethren",
   "J. Gresham Machen": "modern",
@@ -105,8 +114,11 @@
   "J. N. Darby": "brethren",
   "J. R. R. Tolkien": "modern",
   "J. W. McGarvey and Philip Y. Pendleton": "c18-19",
+  "James Durham": "puritans",
+  "James Everett Frame": "modern",
   "James Hope Moulton and George Milligan": "modern",
   "James W. Alexander": "c18-19",
+  "Jean Daillé": "reformation",
   "Jean Koechlin": "brethren",
   "Jeremiah Burroughs": "puritans",
   "Jesse Lyman Hurlbut": "c18-19",
@@ -120,6 +132,7 @@
   "John G. Paton": "c18-19",
   "John Gill": "c18-19",
   "John Lightfoot": "puritans",
+  "John Lillie": "c18-19",
   "John MacArthur": "modern",
   "John Newton": "c18-19",
   "John Newton and William Cowper": "c18-19",
@@ -146,6 +159,7 @@
   "Milton Vincent": "modern",
   "Muller": "brethren",
   "Octavius Winslow": "c18-19",
+  "Patrick Fairbairn": "c18-19",
   "Paul David Tripp": "modern",
   "Paul E. Kretzmann": "modern",
   "Philip Schaff": "c18-19",
@@ -155,6 +169,7 @@
   "Richard Baxter": "puritans",
   "Richard Chenevix Trench": "c18-19",
   "Richard Sibbes": "puritans",
+  "Robert Baker Girdlestone": "c18-19",
   "Robert Cleaver Chapman": "brethren",
   "Robert Jamieson, A. R. Fausset and David Brown": "c18-19",
   "Robert Murray M‘Cheyne": "c18-19",
@@ -165,6 +180,7 @@
   "Samuel Rutherford": "puritans",
   "Spurgeon": "c18-19",
   "Stephen Charnock": "puritans",
+  "T. V. Moore": "c18-19",
   "Tertullian": "fathers",
   "The Geneva translators": "reformation",
   "The Gospel Coalition": "modern",
@@ -189,6 +205,7 @@
   "W. P. Livingstone": "modern",
   "W. Robertson Nicoll (ed.)": "c18-19",
   "W. T. P. Wolston": "brethren",
+  "Walter Lock": "modern",
   "Walter Marshall": "puritans",
   "Westminster Assembly": "puritans",
   "Wilhelm Gesenius, Emil Kautzsch, A. E. Cowley": "c18-19",
@@ -199,6 +216,7 @@
   "William Gurnall": "puritans",
   "William Guthrie": "puritans",
   "William Jay": "c18-19",
+  "William Jenkyn": "puritans",
   "William Kelly": "brethren",
   "William Law": "c18-19",
   "William MacDonald": "brethren",
@@ -233,6 +251,10 @@
   "book:art-of-divine-contentment": {
    "tradition": "puritans",
    "when": "1653"
+  },
+  "book:beale-carson-nt-use-of-ot": {
+   "tradition": "modern",
+   "when": "2007"
   },
   "book:berkhof-summary": {
    "tradition": "modern",
@@ -444,6 +466,10 @@
    "tradition": "puritans",
    "when": "1682"
   },
+  "book:fairbairn-typology": {
+   "tradition": "c18-19",
+   "when": "1845–1847"
+  },
   "book:faith-and-life": {
    "tradition": "c18-19",
    "when": "1916"
@@ -463,6 +489,10 @@
   "book:george-muller-of-bristol": {
    "tradition": "c18-19",
    "when": "1899"
+  },
+  "book:girdlestone-synonyms": {
+   "tradition": "c18-19",
+   "when": "1871"
   },
   "book:glory-of-christ": {
    "tradition": "puritans",
@@ -515,6 +545,14 @@
   "book:heavenly-footman": {
    "tradition": "puritans",
    "when": "1698"
+  },
+  "book:hengstenberg-christology-1-2": {
+   "tradition": "c18-19",
+   "when": "1854–1857"
+  },
+  "book:hengstenberg-christology-3-4": {
+   "tradition": "c18-19",
+   "when": "1856–1857"
   },
   "book:henry-martyn-saint-and-scholar": {
    "tradition": "c18-19",
@@ -832,6 +870,14 @@
    "tradition": "modern",
    "when": "1920s"
   },
+  "book:piper-dawning-of-indestructible-joy": {
+   "tradition": "modern",
+   "when": "2014"
+  },
+  "book:piper-good-news-of-great-joy": {
+   "tradition": "modern",
+   "when": "2021"
+  },
   "book:piper-justification-god": {
    "tradition": "modern",
    "when": "1993"
@@ -839,6 +885,10 @@
   "book:piper-passion-jesus-christ": {
    "tradition": "modern",
    "when": "2004"
+  },
+  "book:piper-pleasures-of-god": {
+   "tradition": "modern",
+   "when": "1991"
   },
   "book:piper-reading-bible-supernaturally": {
    "tradition": "modern",
@@ -1502,6 +1552,14 @@
   "commentary:barnes": {
    "tradition": "c18-19"
   },
+  "commentary:baron-zechariah": {
+   "tradition": "modern",
+   "when": "1918"
+  },
+  "commentary:beale-carson": {
+   "tradition": "modern",
+   "when": "2007"
+  },
   "commentary:bengel": {
    "tradition": "c18-19",
    "when": "1742"
@@ -1539,6 +1597,10 @@
   "commentary:burkitt": {
    "tradition": "puritans"
   },
+  "commentary:burroughs-hosea": {
+   "tradition": "puritans",
+   "when": "1643–1652"
+  },
   "commentary:cambridge": {
    "tradition": "c18-19"
   },
@@ -1552,6 +1614,10 @@
    "tradition": "fathers",
    "when": "c. 390"
   },
+  "commentary:daille-philippians-colossians": {
+   "tradition": "reformation",
+   "when": "1639–1662"
+  },
   "commentary:darby": {
    "tradition": "brethren",
    "when": "1857–1867"
@@ -1560,8 +1626,16 @@
    "tradition": "brethren",
    "when": "1883–1919"
   },
+  "commentary:durham-song": {
+   "tradition": "puritans",
+   "when": "1668"
+  },
   "commentary:eadie": {
    "tradition": "c18-19"
+  },
+  "commentary:eadie-thessalonians": {
+   "tradition": "c18-19",
+   "when": "1877"
   },
   "commentary:ellicott": {
    "tradition": "c18-19"
@@ -1575,6 +1649,14 @@
   "commentary:fairbairn-ezekiel": {
    "tradition": "c18-19",
    "when": "1851"
+  },
+  "commentary:fairbairn-jonah": {
+   "tradition": "c18-19",
+   "when": "1849"
+  },
+  "commentary:fairbairn-pastorals": {
+   "tradition": "c18-19",
+   "when": "1874"
   },
   "commentary:fourfold-gospel": {
    "tradition": "c18-19"
@@ -1607,6 +1689,26 @@
   "commentary:hole": {
    "tradition": "brethren"
   },
+  "commentary:hutcheson-minor-prophets": {
+   "tradition": "puritans",
+   "when": "1654–1655"
+  },
+  "commentary:icc-brooke-johannine": {
+   "tradition": "modern",
+   "when": "1912"
+  },
+  "commentary:icc-frame-thessalonians": {
+   "tradition": "modern",
+   "when": "1912"
+  },
+  "commentary:icc-lock-pastorals": {
+   "tradition": "modern",
+   "when": "1924"
+  },
+  "commentary:icc-vincent-philippians": {
+   "tradition": "c18-19",
+   "when": "1897"
+  },
   "commentary:ironside": {
    "tradition": "brethren"
   },
@@ -1616,6 +1718,10 @@
   "commentary:jamieson-fausset-brown": {
    "tradition": "c18-19",
    "when": "1871"
+  },
+  "commentary:jenkyn-jude": {
+   "tradition": "puritans",
+   "when": "1652–1654"
   },
   "commentary:john-calvin": {
    "tradition": "reformation",
@@ -1627,6 +1733,10 @@
   },
   "commentary:keil-delitzsch": {
    "tradition": "c18-19"
+  },
+  "commentary:keller-romans": {
+   "tradition": "modern",
+   "when": "2014–2015"
   },
   "commentary:kelly": {
    "tradition": "brethren"
@@ -1644,9 +1754,17 @@
    "tradition": "modern",
    "when": "2019"
   },
+  "commentary:lawson-ruth-esther": {
+   "tradition": "c18-19",
+   "when": "1804–1805"
+  },
   "commentary:leighton-1-peter": {
    "tradition": "puritans",
    "when": "1693"
+  },
+  "commentary:lightfoot-notes": {
+   "tradition": "c18-19",
+   "when": "1895"
   },
   "commentary:lightfoot-paul": {
    "tradition": "c18-19",
@@ -1655,6 +1773,10 @@
   "commentary:lightfoot-talmud": {
    "tradition": "puritans"
   },
+  "commentary:lillie-peter": {
+   "tradition": "c18-19",
+   "when": "1869"
+  },
   "commentary:luther": {
    "tradition": "reformation",
    "when": "1517–1546"
@@ -1662,6 +1784,10 @@
   "commentary:macarthur": {
    "tradition": "modern",
    "when": "2010"
+  },
+  "commentary:macdonald-bbc": {
+   "tradition": "brethren",
+   "when": "1989–1995"
   },
   "commentary:macdonald-ot-digest": {
    "tradition": "brethren",
@@ -1676,11 +1802,23 @@
   "commentary:matthew-henry": {
    "tradition": "puritans"
   },
+  "commentary:mayor-jude-2-peter": {
+   "tradition": "modern",
+   "when": "1907"
+  },
   "commentary:meyer": {
    "tradition": "c18-19"
   },
+  "commentary:moore-restoration": {
+   "tradition": "c18-19",
+   "when": "1856"
+  },
   "commentary:morgan": {
    "tradition": "modern"
+  },
+  "commentary:nkjv-notes": {
+   "tradition": "modern",
+   "when": "1997–2014"
   },
   "commentary:numerical-bible": {
    "tradition": "brethren"
@@ -1771,6 +1909,10 @@
   },
   "commentary:wesley": {
    "tradition": "c18-19"
+  },
+  "commentary:westcott-epistles-of-john": {
+   "tradition": "c18-19",
+   "when": "1883"
   },
   "creed:1695_baptist_catechism": {
    "tradition": "puritans",
@@ -2057,6 +2199,10 @@
   "source:ivp-maps": {
    "tradition": "modern"
   },
+  "source:keller-romans-appendices": {
+   "tradition": "modern",
+   "when": "2014–2015"
+  },
   "source:koechlin": {
    "tradition": "brethren"
   },
@@ -2091,6 +2237,10 @@
   "source:macarthur-maps": {
    "tradition": "modern"
   },
+  "source:macdonald-bbc-articles": {
+   "tradition": "brethren",
+   "when": "1989–1995"
+  },
   "source:manser": {
    "tradition": "modern",
    "when": "1999"
@@ -2110,6 +2260,18 @@
   "source:nave": {
    "tradition": "c18-19",
    "when": "1896"
+  },
+  "source:nkjv-articles": {
+   "tradition": "modern",
+   "when": "1997–2014"
+  },
+  "source:nkjv-culture": {
+   "tradition": "modern",
+   "when": "1997–2014"
+  },
+  "source:nkjv-words": {
+   "tradition": "modern",
+   "when": "1997–2014"
   },
   "source:openbible": {
    "tradition": "modern"

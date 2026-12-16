@@ -28,6 +28,10 @@ class NativeExportTests(unittest.TestCase):
         board = next(b for b in boards if b['book'] == 'Matthew')
         zones = json.loads(board['zones_json'])
         self.assertEqual([z['id'] for z in zones], ['fixture-zone'])
+        # Lane board-text-boxes: a text card, with its least height and when its words were typed.
+        card = json.loads(board['cards_json'])[0]
+        self.assertEqual((card['id'], card['body'], card['height']), ('fixture-text-card', 'Blessed are **the poor**', 220))
+        self.assertGreater(card['wordsAt'], card['wordsPast'][0])
         writing = study['board_writing']
         self.assertEqual({l['kind'] for l in writing['leaves']}, {'zone', 'board'})
         zone = next(l for l in writing['leaves'] if l['id'] == 'fixture-zone')
@@ -432,6 +436,19 @@ class NativeExportTests(unittest.TestCase):
         self.assertTrue(any(n['resource'].startswith('thought:') for n in books['notes']))
         self.assertEqual({d['status'] for d in books.get('drafts', []) if d['resource'].startswith('thought:')}, {'pending', 'accepted'})
         self.assertTrue(archive.get('feature_use'))
+
+    def test_commentary_templates_ride_in_the_native_fixture_and_web_restore_takes_it(self):
+        # Lane Commentary templates (decision 263): Your order with the other works in his order, and a
+        # removed template, one row per uid; the web store has no place for them and passes over them.
+        archive = json.loads(NATIVE.read_text())
+        orders = {row['id']: row for row in archive['commentary_order']['orders']}
+        self.assertEqual(orders['mine']['works'], ['fixture-work-a'])
+        self.assertEqual(orders['mine']['others'], ['fixture-work-c', 'fixture-work-b'])
+        self.assertIsNone(orders['mine']['deleted_at'])
+        self.assertEqual(orders['fixture-template']['name'], 'Gospels')
+        self.assertIsNotNone(orders['fixture-template']['deleted_at'], 'a removed template goes out removed')
+        restore_study(self.db, archive)
+        self.assertEqual(len(export_study(self.db)['notes']), len(archive['notes']))
 
     def test_native_export_restores_into_the_web_store(self):
         archive = json.loads(NATIVE.read_text())
